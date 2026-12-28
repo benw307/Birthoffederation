@@ -1,5 +1,4 @@
-import { test } from 'node:test';
-import assert from 'node:assert/strict';
+import { test, assert } from 'vitest';
 import { newGame, resolveTurn, allAiOrders, check, hash, legal } from '../src/index.ts';
 import { apply, FOCUS } from '../src/orders.ts';
 import { governorOrders } from '../src/governor.ts';
@@ -10,30 +9,30 @@ const play = (S: State, turns: number) => { for (let t = 0; t < turns; t++) reso
 
 test('same seed gives the same hash after 100 turns', () => {
   const a = play(newGame({ seed: 7 }), 100), b = play(newGame({ seed: 7 }), 100);
-  assert.equal(a.turn, 101);
-  assert.equal(hash(a), hash(b));
-  assert.notEqual(hash(a), hash(play(newGame({ seed: 8 }), 100)));
+  assert.strictEqual(a.turn, 101);
+  assert.strictEqual(hash(a), hash(b));
+  assert.notStrictEqual(hash(a), hash(play(newGame({ seed: 8 }), 100)));
 });
 
 test('a game saved and loaded at turn 60 continues identically', () => {
   const a = play(newGame({ seed: 3 }), 60), b = JSON.parse(JSON.stringify(a)) as State;
-  assert.equal(hash(play(a, 60)), hash(play(b, 60)));
+  assert.strictEqual(hash(play(a, 60)), hash(play(b, 60)));
 });
 
 test('invariants hold on every turn of a 200-turn small game', () => {
   for (const seed of [1, 2, 3]) {
     const S = newGame({ seed, size: 'Small' });
-    assert.deepEqual(check(S), []);
+    assert.deepStrictEqual(check(S), []);
     for (let t = 1; t <= 200 && !S.winner; t++) {
       resolveTurn(S, allAiOrders(S));
-      assert.deepEqual(check(S), [], `seed ${seed} turn ${t}`);
+      assert.deepStrictEqual(check(S), [], `seed ${seed} turn ${t}`);
     }
   }
 });
 
 test('every AI order passes legal()', () => {
   let total = 0;
-  for (const [seed, size] of [[1, 'Small'], [5, 'Medium']] as const) {
+  for (const [seed, size] of [[1, 'Small'], [5, 'Medium'], [2, 'Large']] as const) {
     const S = newGame({ seed, size });
     for (let t = 1; t <= 200 && !S.winner; t++) {
       const orders = allAiOrders(S);
@@ -55,10 +54,10 @@ test('every AI order passes legal()', () => {
 test('illegal orders are refused and change nothing', () => {
   const S = newGame({ seed: 1 }), other = S.fleets.find(f => f.owner === 1)!;
   const before = hash(S);
-  assert.equal(apply(S, 0, { t: 'fleet', fleet: other.id, order: 'move', x: 0, y: 0 }), false);
-  assert.equal(apply(S, 0, { t: 'war', to: 1 }), false);
-  assert.equal(apply(S, 0, { t: 'workers', sys: 0, workers: [999, 0, 0, 0, 0] }), false);
-  assert.equal(hash(S), before);
+  assert.strictEqual(apply(S, 0, { t: 'fleet', fleet: other.id, order: 'move', x: 0, y: 0 }), false);
+  assert.strictEqual(apply(S, 0, { t: 'war', to: 1 }), false);
+  assert.strictEqual(apply(S, 0, { t: 'workers', sys: 0, workers: [999, 0, 0, 0, 0] }), false);
+  assert.strictEqual(hash(S), before);
 });
 
 test('every governor order passes legal()', () => {
@@ -90,9 +89,9 @@ test('the fleet limit refuses new fleets and ships', () => {
   const ship = () => ({ id: S.nextId++, d, hull: ITEMS[d].hull!, xp: 0 });
   while (S.fleets.filter(f => f.owner === 0).length < R.fleet.maxFleets) S.fleets.push({ id: S.nextId++, owner: 0, x: home.x, y: home.y, ships: [ship(), ship()], order: null, cloak: false });
   const f = S.fleets.findLast(x => x.owner === 0)!;
-  assert.equal(legal(S, 0, { t: 'split', fleet: f.id, ships: [f.ships[0].id] }), false);
+  assert.strictEqual(legal(S, 0, { t: 'split', fleet: f.id, ships: [f.ships[0].id] }), false);
   const queue = { t: 'queue', sys: home.id, queue: [{ k: 'item', i: d }] } as const;
-  assert.equal(legal(S, 0, { ...queue, queue: [...queue.queue] }), true);
+  assert.strictEqual(legal(S, 0, { ...queue, queue: [...queue.queue] }), true);
   for (const x of S.fleets) if (x.owner === 0) while (x.ships.length < R.fleet.cap) x.ships.push(ship());
-  assert.equal(legal(S, 0, { ...queue, queue: [...queue.queue] }), false);
+  assert.strictEqual(legal(S, 0, { ...queue, queue: [...queue.queue] }), false);
 });

@@ -1,5 +1,5 @@
-import { CIVS, ITEMS, R, NC } from './data.ts';
-import { cell, cheb, civOf, cloakOf, fleetSpeed, markSquare, neighbors, pathMap, setOwner, supply, sysAt, bestTier, basePop, available, trait, isEmpire, WAR, status } from './state.ts';
+import { ITEMS, R, NC } from './data.ts';
+import { cell, cheb, civOf, localBonus, cloakOf, fleetSpeed, markSquare, neighbors, pathMap, setOwner, supply, sysAt, bestTier, basePop, available, WAR, status } from './state.ts';
 import { event } from './morale.ts';
 import { contact } from './diplomacy.ts';
 import type { State, Fleet, Power } from './types.ts';
@@ -12,7 +12,7 @@ export function sight(S: State, p: Power): Sight {
   for (const s of S.systems) if (s.owner === p) {
     let range = 2;
     for (const i of s.built) for (const [t, a] of ITEMS[i].bonus ?? []) if (t === 'ScanRange') range += a;
-    add(s.x, s.y, range, 2);
+    add(s.x, s.y, range, Math.floor(2 * (100 + localBonus(S, s, 'PercentAntiCloak')) / 100));
   }
   for (const o of S.outposts) if (o.owner === p) add(o.x, o.y, ITEMS[o.d].sensor!, ITEMS[o.d].scan!);
   for (const f of S.fleets) if (f.owner === p) {

@@ -1,6 +1,6 @@
 // Population and food, production and maintenance, trade, research.
-import { CIVS, G, ITEMS, NE, R, NC, FIELDS } from './data.ts';
-import { civOf, fleetPower, growthRate, isEmpire, isqrt, itemCost, maxPop, moraleMult, output, status, trait, canQueue, bestTier, supply, cell, sysAt, hostile, rel, trimWorkers, fleetSlot, supplyRange, FRIENDSHIP, AFFILIATION, WAR } from './state.ts';
+import { CIVS, G, ITEMS, NE, R, TAB, FIELDS } from './data.ts';
+import { civOf, growthRate, isEmpire, isqrt, itemCost, maxPop, moraleMult, output, trait, canQueue, bestTier, supply, cell, sysAt, canRaid, rel, trimWorkers, fleetSlot, supplyRange, localBonus, empireBonus, FRIENDSHIP, AFFILIATION, WAR } from './state.ts';
 import type { Out } from './state.ts';
 import type { State, System, Power } from './types.ts';
 
@@ -16,23 +16,26 @@ export function foodPhase(S: State) {
     } else {
       s.food = Math.min(have, need * eco.foodStoreTurns);
       const max = maxPop(S, s), rate = growthRate(s.civ >= 0 ? CIVS[s.civ] : civOf(S, s.owner), s) + (out.bonus.GrowthRate ?? 0);
-      if (s.pop < max) s.pop = Math.min(max, s.pop + Math.ceil(s.pop * rate / 100));
+      if (s.pop < max) s.pop = Math.min(max, s.pop + Math.ceil(s.pop * rate * (100 + (out.bonus.PercentPopulationHealth ?? 0)) / 10000));
     }
     if (s.pop <= 0) { s.pop = 0; s.owner = -1; s.queue = []; s.built = []; s.batteries = []; s.focus = null; S.supplyVer++; continue; }
     trimWorkers(s);
   }
 }
 
-function complete(S: State, s: System) {
-  const q = s.queue.shift()!;
+/** Finishes the queue item at `at`: the head, or a ship in one of the shipyard's further slots. */
+function complete(S: State, s: System, at = 0) {
+  const q = s.queue.splice(at, 1)[0];
   if (q.k === 'fac') { if (!s.fac[q.c]) s.tier[q.c] = bestTier(S, s.owner, q.c); s.fac[q.c]++; }
-  else if (q.k === 'up') s.tier[q.c] = bestTier(S, s.owner, q.c);
+  // upgrades climb one tier at a time: each tier needs the one before it
+  else if (q.k === 'up') s.tier[q.c] = Math.min(bestTier(S, s.owner, q.c), s.tier[q.c] + 1);
   else {
     const it = ITEMS[q.i];
     if (it.kind === 'ship') {
       // at the fleet limit a new ship joins a fleet in the system
       const slot = fleetSlot(S, s.owner, s.x, s.y)!;
-      const ship = { id: S.nextId++, d: q.i, hull: it.hull!, xp: 0 };
+      const trained = Math.floor(TAB.ranks[R.bonuses.experienceRank] * localBonus(S, s, 'PercentShipExperience') / 100);
+      const ship = { id: S.nextId++, d: q.i, hull: it.hull!, xp: trained };
       if (slot === 'new') S.fleets.push({ id: S.nextId++, owner: s.owner, x: s.x, y: s.y, ships: [ship], order: null, cloak: false });
       else { slot.ships.push(ship); slot.cloak = false; }
     }
@@ -45,11 +48,42 @@ function complete(S: State, s: System) {
       s.built.push(q.i);
     }
   }
-  s.prog = 0;
+  if (at) return;
+  // the next item takes over the progress it made while waiting in a slot
+  const next = s.queue[0];
+  s.prog = next?.k === 'item' ? next.p ?? 0 : 0;
+  if (next?.k === 'item') delete next.p;
+}
+
+/**
+ * Ships at the head of the queue use the shipyard: one per active slot, each taking at most the slot's output.
+ * Industry that no slot can take is lost.
+ */
+function shipyard(S: State, s: System, out: Out) {
+  const yard = ITEMS[out.yard], cap = Math.floor(yard.slotOut! * (100 + (out.bonus.PercentShipBuilding ?? 0)) / 100);
+  const ready: number[] = [];
+  let industry = out.industry, used = 0;
+  for (let k = 0; k < s.queue.length && used < out.slots && industry > 0; k++) {
+    const q = s.queue[k];
+    if (q.k !== 'item' || ITEMS[q.i].kind !== 'ship' || (k && !canQueue(S, s, q))) continue;
+    used++;
+    const give = Math.min(industry, cap), cost = itemCost(S, s, q);
+    industry -= give;
+    const done = (k ? q.p ?? 0 : s.prog) + give;
+    if (k) q.p = Math.min(done, cost); else s.prog = done;
+    if (done >= cost) ready.push(k);
+  }
+  // last first, so the earlier positions stay good
+  for (const k of ready.reverse()) {
+    // a finished ship waits in the yard while there is no fleet to take it
+    if (!fleetSlot(S, s.owner, s.x, s.y)) { if (!k) s.prog = itemCost(S, s, s.queue[0]); continue; }
+    complete(S, s, k);
+  }
 }
 
 export function productionPhase(S: State, outs: Map<number, Out>) {
   for (const E of S.empires) E.income = 0;
+  const totalCredits = S.empires.map(E => empireBonus(S, E.id, 'PercentTotalCredits'));
   for (const s of S.systems) {
     const p = s.owner;
     if (p < 0) continue;
@@ -58,19 +92,15 @@ export function productionPhase(S: State, outs: Map<number, Out>) {
     if (s.queue.length) {
       const q = s.queue[0];
       if (!canQueue(S, s, q)) { s.queue.shift(); s.prog = 0; }
-      else if (!(q.k === 'item' && ITEMS[q.i].kind === 'ship' && out.yard < 0)) {
-        const cost = itemCost(S, s, q);
+      else if (q.k === 'item' && ITEMS[q.i].kind === 'ship') { if (out.yard >= 0) shipyard(S, s, out); }
+      else {
         s.prog += out.industry;
-        // a finished ship waits in the yard while there is no fleet to take it
-        if (s.prog >= cost) {
-          if (q.k === 'item' && ITEMS[q.i].kind === 'ship' && !fleetSlot(S, s.owner, s.x, s.y)) s.prog = cost;
-          else complete(S, s);
-        }
+        if (s.prog >= itemCost(S, s, q)) complete(S, s);
       }
     }
     if (isEmpire(p)) {
       const tax = Math.floor(Math.floor(s.pop * R.economy.taxPct / 100) * moraleMult(s.morale) / 100);
-      S.empires[p].income += Math.floor((tax + (out.bonus.Credits ?? 0)) * (100 + (out.bonus.PercentCredits ?? 0) + trait(S, p, 'creditsPct')) / 100);
+      S.empires[p].income += Math.floor((tax + (out.bonus.Credits ?? 0)) * (100 + (out.bonus.PercentCredits ?? 0) + totalCredits[p] + trait(S, p, 'creditsPct')) / 100);
     }
   }
   const upkeep: number[] = Array(NE).fill(0);
@@ -101,7 +131,7 @@ export function tradePhase(S: State, outs: Map<number, Out>) {
     });
     if (!partners.length) continue;
     const taken = new Set<number>();
-    const blocked = (s: System) => (raided.get(cell(S, s.x, s.y)) ?? []).some(p => hostile(S, p, e));
+    const blocked = (s: System) => (raided.get(cell(S, s.x, s.y)) ?? []).some(p => canRaid(S, p, e));
     for (const s of byPop) {
       if (s.owner !== e) continue;
       const out = outs.get(s.id);
@@ -111,7 +141,7 @@ export function tradePhase(S: State, outs: Map<number, Out>) {
         if (routes <= 0) break;
         if (taken.has(d.id) || !supply(S, d.owner)[cell(S, s.x, s.y)]) continue;
         taken.add(d.id); routes--;
-        if (!blocked(s) && !blocked(d)) E.trade += Math.floor((s.pop * t.sourcePermille + d.pop * t.targetPermille) / 1000);
+        if (!blocked(s) && !blocked(d)) E.trade += Math.floor(Math.floor((s.pop * t.sourcePermille + d.pop * t.targetPermille) / 1000) * (100 + (out?.bonus.PercentTradeIncome ?? 0)) / 100);
       }
     }
     E.credits += E.trade;

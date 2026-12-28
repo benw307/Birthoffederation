@@ -12,7 +12,10 @@ const FIELDS: string[] = research.map((f: any) => f.category);
 const CATS = ['Food', 'Industry', 'Energy', 'Research', 'Intelligence'];
 const SUPPORTED = new Set(['Food', 'Industry', 'Energy', 'Research', 'Intelligence', 'PercentFood', 'PercentIndustry', 'PercentEnergy', 'PercentResearch', 'PercentIntelligence', 'PercentResearchEmpireWide',
   'PercentBioTechResearch', 'PercentComputerResearch', 'PercentConstructionResearch', 'PercentEnergyResearch', 'PercentPropulsionResearch', 'PercentWeaponsResearch',
-  'Morale', 'MoraleEmpireWide', 'Credits', 'PercentCredits', 'TradeRoutes', 'ScanRange', 'PercentGroundDefense', 'PlanetaryShielding', 'PercentPlanetaryShielding', 'GrowthRate', 'MaxPopulationPerMoonSize', 'Dilithium']);
+  'Morale', 'MoraleEmpireWide', 'Credits', 'PercentCredits', 'TradeRoutes', 'ScanRange', 'PercentGroundDefense', 'PlanetaryShielding', 'PercentPlanetaryShielding', 'GrowthRate', 'MaxPopulationPerMoonSize', 'Dilithium',
+  'PercentInternalSecurity', 'PercentAntiCloak', 'PercentShipExperience', 'PercentGroundCombat', 'PercentInternalAffairs', 'PercentPopulationHealth', 'PercentTradeIncome',
+  'PercentEconomicSecurity', 'PercentEconomicSabotage', 'PercentExternalAffairs', 'PercentGeneralIntelligence', 'PercentBribeResistanceEmpireWide', 'PercentShipBuilding',
+  'PercentSabotage', 'PercentPoliticalSabotage', 'PercentMilitarySabotage', 'PercentTotalIntelligence', 'PercentTotalCredits', 'ShieldPerEnergyTech']);
 const unsupported: Record<string, number> = {};
 
 const RAW: Record<string, [string, any]> = {};
@@ -54,6 +57,7 @@ const items = keys.map(k => {
   const [group, o] = RAW[k], kind = KIND[group];
   const it: any = { key: k, kind, name: o.name ?? k.replace(/_/g, ' '), cost: o.buildCost ?? 0, tech: FIELDS.map(f => o.tech?.[f] ?? 0) };
   const pre = (o.prerequisites ?? []).map((g: string[]) => g.filter(p => p in id).map(p => id[p])).filter((g: number[]) => g.length);
+  // facility prerequisites are the previous tier, enforced by upgrading one tier at a time
   if (pre.length && kind !== 'facility') it.pre = pre;
   const obs = (o.obsoletedItems ?? []).filter((p: string) => p in id).map((p: string) => id[p]);
   if (obs.length) it.obs = obs;
@@ -72,7 +76,7 @@ const items = keys.map(k => {
   // expansion pace is tuned here rather than in the converted data
   if (kind === 'ship' && o.shipType === 'Colony') it.cost = Math.floor(it.cost * R.economy.colonyShipCostPct / 100);
   if (kind === 'battery') it.energy = o.unitEnergyCost ?? 0;
-  if (kind === 'yard') it.energy = (o.energyCost ?? 0) + (o.buildSlotEnergyCost ?? 0);
+  if (kind === 'yard') Object.assign(it, { energy: o.energyCost ?? 0, slots: o.buildSlots ?? 1, slotEnergy: o.buildSlotEnergyCost ?? 0, slotOut: o.buildSlotOutput ?? 0 });
   if (kind === 'building') {
     it.energy = o.energyCost ?? 0;
     it.restrict = o.restrictions ?? [];
@@ -144,8 +148,11 @@ const game = {
     regard: rows(T.DiplomacyTables.RegardLevels)
   },
   starNames: read('botf2/starNames.json'), nebulaNames: read('botf2/nebulaNames.json'),
+  events: read('events.json'),
   report: { unsupportedBonuses: unsupported, notes }
 };
+const unexplained = Object.keys(unsupported).filter(k => !R.inactiveBonuses[k]);
+if (unexplained.length) throw new Error(`bonus types neither active nor explained in rules.json: ${unexplained.join(', ')}`);
 writeFileSync(new URL('game.json', here), JSON.stringify(game) + '\n');
 console.log(`items ${items.length}, civs ${civOut.length}`);
 console.log('unsupported building bonuses (inactive):', JSON.stringify(unsupported));

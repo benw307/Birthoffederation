@@ -5,7 +5,7 @@ export type Item = {
   pre?: number[][]; obs?: number[]; ups?: number[]; cat?: number; out?: number; alias?: Record<string, string>;
   hull?: number; shield?: number; recharge?: number; beam?: number[]; torp?: number[]; maint?: number; scan?: number; sensor?: number;
   role?: string; group?: number; speed?: number; man?: number; sci?: number; cloak?: number; work?: number; dil?: number;
-  energy?: number; restrict?: string[]; bonus?: [string, number][];
+  energy?: number; slots?: number; slotEnergy?: number; slotOut?: number; restrict?: string[]; bonus?: [string, number][];
 };
 export type Planet = { size: string; type: string; moons: number };
 export type Civ = {

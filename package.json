@@ -2,10 +2,18 @@
   "name": "birth-of-the-federation",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.18" },
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
-    "test": "node --test \"packages/**/*.test.ts\"",
+    "test": "vitest run",
+    "typecheck": "tsc -p .",
     "soak": "node tools/soak/soak.ts",
+    "games": "node tools/soak/games.ts",
     "data": "node packages/data/build.ts"
+  },
+  "devDependencies": {
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
   }
 }

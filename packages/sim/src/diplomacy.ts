@@ -1,5 +1,5 @@
-import { NE, R, TAB, ITEMS } from './data.ts';
-import { civIndex, civOf, isEmpire, rel, relMake, setOwner, status, trait, owned, fleetPower, WAR, NEUTRAL, NONAGGRESSION, FRIENDSHIP, DEFENSE, ALLIANCE, AFFILIATION, MEMBERSHIP, SUBJUGATED } from './state.ts';
+import { NE, R, TAB } from './data.ts';
+import { isEmpire, rel, relMake, setOwner, status, trait, fleetPower, WAR, NEUTRAL, NONAGGRESSION, FRIENDSHIP, DEFENSE, ALLIANCE, AFFILIATION, MEMBERSHIP } from './state.ts';
 import { event } from './morale.ts';
 import type { State, Power, Proposal } from './types.ts';
 
@@ -28,16 +28,40 @@ export function contact(S: State, a: Power, b: Power) {
   if (a !== b && a >= 0 && b >= 0 && !rel(S, a, b)) relMake(S, a, b);
 }
 
-export function declareWar(S: State, from: Power, to: Power) {
+function openWar(S: State, from: Power, to: Power): boolean {
   const r = relMake(S, from, to);
-  if (r.s === WAR) return;
-  const broke = r.s >= NONAGGRESSION && r.s <= ALLIANCE;
-  r.s = WAR; r.trade = false; r.research = false; r.until = 0; r.gift = 0;
+  if (r.s === WAR) return false;
+  r.s = WAR; r.trade = false; r.research = false; r.until = 0; r.tradeUntil = 0; r.researchUntil = 0; r.gift = 0;
   remember(S, to, from, 'DeclaredWarOnUs');
-  event(S, from, 'declareWar');
-  if (broke) event(S, from, 'breakTreaty');
   event(S, to, 'warDeclared');
   S.log.push({ e: from, k: 'war', at: -1 });
+  return true;
+}
+
+export function declareWar(S: State, from: Power, to: Power) {
+  const before = status(S, from, to);
+  // who was bound to whom before the first shot
+  const bound = S.empires.filter(e => e.alive && e.id !== from && e.id !== to).map(e => ({ id: e.id, victim: status(S, e.id, to), aggressor: status(S, e.id, from) }));
+  if (!openWar(S, from, to)) return;
+  event(S, from, 'declareWar');
+  if (before >= NONAGGRESSION && before <= ALLIANCE) event(S, from, 'breakTreaty');
+  // Defensive and full allies of the victim come to its aid; full allies of the aggressor follow it.
+  // An ally bound to both sides by an alliance stays out. Joining costs no morale: it keeps a promise.
+  for (const x of bound) {
+    const forVictim = x.victim === DEFENSE || x.victim === ALLIANCE, forAggressor = x.aggressor === ALLIANCE;
+    if (forVictim && x.aggressor < DEFENSE && x.aggressor !== WAR) openWar(S, x.id, from);
+    else if (forAggressor && x.victim < DEFENSE && x.victim !== WAR) openWar(S, x.id, to);
+  }
+}
+
+/** Treaties that have run their course lapse. A duration of 0 lasts for good. */
+export function expireTreaties(S: State) {
+  for (const [key, r] of Object.entries(S.rel)) {
+    const lapse = (kind: string) => { const [a] = key.split(':').map(Number); S.log.push({ e: a, k: `expired:${kind}`, at: -1 }); };
+    if (r.s >= NONAGGRESSION && r.s <= ALLIANCE && r.until && S.turn >= r.until) { r.s = NEUTRAL; r.until = 0; lapse('treaty'); }
+    if (r.trade && r.tradeUntil && S.turn >= r.tradeUntil) { r.trade = false; r.tradeUntil = 0; lapse('trade'); }
+    if (r.research && r.researchUntil && S.turn >= r.researchUntil) { r.research = false; r.researchUntil = 0; lapse('researchPact'); }
+  }
 }
 
 /** Whether `p.to` accepts, and why. Never uses information the recipient does not have. */
@@ -66,25 +90,26 @@ export function judge(S: State, p: Proposal): { ok: boolean; reason: string } {
 
 export function accept(S: State, p: Proposal) {
   const { from, to, kind } = p, r = relMake(S, from, to);
-  const raise = (v: number) => { if (r.s < v) r.s = v; };
-  if (kind === 'ceaseFire') r.s = NEUTRAL;
+  const turns = p.turns ?? D.durations[kind], until = turns ? S.turn + turns : 0;
+  // a treaty renewed or raised runs from today; a lesser one leaves the greater alone
+  const raise = (v: number) => { if (r.s <= v) { r.s = v; r.until = until; } };
+  if (kind === 'ceaseFire') { r.s = NEUTRAL; r.until = until; }
   else if (kind === 'nonAggression') raise(NONAGGRESSION);
   else if (kind === 'openBorders' || kind === 'friendship') raise(FRIENDSHIP);
-  else if (kind === 'trade') r.trade = true;
-  else if (kind === 'researchPact') r.research = true;
+  else if (kind === 'trade') { r.trade = true; r.tradeUntil = until; }
+  else if (kind === 'researchPact') { r.research = true; r.researchUntil = until; }
   else if (kind === 'defensiveAlliance') raise(DEFENSE);
   else if (kind === 'fullAlliance') raise(ALLIANCE);
   else if (kind === 'affiliation') raise(AFFILIATION);
   else if (kind === 'warPact' && p.third !== undefined) declareWar(S, to, p.third);
   else if (kind === 'membership') {
-    r.s = MEMBERSHIP;
+    r.s = MEMBERSHIP; r.until = 0;
     const m = S.minors[to - NE];
     m.member = from;
     const sys = S.systems[m.sys];
     if (sys.owner === to) { setOwner(S, sys, from); sys.focus = 'industry'; }
     for (const f of S.fleets) if (f.owner === to) f.owner = from;
   }
-  r.until = S.turn + D.treatyTurns;
   if (kind !== 'ceaseFire') { remember(S, to, from, 'AcceptedTreaty'); remember(S, from, to, 'AcceptedTreaty'); }
   const ev = kind === 'membership' ? 'membership' : kind === 'fullAlliance' ? 'alliance' : 'treaty';
   event(S, from, ev, trait(S, from, 'treatyMorale'));
@@ -99,6 +124,7 @@ export function diplomacyPhase(S: State) {
     if (judge(S, p).ok) accept(S, p); else remember(S, p.from, p.to, 'RejectedTreaty');
   }
   S.proposals = waiting;
+  expireTreaties(S);
   // memories fade toward nothing
   if (S.turn % 5 === 0) for (const m of S.memories) { const step = Math.max(1, Math.floor(Math.abs(m.w) * D.memoryDecayPct * 5 / 100)); m.w -= Math.sign(m.w) * Math.min(step, Math.abs(m.w)); }
   S.memories = S.memories.filter(m => m.w !== 0);

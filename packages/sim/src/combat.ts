@@ -1,10 +1,10 @@
 // Puts battles, invasions and bombardment onto the map.
-import { CIVS, ITEMS, NE, R, TAB, NC } from './data.ts';
+import { ITEMS, NE, R, NC, FIELDS } from './data.ts';
 import { stream, mix } from './rng.ts';
 import { makeShip, autoPolicy, fixedPolicy, makeMelee, choose, round, result, fortune, allowed } from './battle.ts';
 import type { Side, BOrder, BShip, Choice, Melee } from './battle.ts';
-import { cell, civOf, civIndex, cloakOf, hostile, isEmpire, neighbors, output, setOwner, supply, sysAt, trait, isWarship, status, WAR, SUBJUGATED, relMake } from './state.ts';
-import { event } from './morale.ts';
+import { cell, empireBonus, startLevels, civOf, civIndex, cloakOf, fighting, raiding, hostile, isEmpire, neighbors, output, setOwner, supply, sysAt, trait, isWarship, status, WAR, SUBJUGATED, relMake } from './state.ts';
+import { event, loseCapital } from './morale.ts';
 import { remember } from './diplomacy.ts';
 import type { State, Fleet, Power, System } from './types.ts';
 
@@ -103,6 +103,14 @@ export function stepBattle(battle: BattleState, ordersBySide: (BattleOrders | nu
   return next;
 }
 
+/** A copy of the parts of a battle that fighting changes; much cheaper than structuredClone. */
+function copyBattle(b: BattleState): BattleState {
+  return {
+    ...b, band: b.band.slice(), atClose: b.atClose.map(a => a.slice()), luck: b.luck.slice(),
+    groups: b.groups.map(side => side.map(g => ({ ...g, ships: g.ships.map(s => ({ ...s })) })))
+  };
+}
+
 export type BattleForecast = { win: [number, number]; draw: number; lost: [number, number] };
 /**
  * Chances and expected losses from this point, holding the given orders (a side given none fights automatically).
@@ -111,9 +119,9 @@ export type BattleForecast = { win: [number, number]; draw: number; lost: [numbe
 export function forecast(battle: BattleState, ordersBySide: (BattleOrders | null | undefined)[] = [], runs: number = R.battle.forecastRuns): BattleForecast {
   let w0 = 0, w1 = 0, l0 = 0, l1 = 0;
   const before = result(battle).lost, seed = mix(0x0f0ca57, battle.turn, battle.sector, battle.round);
-  const { log, ...rest } = battle;
+  const { log: _log, ...rest } = battle;
   for (let i = 0; i < runs; i++) {
-    const copy = structuredClone(rest) as BattleState;
+    const copy = copyBattle(rest as BattleState);
     copy.rng = mix(seed, i);
     const rand = stream(copy, 'rng');
     copy.luck = copy.attackPct.map(a => fortune(a, rand));
@@ -137,7 +145,7 @@ function meetings(S: State): [number, Power, Power][] {
   for (const c of [...spots.keys()].sort((a, b) => a - b)) {
     const powers = [...spots.get(c)!].sort((a, b) => a - b);
     for (let i = 0; i < powers.length; i++) for (let j = i + 1; j < powers.length; j++)
-      if (hostile(S, powers[i], powers[j])) out.push([c, powers[i], powers[j]]);
+      if (fighting(S, powers[i], powers[j], c)) out.push([c, powers[i], powers[j]]);
   }
   return out;
 }
@@ -208,19 +216,21 @@ function battle(S: State, p: Power, q: Power, x: number, y: number, played: Batt
     event(S, win, major ? 'winMajor' : 'winBattle', major ? 0 : trait(S, win, 'battleWinMorale'));
     event(S, lose, major ? 'loseMajor' : 'loseBattle');
   }
-  remember(S, q, p, 'AttackedUs');
+  // a raider without a declared war is the attacker; in a war either side may be
+  if (!hostile(S, p, q) && raiding(S, q, p, cell(S, x, y))) remember(S, p, q, 'AttackedUs'); else remember(S, q, p, 'AttackedUs');
   removeEmpty(S);
 }
 
 export function battlePhase(S: State, played: BattleState[] = []) {
   // fleets that retreat during this phase do not start new battles until next turn
-  for (const [c, p, q] of meetings(S)) if (hostile(S, p, q)) battle(S, p, q, c % S.w, Math.floor(c / S.w), played);
+  for (const [c, p, q] of meetings(S)) if (fighting(S, p, q, c)) battle(S, p, q, c % S.w, Math.floor(c / S.w), played);
 }
 
 export const groundDefense = (S: State, sys: System): number =>
-  Math.floor(Math.floor(sys.pop / R.economy.popPerWorker) * (100 + (output(S, sys).bonus.PercentGroundDefense ?? 0)) / 100);
+  Math.floor(Math.floor(sys.pop / R.economy.popPerWorker) * (100 + (output(S, sys).bonus.PercentGroundDefense ?? 0) + empireBonus(S, sys.owner, 'PercentGroundCombat')) / 100);
 export const troopStrength = (S: State, p: Power, ships: { d: number }[]): number =>
-  Math.floor(ships.reduce((a, s) => a + (ITEMS[s.d].role === 'Transport' ? ITEMS[s.d].work! : 0), 0) * (R.invasion.groundCombatPct[civOf(S, p).key] ?? R.invasion.groundCombatPct.default) / 100);
+  Math.floor(Math.floor(ships.reduce((a, s) => a + (ITEMS[s.d].role === 'Transport' ? ITEMS[s.d].work! : 0), 0) * (R.invasion.groundCombatPct[civOf(S, p).key] ?? R.invasion.groundCombatPct.default) / 100)
+    * (100 + empireBonus(S, p, 'PercentGroundCombat')) / 100);
 
 export function conquer(S: State, sys: System, p: Power) {
   const old = sys.owner, wasHome = old >= 0 && sys.home === civIndex(S, old);
@@ -232,8 +242,9 @@ export function conquer(S: State, sys: System, p: Power) {
   for (let c = 0; c < NC; c++) sys.tier[c] = Math.min(sys.tier[c], Math.max(0, civOf(S, p).tree.facilities[c].length - 1));
   S.log.push({ e: p, k: 'conquest', at: sys.id });
   event(S, p, 'conquer');
+  if (isEmpire(p) && sys.home === civIndex(S, p)) S.empires[p].homeLost = false;
   if (old >= 0) {
-    event(S, old, wasHome ? 'loseHome' : 'loseSystem');
+    if (wasHome) loseCapital(S, old); else event(S, old, 'loseSystem');
     remember(S, old, p, 'InvadedUs');
     if (!isEmpire(old)) {
       const m = S.minors[old - NE];
@@ -254,7 +265,9 @@ export function invasionPhase(S: State) {
     // defending ships or a surviving outpost block the landing
     if (S.fleets.some(g => g.x === f.x && g.y === f.y && hostile(S, f.owner, g.owner) && g.ships.some(s => isWarship(s.d)))) continue;
     const out = output(S, sys);
-    const shield = (out.bonus.PlanetaryShielding ?? 0) * inv.shieldPerBonus;
+    // shield generators grow with the owner's energy research
+    const energyTech = isEmpire(sys.owner) ? S.empires[sys.owner].level[FIELDS.indexOf('Energy')] : startLevels()[FIELDS.indexOf('Energy')];
+    const shield = Math.floor(((out.bonus.PlanetaryShielding ?? 0) * inv.shieldPerBonus + (out.bonus.ShieldPerEnergyTech ?? 0) * energyTech) * (100 + (out.bonus.PercentPlanetaryShielding ?? 0)) / 100);
     let fire = 0;
     for (const s of f.ships) if (isWarship(s.d)) { const d = ITEMS[s.d]; fire += Math.floor(d.beam![0] * d.beam![1] * d.beam![2] / 100) + d.torp![0] * d.torp![1]; }
     const mustBombard = o.t === 'bombard' || out.batteries > 0 || shield > 0;
