@@ -7,17 +7,18 @@
     "startGapPct": 30, "fairPct": 10, "fairRadius": 4, "fairTries": 8,
     "specialWorth": { "Dilithium": 50, "RawMaterials": 20 },
     "fuelPct": 12, "rawMaterialsPct": 25, "nebulaNamed": true,
-    "homeQuadrants": ["Alpha", "Beta"], "homeQuadrantWeight": 4, "wormholePairs": 2
+    "homeQuadrants": ["Alpha", "Beta"], "homeQuadrantWeight": 4, "wormholePairs": 2, "unstablePct": 35
   },
   "empires": [
     { "key": "FEDERATION", "traits": { "researchPct": 15, "treatyMorale": 2, "intelPct": -15 } },
-    { "key": "KLINGONS", "traits": { "shipAttackPct": 15, "battleWinMorale": 3, "longPeaceTurns": 20 } },
+    { "key": "KLINGONS", "traits": { "shipAttackPct": 15, "battleWinMorale": 3, "longPeaceTurns": 20, "trainLegendary": 1 },
+      "cloakClasses": ["K'Vort", "B'rel"], "cloakClassStrength": 4 },
     { "key": "ROMULANS", "traits": { "cloakStrength": 4, "intelPct": 25 } },
     { "key": "CARDASSIANS", "traits": { "industryPct": 15, "freeSubjugation": 1 } },
     { "key": "FERENGI", "traits": { "creditsPct": 25, "tradeRoutes": 1, "bribeCostPct": 50 }, "tradePopReq": 120,
       "compose": {
         "facilitiesFrom": "CARDASSIANS", "stationsFrom": "CARDASSIANS",
-        "shipsFrom": "CARDASSIANS", "shipRoles": ["Scout", "Colony", "Construction", "Transport", "Science", "Medical"],
+        "shipsFrom": "CARDASSIANS", "shipRoles": ["Scout", "Colony", "Transport"],
         "rename": ["Union", "Alliance"]
       } }
   ],
@@ -25,7 +26,19 @@
   "wheel": ["Terran", "Oceanic", "Arctic", "Barren", "Volcanic", "Desert", "Jungle"],
   "wheelRatings": ["Ideal", "Comfortable", "Marginal", "Hostile"],
   "startLevel": "Early",
-  "supplyRange": [[0, 3], [4, 4], [8, 6]],
+  "ships": {
+    "ranges": { "short": 3, "medium": 4, "long": 6 },
+    "range": { "Command": "short", "Strike": "short", "Warship": "medium", "Raider": "medium", "Colony": "medium", "Transport": "medium", "Scout": "long" },
+    "tradeRange": "medium",
+    "noCloak": ["Colony", "Transport"]
+  },
+  "station": { "workMult": 7 },
+  "repair": { "pct": 10, "dockPct": 25, "perRank": 2 },
+  "upgrade": { "costPct": 100 },
+  "scrapRefundPct": 50,
+  "raid": { "stakePct": 200, "minPct": 10, "maxPct": 90 },
+  "terraform": { "need": 500, "base": 100, "refWork": 30, "perWork": 2, "extraShipPct": 50 },
+  "train": { "xp": 150 },
   "shipTypes": { "Command": "Command", "Cruiser": "Warship", "HeavyCruiser": "Warship", "StrikeCruiser": "Strike", "FastAttack": "Raider", "Scout": "Scout", "Colony": "Colony", "Transport": "Transport" },
   "armedTransportsFor": ["KLINGONS"],
   "classNames": {
@@ -35,7 +48,7 @@
     "CARDASSIANS": {"Command": ["Galor"], "Warship": ["Neterok", "Neterok", "Telok"], "Strike": ["Keldon"], "Raider": ["Netel"], "Scout": ["Nerok"], "Colony": ["Ranol"], "Transport": ["Ranol"]},
     "FERENGI": {"Command": ["D'Kora Marauder"], "Warship": ["Goront"], "Strike": ["Ooron"], "Raider": ["Ngort", "Tokorn"], "Scout": ["Bronta"], "Colony": ["Tomax"], "Transport": ["Tomax"]}
   },
-  "roleGroups": { "Command": 0, "HeavyCruiser": 0, "Cruiser": 1, "StrikeCruiser": 1, "FastAttack": 2, "Scout": 3, "Colony": 3, "Construction": 3, "Transport": 3, "Science": 3, "Medical": 3 },
+  "roleGroups": { "Command": 0, "HeavyCruiser": 0, "Cruiser": 1, "StrikeCruiser": 1, "FastAttack": 2, "Scout": 3, "Colony": 3, "Transport": 3 },
   "economy": {
     "popPerWorker": 10, "foodPer10Pop": 10, "foodStoreTurns": 10, "startPopPct": 60, "minorPopPct": 60,
     "taxPct": 40, "buyMult": 2, "queueMax": 5, "colonyShipCostPct": 60,
@@ -58,7 +71,7 @@
     },
     "majorBattleShips": 8
   },
-  "research": { "sciencePctScale": 10, "blackHoleMult": 2, "wormholeMult": 3, "pactPct": 5 },
+  "research": { "pactPct": 5 },
   "battle": {
     "rounds": 50, "beamBand": [50, 100, 125], "torpBand": [100, 100, 75], "evasionPerManeuver": 5, "closeEvasionPct": 50,
     "hitMin": 10, "hitMax": 95, "cloakDamagePct": 150, "retreatRounds": 2, "slowRetreatRounds": 3,
@@ -94,8 +107,6 @@
   "events": { "startTurn": 20, "chancePct": 25 },
   "bonuses": { "experienceRank": 2 },
   "inactiveBonuses": {
-    "PercentRaiding": "A raid only blocks routes (rules section 8). There is no plunder or raid strength for this to raise.",
-    "PercentScrapping": "Scrapping a ship returns nothing under the current rules.",
     "PercentRawMaterials": "Raw materials are folded into build cost (rules section 3).",
     "RawMaterials": "Raw materials are folded into build cost (rules section 3).",
     "Deuterium": "Deuterium is folded into build cost (rules section 3).",
@@ -104,5 +115,5 @@
     "JammingRange": "No rule lets a building jam an enemy's scans."
   },
   "victory": { "turnLimit": 400, "popPct": 60, "popTurns": 10, "surrenderPct": 10, "surrenderTurns": 15, "surrenderPopDivisor": 2 },
-  "ai": { "budget": 2000, "postureEvery": 10, "influenceEvery": 5, "maxFronts": 6, "maxTargets": 12, "upkeepPct": 50, "systemsPerYard": 5, "scouts": 2, "transports": 1, "raidWithFleets": 2, "outpostWhenFree": 10, "colonyShips": 2, "intelSecurity": 60, "intelEvery": 8, "developTurns": 12, "developTurnsExpanding": 5, "reserve": 800, "attackRatioPct": 150 }
+  "ai": { "budget": 2000, "postureEvery": 10, "influenceEvery": 5, "maxFronts": 6, "maxTargets": 12, "upkeepPct": 50, "systemsPerYard": 5, "scouts": 2, "transports": 1, "systemsPerStarbase": 10, "raidPct": 40, "raidWithFleets": 2, "outpostWhenFree": 10, "colonyShips": 2, "intelSecurity": 60, "intelEvery": 8, "developTurns": 12, "developTurnsExpanding": 5, "reserve": 800, "attackRatioPct": 150 }
 }

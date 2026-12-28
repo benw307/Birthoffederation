@@ -47,7 +47,7 @@ function blank(id: number, x: number, y: number, name: string): System {
     fac: Array(NC).fill(0), tier: Array(NC).fill(0), work: Array(NC).fill(0), built: [], off: [], batteries: [], queue: [], prog: 0, focus: null, civ: -1, home: -1, causes: [] };
 }
 
-type Galaxy = { systems: System[]; homes: number[]; minors: { civ: number; sys: number }[]; links: number[][] };
+type Galaxy = { systems: System[]; homes: number[]; minors: { civ: number; sys: number }[]; links: number[][]; unstable: number[] };
 
 function attempt(seed: number, w: number, h: number): Galaxy {
   const r = rng(seed), gal = R.galaxy;
@@ -101,7 +101,8 @@ function attempt(seed: number, w: number, h: number): Galaxy {
     for (const s of [systems[a], systems[b]]) { s.star = 'Wormhole'; s.planets = []; s.bonuses = []; }
     links.push([systems[a].y * w + systems[a].x, systems[b].y * w + systems[b].x]);
   }
-  return { systems, homes, minors, links };
+  const unstable = links.map((_, i) => i).filter(() => r(100) < gal.unstablePct);
+  return { systems, homes, minors, links, unstable };
 }
 
 /** Start worth: summed max population and specials within the fairness radius of each home. */
@@ -141,7 +142,7 @@ export function newGame(opts: { seed?: number; size?: string; turnLimit?: number
   const S: State = {
     v: R.version, seed, size, w, h, turn: 1, turnLimit: opts.turnLimit ?? R.victory.turnLimit, supplyVer: 1, nextId: 1,
     rand: { map: mix(seed, 2), combat: mix(seed, 3), ai: mix(seed, 4), events: mix(seed, 5) },
-    cells: Array(w * h).fill(-1), links: g.links, systems: g.systems, empires: [], minors: [], fleets: [], outposts: [],
+    cells: Array(w * h).fill(-1), links: g.links, unstable: g.unstable, systems: g.systems, empires: [], minors: [], fleets: [], outposts: [],
     rel: {}, memories: [], proposals: [], humans: opts.humans ?? [], log: [], stats: { battles: 0, rejected: 0 }, winner: null
   };
   for (const s of S.systems) S.cells[s.y * w + s.x] = s.id;
@@ -165,7 +166,7 @@ export function newGame(opts: { seed?: number; size?: string; turnLimit?: number
   for (let m = 0; m < g.minors.length; m++) S.minors.push({ civ: g.minors[m].civ, sys: g.minors[m].sys, member: -1, subjugated: false });
   for (let e = 0; e < NE; e++) {
     S.empires.push({ id: e, alive: true, credits: eco.startCredits, res: Array(6).fill(0), level: startLevels(), sliders: Array(6).fill(10),
-      charted: Array(w * h).fill(0), known: Array(S.systems.length).fill(-2), knownPop: Array(S.systems.length).fill(0), tactics: null,
+      charted: Array(w * h).fill(0), known: Array(S.systems.length).fill(-2), knownPop: Array(S.systems.length).fill(0), tactics: null, deadly: [],
       popStreak: 0, weakStreak: 0, homeLost: false, security: 100, ops: [], peace: 0, broke: false, memo: { posture: 'expand', fronts: [] }, income: 0, trade: 0 });
     const s = S.systems[g.homes[e]];
     populate(s, e, e, eco.startPopPct);

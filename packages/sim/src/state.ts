@@ -29,9 +29,26 @@ export function canRaid(S: State, raider: Power, other: Power): boolean {
   const r = rel(S, raider, other);
   return !r || r.s === WAR || (r.s <= NEUTRAL && !r.trade && !r.research);
 }
-/** A raider blockading this sector, against a power it may raid. */
-export const raiding = (S: State, raider: Power, other: Power, c: number): boolean => canRaid(S, raider, other)
-  && S.fleets.some(f => f.owner === raider && f.ships.length > 0 && f.order?.t === 'raid' && cell(S, f.x, f.y) === c && cell(S, f.order.x, f.order.y) === c);
+/** The system a fleet is raiding now: the foreign target of its raid order, at most one sector away. */
+export function raidTarget(S: State, f: Fleet): System | null {
+  const o = f.order;
+  if (o?.t !== 'raid' || !f.ships.length || cheb(f.x, f.y, o.x, o.y) > 1) return null;
+  const sys = sysAt(S, o.x, o.y);
+  return sys && canRaid(S, f.owner, sys.owner) ? sys : null;
+}
+/** A raider in this sector at work against a system of the other power. */
+export const raiding = (S: State, raider: Power, other: Power, c: number): boolean =>
+  S.fleets.some(f => f.owner === raider && f.order?.t === 'raid' && cell(S, f.x, f.y) === c && raidTarget(S, f)?.owner === other);
+/** Colony ships and transports cannot raid. */
+export const canRaidShip = (i: number) => ITEMS[i].role !== 'Colony' && ITEMS[i].role !== 'Transport';
+export const armedShip = (i: number) => { const d = ITEMS[i]; return (d.beam![0] > 0 && d.beam![1] > 0) || (d.torp![0] > 0 && d.torp![1] > 0); };
+/** Whether a power has something in a sector that will start a fight: a station, batteries, or an armed fleet neither avoiding nor training. */
+export function willing(S: State, p: Power, c: number): boolean {
+  const i = S.cells[c];
+  return S.outposts.some(o => o.owner === p && cell(S, o.x, o.y) === c)
+    || (i >= 0 && S.systems[i].owner === p && S.systems[i].batteries.length > 0)
+    || S.fleets.some(f => f.owner === p && cell(S, f.x, f.y) === c && !f.avoid && f.order?.t !== 'train' && f.ships.some(s => armedShip(s.d)));
+}
 /** Two powers fight in a sector when they are at war or one of them is raiding there. */
 export const fighting = (S: State, a: Power, b: Power, c: number) => hostile(S, a, b) || raiding(S, a, b, c) || raiding(S, b, a, c);
 
@@ -250,7 +267,14 @@ export function shipPower(i: number, attackPct = 100): number {
   return isqrt(atk * (d.hull! + d.shield!));
 }
 export const fleetPower = (S: State, f: Fleet) => f.ships.reduce((a, s) => a + (isWarship(s.d) ? shipPower(s.d, 100 + trait(S, f.owner, 'shipAttackPct')) : 0), 0);
-export const cloakOf = (S: State, p: Power, i: number) => ITEMS[i].cloak || (isWarship(i) ? trait(S, p, 'cloakStrength') : 0);
+/** A design's cloak: its own, or the one its owner gives every ship type, or the one its owner gives a class. */
+export function cloakOf(S: State, p: Power, i: number): number {
+  const d = ITEMS[i];
+  if (d.cloak) return d.cloak;
+  if (d.kind !== 'ship' || !isEmpire(p) || R.ships.noCloak.includes(d.type)) return 0;
+  const e = R.empires[p];
+  return trait(S, p, 'cloakStrength') || (e.cloakClasses?.includes(d.cls?.[e.key]) ? e.cloakClassStrength : 0);
+}
 export const fleetCloak = (S: State, f: Fleet) => Math.min(...f.ships.map(s => cloakOf(S, f.owner, s.d)));
 export const fieldIndex = (name: string) => FIELDS.indexOf(name);
 
@@ -262,51 +286,90 @@ function cacheOf(S: State): Cache {
   if (!c || c.ver !== S.supplyVer) caches.set(S, c = { ver: S.supplyVer, supply: new Map(), paths: new Map() });
   return c;
 }
-export function supplyRange(S: State, p: Power): number {
-  const lvl = isEmpire(p) ? S.empires[p].level[fieldIndex('Propulsion')] : 0;
-  let r = 0;
-  for (const [need, range] of R.supplyRange) if (lvl >= need) r = range;
-  return r;
+export const rangeOf = (i: number): number => R.ships.ranges[R.ships.range[ITEMS[i].type!]];
+/** A task force goes only as far as its shortest-ranged ship. */
+export const fleetRange = (f: Fleet) => Math.min(...f.ships.map(s => rangeOf(s.d)));
+export const TRADE_RANGE: number = R.ships.ranges[R.ships.tradeRange];
+/** Partners whose shipyards supply our ships. */
+export function sharesYards(S: State, a: Power, b: Power): boolean {
+  const s = status(S, a, b);
+  return s === DEFENSE || s === ALLIANCE || s === AFFILIATION || s === MEMBERSHIP;
 }
 export function markSquare(map: Uint8Array, w: number, h: number, x: number, y: number, r: number, v = 1) {
   for (let j = Math.max(0, y - r); j <= Math.min(h - 1, y + r); j++)
     for (let i = Math.max(0, x - r); i <= Math.min(w - 1, x + r); i++) if (map[j * w + i] < v) map[j * w + i] = v;
 }
-export function supply(S: State, p: Power): Uint8Array {
-  const c = cacheOf(S);
-  let m = c.supply.get(p);
+/** The cells within `r` sectors of a power's systems, outposts and starbases, and its partners' shipyards. */
+export function supply(S: State, p: Power, r: number): Uint8Array {
+  const c = cacheOf(S), key = p * 16 + r;
+  let m = c.supply.get(key);
   if (!m) {
     m = new Uint8Array(S.w * S.h);
-    const r = supplyRange(S, p);
-    for (const s of S.systems) if (s.owner === p) markSquare(m, S.w, S.h, s.x, s.y, r);
+    for (const s of S.systems) if (s.owner === p || (s.owner >= 0 && hasYard(s) && sharesYards(S, p, s.owner))) markSquare(m, S.w, S.h, s.x, s.y, r);
     for (const o of S.outposts) if (o.owner === p) markSquare(m, S.w, S.h, o.x, o.y, r);
-    c.supply.set(p, m);
+    c.supply.set(key, m);
   }
   return m;
 }
 const DX = [1, 1, 0, -1, -1, -1, 0, 1], DY = [0, 1, 1, 1, 0, -1, -1, -1];
+/** The eight sectors around one. Wormholes are not steps: only the Enter Wormhole order goes through them. */
 export function neighbors(S: State, c: number, out: number[]): number[] {
   out.length = 0;
   const x = c % S.w, y = (c - x) / S.w;
   for (let k = 0; k < 8; k++) { const i = x + DX[k], j = y + DY[k]; if (i >= 0 && j >= 0 && i < S.w && j < S.h) out.push(j * S.w + i); }
-  for (const [a, b] of S.links) { if (a === c) out.push(b); else if (b === c) out.push(a); }
   return out;
 }
-/** Steps from every supplied cell to dest, staying inside the power's supply. -1 = unreachable. */
-export function pathMap(S: State, p: Power, dest: number): Int16Array {
-  const c = cacheOf(S), key = p * 65536 + dest;
+/** The wormhole link with an end in this cell, and the other end. */
+export function wormholeAt(S: State, c: number): { link: number; far: number } | null {
+  for (let i = 0; i < S.links.length; i++) {
+    const [a, b] = S.links[i];
+    if (a === c || b === c) return { link: i, far: a === c ? b : a };
+  }
+  return null;
+}
+/** Steps from every supplied cell to dest, staying inside the power's supply at range r. -1 = unreachable. */
+export function pathMap(S: State, p: Power, r: number, dest: number): Int16Array {
+  const c = cacheOf(S), key = (p * 16 + r) * 65536 + dest;
   let d = c.paths.get(key);
   if (d) return d;
-  const sup = supply(S, p), q = new Int32Array(S.w * S.h), nb: number[] = [];
+  const sup = supply(S, p, r), q = new Int32Array(S.w * S.h), nb: number[] = [];
   d = new Int16Array(S.w * S.h).fill(-1);
   if (sup[dest]) {
     let i = 0, j = 0; q[j++] = dest; d[dest] = 0;
     while (i < j) { const at = q[i++]; for (const n of neighbors(S, at, nb)) if (d[n] < 0 && sup[n]) { d[n] = d[at] + 1; q[j++] = n; } }
   }
-  if (c.paths.size > 600) c.paths.clear();
+  if (c.paths.size > 1200) c.paths.clear();
   c.paths.set(key, d);
   return d;
 }
+
+// ---- stations, terraforming, training
+/** The best outpost or starbase design a power can build. Outposts stay buildable after starbases arrive. */
+export function stationDesign(S: State, p: Power, type: 'Outpost' | 'Starbase'): number | undefined {
+  const level = isEmpire(p) ? S.empires[p].level : startLevels();
+  let best: number | undefined;
+  for (const i of civOf(S, p).tree.stations) if (ITEMS[i].type === type && ITEMS[i].tech.every((v, f) => level[f] >= v) && (best === undefined || ITEMS[i].cost > ITEMS[best].cost)) best = i;
+  return best;
+}
+/** Whether a power may terraform a planet: in its own or an empty system, a normal world its race is not comfortable on. */
+export function canTerraform(S: State, p: Power, sys: System, k: number): boolean {
+  const pl = sys.planets[k];
+  if (!pl || !(sys.owner === p || (sys.owner < 0 && sys.pop === 0))) return false;
+  // another race's homes keep their own climate
+  if (sys.civ >= 0 && sys.civ !== civIndex(S, p)) return false;
+  if (!(R.wheel.includes(pl.type) || pl.type === 'Rogue') || !TAB.maxPop.rows[pl.size]) return false;
+  const q = rating(civOf(S, p), pl.type);
+  return q !== 'Ideal' && q !== 'Comfortable';
+}
+/** Terraforming points a turn: the best colony ship, plus a share of each further one. */
+export function terraformRate(f: Fleet): number {
+  const T = R.terraform;
+  const each = f.ships.filter(s => ITEMS[s.d].role === 'Colony').map(s => T.base + Math.max(0, ITEMS[s.d].work! - T.refWork) * T.perWork).sort((a, b) => b - a);
+  return each.reduce((a, v, i) => a + (i ? Math.floor(v * T.extraShipPct / 100) : v), 0);
+}
+export const trainingGround = (sys: System) => sys.built.some(i => (ITEMS[i].bonus ?? []).some(b => b[0] === 'PercentShipExperience'));
+/** The most experience training can give: Legendary for some races, else the top of Elite. */
+export const trainCap = (S: State, p: Power): number => trait(S, p, 'trainLegendary') ? TAB.ranks[4] : TAB.ranks[4] - 1;
 /** Takes workers off facilities when the population can no longer supply them. */
 export function trimWorkers(sys: System) {
   let spare = sys.work.reduce((a, b) => a + b, 0) - Math.floor(sys.pop / R.economy.popPerWorker);

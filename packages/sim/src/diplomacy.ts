@@ -31,6 +31,8 @@ export function contact(S: State, a: Power, b: Power) {
 function openWar(S: State, from: Power, to: Power): boolean {
   const r = relMake(S, from, to);
   if (r.s === WAR) return false;
+  // partners' shipyards count toward supply, so a change of treaty changes it
+  S.supplyVer++;
   r.s = WAR; r.trade = false; r.research = false; r.until = 0; r.tradeUntil = 0; r.researchUntil = 0; r.gift = 0;
   remember(S, to, from, 'DeclaredWarOnUs');
   event(S, to, 'warDeclared');
@@ -58,7 +60,7 @@ export function declareWar(S: State, from: Power, to: Power) {
 export function expireTreaties(S: State) {
   for (const [key, r] of Object.entries(S.rel)) {
     const lapse = (kind: string) => { const [a] = key.split(':').map(Number); S.log.push({ e: a, k: `expired:${kind}`, at: -1 }); };
-    if (r.s >= NONAGGRESSION && r.s <= ALLIANCE && r.until && S.turn >= r.until) { r.s = NEUTRAL; r.until = 0; lapse('treaty'); }
+    if (r.s >= NONAGGRESSION && r.s <= ALLIANCE && r.until && S.turn >= r.until) { r.s = NEUTRAL; r.until = 0; S.supplyVer++; lapse('treaty'); }
     if (r.trade && r.tradeUntil && S.turn >= r.tradeUntil) { r.trade = false; r.tradeUntil = 0; lapse('trade'); }
     if (r.research && r.researchUntil && S.turn >= r.researchUntil) { r.research = false; r.researchUntil = 0; lapse('researchPact'); }
   }
@@ -90,6 +92,7 @@ export function judge(S: State, p: Proposal): { ok: boolean; reason: string } {
 
 export function accept(S: State, p: Proposal) {
   const { from, to, kind } = p, r = relMake(S, from, to);
+  S.supplyVer++;
   const turns = p.turns ?? D.durations[kind], until = turns ? S.turn + turns : 0;
   // a treaty renewed or raised runs from today; a lesser one leaves the greater alone
   const raise = (v: number) => { if (r.s <= v) { r.s = v; r.until = until; } };

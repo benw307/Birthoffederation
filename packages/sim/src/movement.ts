@@ -1,5 +1,6 @@
 import { ITEMS, R, NC } from './data.ts';
-import { cell, cheb, civOf, localBonus, cloakOf, fleetSpeed, markSquare, neighbors, pathMap, setOwner, supply, sysAt, bestTier, basePop, available, WAR, status } from './state.ts';
+import { cell, cheb, civOf, localBonus, cloakOf, fleetSpeed, fleetRange, markSquare, neighbors, pathMap, setOwner, supply, sysAt, bestTier, basePop, hasYard, isEmpire, hostile, canRaid, raidTarget, stationDesign, canTerraform, terraformRate, trainingGround, trainCap, wormholeAt, WAR, status } from './state.ts';
+import { rankOf } from './battle.ts';
 import { event } from './morale.ts';
 import { contact } from './diplomacy.ts';
 import type { State, Fleet, Power } from './types.ts';
@@ -41,45 +42,33 @@ export function look(S: State) {
   }
 }
 
-function exploreTarget(S: State, f: Fleet): number {
-  const E = S.empires[f.owner], sup = supply(S, f.owner);
-  let best = -1, bd = 1e9;
-  for (let c = 0; c < sup.length; c++) {
-    if (!sup[c] || E.charted[c]) continue;
-    const x = c % S.w, y = (c - x) / S.w;
-    const d = cheb(f.x, f.y, x, y) * 16 + ((c * 7919 + f.id * 131) % 16);
-    if (d < bd) { bd = d; best = c; }
-  }
-  return best;
-}
-
-/** Moves a fleet up to its speed toward dest, inside supply. False when dest cannot be reached. */
+/** Moves a fleet up to its speed toward dest, inside its supply. False when dest cannot be reached. */
 function travel(S: State, f: Fleet, dest: number): boolean {
   let at = cell(S, f.x, f.y);
   if (at === dest) return true;
-  const sup = supply(S, f.owner);
+  const range = fleetRange(f), sup = supply(S, f.owner, range);
   if (!sup[dest]) return false;
   const tx = dest % S.w, ty = Math.floor(dest / S.w), nb: number[] = [];
   // the straight line usually stays in supply; only search when it does not
   let straight = true;
   for (let x = f.x, y = f.y; x !== tx || y !== ty;) { x += Math.sign(tx - x); y += Math.sign(ty - y); if (!sup[y * S.w + x]) { straight = false; break; } }
-  const d = straight ? null : pathMap(S, f.owner, dest);
+  const d = straight ? null : pathMap(S, f.owner, range, dest);
   for (let step = fleetSpeed(f); step > 0 && at !== dest; step--) {
     let best = -1, score = 1e9;
     if (!d) best = cell(S, f.x + Math.sign(tx - f.x), f.y + Math.sign(ty - f.y));
     else for (const n of neighbors(S, at, nb)) {
       // a fleet cut off from supply may head straight back into it
       const x = n % S.w, y = (n - x) / S.w;
-      const v = d[at] < 0 ? (d[n] >= 0 ? d[n] : 10000 + cheb(x, y, dest % S.w, Math.floor(dest / S.w))) : d[n];
+      const v = d[at] < 0 ? (d[n] >= 0 ? d[n] : 10000 + cheb(x, y, tx, ty)) : d[n];
       if (v < 0) continue;
-      const tie = v * 4096 + Math.abs(x - dest % S.w) + Math.abs(y - Math.floor(dest / S.w));
+      const tie = v * 4096 + Math.abs(x - tx) + Math.abs(y - ty);
       if (tie < score) { score = tie; best = n; }
     }
     if (best < 0) return false;
     at = best;
     f.x = at % S.w; f.y = (at - f.x) / S.w;
-    // hostile ships stop a fleet that runs into them
-    if (S.fleets.some(o => o.x === f.x && o.y === f.y && status(S, f.owner, o.owner) === WAR && o.owner !== f.owner)) break;
+    // hostile ships stop a fleet that runs into them, unless it is avoiding a fight
+    if (!f.avoid && S.fleets.some(o => o.x === f.x && o.y === f.y && status(S, f.owner, o.owner) === WAR && o.owner !== f.owner)) break;
   }
   return true;
 }
@@ -103,52 +92,114 @@ function colonize(S: State, f: Fleet) {
   event(S, f.owner, 'colonize');
 }
 
-/** Construction ships work on site until the outpost is paid for. */
-function station(S: State, f: Fleet) {
-  const o = f.order!;
-  const d = civOf(S, f.owner).tree.stations.find(i => available(S, f.owner).has(i));
-  const workers = f.ships.reduce((a, s) => a + (ITEMS[s.d].role === 'Construction' ? ITEMS[s.d].work! : 0), 0);
-  if (d === undefined || !workers || S.outposts.some(p => p.x === f.x && p.y === f.y)) { f.order = null; return; }
-  o.work = (o.work ?? 0) + workers;
-  if (o.work >= ITEMS[d].cost) {
-    S.outposts.push({ id: S.nextId++, owner: f.owner, x: f.x, y: f.y, d, hull: ITEMS[d].hull! });
-    f.ships.splice(f.ships.findIndex(s => ITEMS[s.d].role === 'Construction'), 1);
-    f.order = null; S.supplyVer++;
-    S.log.push({ e: f.owner, k: 'outpost', at: -1 });
+/** Transports work on site until the outpost or starbase is paid for; one of them becomes part of it. */
+function build(S: State, f: Fleet, type: 'Outpost' | 'Starbase') {
+  const o = f.order!, d = stationDesign(S, f.owner, type);
+  const workers = f.ships.reduce((a, s) => a + (ITEMS[s.d].role === 'Transport' ? ITEMS[s.d].work! : 0), 0);
+  const here = S.outposts.find(p => p.x === f.x && p.y === f.y);
+  const site = type === 'Outpost' ? !here : !!here && here.owner === f.owner && ITEMS[here.d].type === 'Outpost';
+  if (d === undefined || !workers || !site) { f.order = null; return; }
+  o.work = (o.work ?? 0) + workers * R.station.workMult;
+  if (o.work < ITEMS[d].cost) return;
+  if (here) S.outposts.splice(S.outposts.indexOf(here), 1);
+  S.outposts.push({ id: S.nextId++, owner: f.owner, x: f.x, y: f.y, d, hull: ITEMS[d].hull! });
+  f.ships.splice(f.ships.findIndex(s => ITEMS[s.d].role === 'Transport'), 1);
+  f.order = null; S.supplyVer++;
+  S.log.push({ e: f.owner, k: type === 'Outpost' ? 'outpost' : 'starbase', at: sysAt(S, f.x, f.y)?.id ?? -1 });
+}
+
+function terraform(S: State, f: Fleet) {
+  const o = f.order!, sys = sysAt(S, f.x, f.y), k = o.arg!;
+  const rate = terraformRate(f);
+  if (!sys || !rate || !canTerraform(S, f.owner, sys, k)) { f.order = null; return; }
+  const pl = sys.planets[k], done = (pl.tf ?? 0) + rate >= R.terraform.need;
+  const next = done ? { size: pl.size, type: civOf(S, f.owner).homeType, moons: pl.moons } : { ...pl, tf: (pl.tf ?? 0) + rate };
+  // a new list, never a changed one: population limits are cached by the list
+  sys.planets = sys.planets.map((v, i) => i === k ? next : v);
+  if (done) { f.order = null; S.log.push({ e: f.owner, k: 'terraformed', at: sys.id }); }
+}
+
+function train(S: State, f: Fleet) {
+  const sys = sysAt(S, f.x, f.y), cap = trainCap(S, f.owner);
+  if (!sys || sys.owner !== f.owner || !trainingGround(sys)) { f.order = null; return; }
+  for (const s of f.ships) if (s.xp < cap) s.xp = Math.min(cap, s.xp + R.train.xp);
+  if (f.ships.every(s => s.xp >= cap)) f.order = null;
+}
+
+/** One turn to the other end. An unstable wormhole destroys the fleet, and its owner remembers. */
+function wormhole(S: State, f: Fleet) {
+  const w = wormholeAt(S, cell(S, f.x, f.y));
+  f.order = null;
+  if (!w || !supply(S, f.owner, fleetRange(f))[w.far]) return;
+  if (S.unstable.includes(w.link)) {
+    f.ships = [];
+    if (isEmpire(f.owner) && !S.empires[f.owner].deadly.includes(w.link)) S.empires[f.owner].deadly.push(w.link);
+    S.log.push({ e: f.owner, k: 'wormholeLoss', at: sysAt(S, f.x, f.y)?.id ?? -1 });
+    return;
   }
+  f.x = w.far % S.w; f.y = (w.far - f.x) / S.w;
+}
+
+/** A raider closes to within one sector of its target and stays. */
+function approach(S: State, f: Fleet) {
+  const o = f.order!, sys = sysAt(S, o.x, o.y);
+  if (!sys || !canRaid(S, f.owner, sys.owner)) { f.order = null; return; }
+  if (cheb(f.x, f.y, o.x, o.y) <= 1) return;
+  const sup = supply(S, f.owner, fleetRange(f));
+  let dest = cell(S, o.x, o.y);
+  if (!sup[dest]) dest = neighbors(S, dest, []).filter(c => sup[c]).sort((a, b) => cheb(f.x, f.y, a % S.w, Math.floor(a / S.w)) - cheb(f.x, f.y, b % S.w, Math.floor(b / S.w)) || a - b)[0] ?? -1;
+  if (dest < 0 || !travel(S, f, dest)) f.order = null;
+}
+
+/** Waiting fleets meet hostile or raiding ships they can see and reach this turn. */
+function intercept(S: State) {
+  const views = new Map<Power, Sight>();
+  for (const f of S.fleets) {
+    const o = f.order;
+    if (o?.t !== 'intercept' || !f.ships.length) continue;
+    let view = views.get(f.owner);
+    if (!view) views.set(f.owner, view = sight(S, f.owner));
+    const sup = supply(S, f.owner, fleetRange(f)), speed = fleetSpeed(f);
+    let best: Fleet | null = null, near = 1e9;
+    for (const g of S.fleets) {
+      if (g.owner === f.owner || !g.ships.length) continue;
+      const d = cheb(f.x, f.y, g.x, g.y);
+      if (d > speed || d >= near || !sup[cell(S, g.x, g.y)]) continue;
+      if (!hostile(S, f.owner, g.owner) && raidTarget(S, g)?.owner !== f.owner) continue;
+      if (visibleFleet(S, g, view)) { best = g; near = d; }
+    }
+    if (best) { travel(S, f, cell(S, best.x, best.y)); o.x = f.x; o.y = f.y; }
+  }
+}
+
+/** Damaged ships and stations patch themselves up, faster in dock and with better crews. */
+function repair(S: State) {
+  const C = R.repair, mend = (hull: number, max: number, pct: number) => Math.min(max, hull + Math.ceil(max * pct / 100));
+  for (const f of S.fleets) {
+    const sys = sysAt(S, f.x, f.y);
+    const docked = (sys && sys.owner === f.owner && hasYard(sys)) || S.outposts.some(p => p.owner === f.owner && p.x === f.x && p.y === f.y);
+    for (const s of f.ships) s.hull = mend(s.hull, ITEMS[s.d].hull!, (docked ? C.dockPct : C.pct) + rankOf(s.xp) * C.perRank);
+  }
+  for (const o of S.outposts) o.hull = mend(o.hull, ITEMS[o.d].hull!, C.dockPct);
 }
 
 export function movementPhase(S: State) {
   for (const f of S.fleets) {
     const o = f.order;
-    if (!o || !f.ships.length) continue;
-    if (o.t === 'explore') {
-      let dest = cell(S, o.x, o.y);
-      if (dest === cell(S, f.x, f.y) || S.empires[f.owner].charted[dest] || !supply(S, f.owner)[dest]) {
-        dest = exploreTarget(S, f);
-        if (dest < 0) { f.order = null; continue; }
-        o.x = dest % S.w; o.y = (dest - o.x) / S.w;
-      }
-      if (!travel(S, f, dest)) f.order = null;
-      continue;
-    }
-    if (o.t === 'escort') {
-      const lead = S.fleets.find(g => g.id === o.arg && g.owner === f.owner && g.ships.length);
-      if (!lead) { f.order = null; continue; }
-      o.x = lead.x; o.y = lead.y;
-    }
+    if (!o || !f.ships.length || o.t === 'intercept') continue;
+    if (o.t === 'wormhole') { wormhole(S, f); continue; }
+    if (o.t === 'raid') { approach(S, f); continue; }
     const dest = cell(S, o.x, o.y);
     if (!travel(S, f, dest)) { f.order = null; continue; }
     if (cell(S, f.x, f.y) !== dest) continue;
     if (o.t === 'move') f.order = null;
     else if (o.t === 'colonize') colonize(S, f);
-    else if (o.t === 'station') station(S, f);
+    else if (o.t === 'buildOutpost') build(S, f, 'Outpost');
+    else if (o.t === 'buildStarbase') build(S, f, 'Starbase');
+    else if (o.t === 'terraform') terraform(S, f);
+    else if (o.t === 'train') train(S, f);
   }
+  intercept(S);
   S.fleets = S.fleets.filter(f => f.ships.length);
-  // ships in a friendly system are repaired
-  for (const f of S.fleets) {
-    const sys = sysAt(S, f.x, f.y);
-    if ((sys && sys.owner === f.owner) || S.outposts.some(p => p.owner === f.owner && p.x === f.x && p.y === f.y))
-      for (const s of f.ships) s.hull = Math.min(ITEMS[s.d].hull!, s.hull + Math.ceil(ITEMS[s.d].hull! / 4));
-  }
+  repair(S);
 }

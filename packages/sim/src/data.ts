@@ -7,7 +7,8 @@ export type Item = {
   role?: string; type?: string; cls?: Record<string, string>; className?: string; group?: number; speed?: number; man?: number; sci?: number; cloak?: number; work?: number; dil?: number;
   energy?: number; slots?: number; slotEnergy?: number; slotOut?: number; restrict?: string[]; bonus?: [string, number][];
 };
-export type Planet = { size: string; type: string; moons: number };
+/** `tf` is terraforming progress. */
+export type Planet = { size: string; type: string; moons: number; tf?: number };
 export type Civ = {
   key: string; name: string; short: string; type: string; quadrant: string; homeType: string; empire: boolean;
   traits: Record<string, number>; tradePopReq: number; moraleBase: number; moraleDrift: number;

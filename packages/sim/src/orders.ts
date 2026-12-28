@@ -2,10 +2,10 @@ import { ITEMS, NE, R, NC } from './data.ts';
 import { ORDERS } from './battle.ts';
 import { INTEL_MODES } from './intel.ts';
 import { MINOR_KINDS, EMPIRE_KINDS, accept, declareWar, remember } from './diplomacy.ts';
-import { buyCost, canQueue, canRaid, empireBonus, cell, cloakOf, hasRole, isEmpire, itemCost, rel, relMake, status, supply, fleetCount, fleetSlot, fleetsFull, sysAt, trait, WAR, MEMBERSHIP } from './state.ts';
+import { buyCost, canQueue, canRaid, canRaidShip, armedShip, canTerraform, cheb, empireBonus, cell, cloakOf, fleetRange, hasRole, isEmpire, itemCost, localBonus, neighbors, rel, relMake, stationDesign, status, supply, fleetCount, fleetSlot, fleetsFull, sysAt, trait, trainCap, trainingGround, wormholeAt, WAR, MEMBERSHIP } from './state.ts';
 import type { State, Order, Power, QItem } from './types.ts';
 
-export const FLEET_ORDERS = ['move', 'patrol', 'explore', 'colonize', 'station', 'raid', 'escort', 'invade', 'bombard', 'survey'];
+export const FLEET_ORDERS = ['move', 'attack', 'avoid', 'engage', 'buildOutpost', 'buildStarbase', 'colonize', 'wormhole', 'intercept', 'raid', 'terraform', 'train'];
 export const FOCUS = ['industry', 'research', 'credits', 'intel', 'defense'];
 const int = (n: unknown): n is number => Number.isInteger(n);
 const BRIBE_COST: number = R.diplomacy.bribeCost;
@@ -19,21 +19,32 @@ export function legal(S: State, p: Power, o: Order): boolean {
     case 'fleet': {
       const f = fleet(o.fleet);
       if (!f || !FLEET_ORDERS.includes(o.order) || !int(o.x) || !int(o.y) || o.x < 0 || o.y < 0 || o.x >= S.w || o.y >= S.h) return false;
-      if (o.order === 'explore') return isEmpire(p);
-      if (o.order === 'escort') return o.arg !== o.fleet && !!fleet(o.arg!);
-      const here = o.x === f.x && o.y === f.y;
-      if (!here && !supply(S, p)[cell(S, o.x, o.y)]) return false;
-      const sys = sysAt(S, o.x, o.y);
-      // a treaty partner's system cannot be blockaded
-      if (o.order === 'raid' && sys && sys.owner >= 0 && sys.owner !== p && !canRaid(S, p, sys.owner)) return false;
-      if (o.order === 'colonize') return hasRole(f, 'Colony') && !!sys && sys.owner < 0 && sys.pop === 0 && sys.planets.length > 0;
-      if (o.order === 'station') return hasRole(f, 'Construction') && !S.outposts.some(x => x.x === o.x && x.y === o.y);
-      if (o.order === 'survey') return hasRole(f, 'Science') && !!sys;
-      if (o.order === 'invade' || o.order === 'bombard') {
-        if (!sys || sys.owner === p || (sys.owner >= 0 && status(S, p, sys.owner) !== WAR)) return false;
-        return o.order === 'bombard' ? f.ships.some(s => ITEMS[s.d].group! < 3) : hasRole(f, 'Transport');
+      // the stance orders leave the course as it is
+      if (o.order === 'avoid' || o.order === 'engage') return true;
+      const here = o.x === f.x && o.y === f.y, c = cell(S, o.x, o.y), sys = sysAt(S, o.x, o.y), sup = supply(S, p, fleetRange(f));
+      if (o.order === 'intercept') return here;
+      if (o.order === 'wormhole') {
+        const w = here ? wormholeAt(S, c) : null;
+        return !!w && sup[w.far] === 1 && !(isEmpire(p) && S.empires[p].deadly.includes(w.link));
       }
-      return true;
+      if (o.order === 'raid') {
+        // the fleet only has to come within one sector of the target
+        const near = () => cheb(f.x, f.y, o.x, o.y) <= 1 || sup[c] === 1 || neighbors(S, c, []).some(n => sup[n]);
+        return !!sys && canRaid(S, p, sys.owner) && f.ships.some(s => canRaidShip(s.d)) && near();
+      }
+      if (!here && !sup[c]) return false;
+      switch (o.order) {
+        case 'colonize': return hasRole(f, 'Colony') && !!sys && sys.owner < 0 && sys.pop === 0 && sys.planets.length > 0;
+        case 'buildOutpost': return hasRole(f, 'Transport') && stationDesign(S, p, 'Outpost') !== undefined && !S.outposts.some(x => x.x === o.x && x.y === o.y);
+        case 'buildStarbase': return hasRole(f, 'Transport') && stationDesign(S, p, 'Starbase') !== undefined
+          && S.outposts.some(x => x.owner === p && x.x === o.x && x.y === o.y && x.hull > 0 && ITEMS[x.d].type === 'Outpost');
+        case 'terraform': return hasRole(f, 'Colony') && !!sys && int(o.arg) && canTerraform(S, p, sys, o.arg);
+        case 'train': return isEmpire(p) && !!sys && sys.owner === p && trainingGround(sys) && f.ships.some(s => s.xp < trainCap(S, p));
+        case 'attack':
+          if (!sys || sys.owner === p || (sys.owner >= 0 && status(S, p, sys.owner) !== WAR)) return false;
+          return hasRole(f, 'Transport') || f.ships.some(s => armedShip(s.d));
+        default: return true;
+      }
     }
     case 'halt': return !!fleet(o.fleet);
     case 'cloak': { const f = fleet(o.fleet); return !!f && (!o.on || f.ships.every(s => cloakOf(S, p, s.d) > 0)); }
@@ -103,9 +114,11 @@ export function apply(S: State, p: Power, o: Order): boolean {
   switch (o.t) {
     case 'fleet': {
       const f = fleet(o.fleet), old = f.order;
+      if (o.order === 'avoid') { f.avoid = true; break; }
+      if (o.order === 'engage') { delete f.avoid; break; }
       // keeping the same build order keeps its progress
       f.order = { t: o.order, x: o.x, y: o.y, arg: o.arg };
-      if (old && old.t === 'station' && o.order === 'station' && old.x === o.x && old.y === o.y) f.order.work = old.work;
+      if (old && old.t === o.order && old.work !== undefined && old.x === o.x && old.y === o.y) f.order.work = old.work;
       if (f.order.arg === undefined) delete f.order.arg;
       break;
     }
@@ -119,11 +132,18 @@ export function apply(S: State, p: Power, o: Order): boolean {
     }
     case 'split': {
       const f = fleet(o.fleet);
-      S.fleets.push({ id: S.nextId++, owner: p, x: f.x, y: f.y, ships: f.ships.filter(s => o.ships.includes(s.id)), order: null, cloak: f.cloak });
+      S.fleets.push({ id: S.nextId++, owner: p, x: f.x, y: f.y, ships: f.ships.filter(s => o.ships.includes(s.id)), order: null, cloak: f.cloak, ...(f.avoid ? { avoid: true } : {}) });
       f.ships = f.ships.filter(s => !o.ships.includes(s.id));
       break;
     }
-    case 'scrap': { const f = fleet(o.fleet); f.ships = f.ships.filter(s => s.id !== o.ship); if (!f.ships.length) S.fleets = S.fleets.filter(g => g !== f); break; }
+    case 'scrap': {
+      const f = fleet(o.fleet), ship = f.ships.find(s => s.id === o.ship)!, sys = sysAt(S, f.x, f.y);
+      // only a system of one's own can take the ship apart for its parts
+      if (isEmpire(p) && sys && sys.owner === p) S.empires[p].credits += Math.floor(ITEMS[ship.d].cost * R.scrapRefundPct * (100 + localBonus(S, sys, 'PercentScrapping')) / 10000);
+      f.ships = f.ships.filter(s => s !== ship);
+      if (!f.ships.length) S.fleets = S.fleets.filter(g => g !== f);
+      break;
+    }
     case 'queue': {
       const s = S.systems[o.sys], head = JSON.stringify(s.queue[0] ? strip(s.queue[0]) : null);
       // progress is the yard's to keep: an order cannot set it, and a ship that stays queued keeps its own

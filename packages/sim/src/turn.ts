@@ -5,7 +5,7 @@ import { governorOrders } from './governor.ts';
 import { movementPhase, look } from './movement.ts';
 import { battlePhase, invasionPhase, playerBattles } from './combat.ts';
 import type { BattleState } from './combat.ts';
-import { foodPhase, productionPhase, tradePhase, researchPhase } from './economy.ts';
+import { foodPhase, productionPhase, tradePhase, researchPhase, upgradePhase } from './economy.ts';
 import { moralePhase } from './morale.ts';
 import { diplomacyPhase } from './diplomacy.ts';
 import { victoryPhase } from './victory.ts';
@@ -63,6 +63,7 @@ export function resolveTurn(S: State, ordersByEmpire: (Order[] | undefined)[], o
   moralePhase(S, targets, wide);
   // 9. research
   researchPhase(S, outs);
+  upgradePhase(S);
   // 10. intelligence, 11. diplomacy, 12. events
   intelligencePhase(S, outs);
   diplomacyPhase(S);

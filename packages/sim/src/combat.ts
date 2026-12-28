@@ -3,7 +3,7 @@ import { ITEMS, NE, R, NC, FIELDS } from './data.ts';
 import { stream, mix } from './rng.ts';
 import { makeShip, autoPolicy, fixedPolicy, makeMelee, choose, round, result, fortune, allowed, present, targetable, isCommand, isStation, groupOf, hasScout, attackOf } from './battle.ts';
 import type { Side, BOrder, BShip, Choice, BattleOrders, Melee } from './battle.ts';
-import { cell, empireBonus, startLevels, civOf, civIndex, cloakOf, fighting, raiding, hostile, isEmpire, neighbors, output, setOwner, supply, sysAt, trait, isWarship, status, WAR, SUBJUGATED, relMake } from './state.ts';
+import { cell, empireBonus, startLevels, civOf, civIndex, cloakOf, fighting, raiding, hostile, isEmpire, neighbors, output, setOwner, supply, sysAt, trait, isWarship, status, WAR, SUBJUGATED, relMake, armedShip, fleetRange, willing } from './state.ts';
 import { event, loseCapital } from './morale.ts';
 import { remember } from './diplomacy.ts';
 import type { State, Fleet, Power, System } from './types.ts';
@@ -28,7 +28,7 @@ export function sideAt(S: State, p: Power, x: number, y: number, against: Power)
 }
 
 function retreatStep(S: State, f: Fleet, foe: Power) {
-  const sup = supply(S, f.owner), nb: number[] = [], at = cell(S, f.x, f.y);
+  const sup = supply(S, f.owner, fleetRange(f)), nb: number[] = [], at = cell(S, f.x, f.y);
   const options = neighbors(S, at, nb).filter(c => sup[c] && !S.fleets.some(o => o.owner === foe && cell(S, o.x, o.y) === c));
   if (!options.length) return;
   const c = options[stream(S.rand, 'combat')(options.length)];
@@ -178,7 +178,8 @@ function meetings(S: State): [number, Power, Power][] {
   for (const c of [...spots.keys()].sort((a, b) => a - b)) {
     const powers = [...spots.get(c)!].sort((a, b) => a - b);
     for (let i = 0; i < powers.length; i++) for (let j = i + 1; j < powers.length; j++)
-      if (fighting(S, powers[i], powers[j], c)) out.push([c, powers[i], powers[j]]);
+      // two sides that both keep their heads down pass each other by
+      if (fighting(S, powers[i], powers[j], c) && (willing(S, powers[i], c) || willing(S, powers[j], c))) out.push([c, powers[i], powers[j]]);
   }
   return out;
 }
@@ -296,28 +297,34 @@ export function conquer(S: State, sys: System, p: Power) {
       const m = S.minors[old - NE];
       m.subjugated = true;
       relMake(S, p, old).s = SUBJUGATED;
+      S.supplyVer++;
       if (!trait(S, p, 'freeSubjugation')) event(S, p, 'subjugate');
     }
   }
 }
 
+/** Attack System: armed ships break the batteries and shields and bombard; transports land once defences are down. */
 export function invasionPhase(S: State) {
   const rand = stream(S.rand, 'combat'), inv = R.invasion;
   for (const f of S.fleets) {
     const o = f.order;
-    if (!o || (o.t !== 'invade' && o.t !== 'bombard') || !f.ships.length || f.x !== o.x || f.y !== o.y) continue;
+    if (!o || o.t !== 'attack' || !f.ships.length || f.x !== o.x || f.y !== o.y) continue;
     const sys = sysAt(S, f.x, f.y);
     if (!sys || !sys.pop || sys.owner === f.owner || (sys.owner >= 0 && !hostile(S, f.owner, sys.owner))) { f.order = null; continue; }
-    // defending ships or a surviving outpost block the landing
+    // defending ships block the attack
     if (S.fleets.some(g => g.x === f.x && g.y === f.y && hostile(S, f.owner, g.owner) && g.ships.some(s => isWarship(s.d)))) continue;
     const out = output(S, sys);
     // shield generators grow with the owner's energy research
     const energyTech = isEmpire(sys.owner) ? S.empires[sys.owner].level[FIELDS.indexOf('Energy')] : startLevels()[FIELDS.indexOf('Energy')];
     const shield = Math.floor(((out.bonus.PlanetaryShielding ?? 0) * inv.shieldPerBonus + (out.bonus.ShieldPerEnergyTech ?? 0) * energyTech) * (100 + (out.bonus.PercentPlanetaryShielding ?? 0)) / 100);
     let fire = 0;
-    for (const s of f.ships) if (isWarship(s.d)) { const d = ITEMS[s.d]; fire += Math.floor(d.beam![0] * d.beam![1] * d.beam![2] / 100) + d.torp![0] * d.torp![1]; }
-    const mustBombard = o.t === 'bombard' || out.batteries > 0 || shield > 0;
-    if (mustBombard && fire > 0) {
+    for (const s of f.ships) if (armedShip(s.d)) { const d = ITEMS[s.d]; fire += Math.floor(d.beam![0] * d.beam![1] * d.beam![2] / 100) + d.torp![0] * d.torp![1]; }
+    const down = out.batteries === 0 && (shield === 0 || fire > shield);
+    const troops = troopStrength(S, f.owner, f.ships);
+    // only land when the odds are not hopeless; until then the guns keep working
+    const land = down && troops > 0 && troops * 2 >= groundDefense(S, sys);
+    if (!land) {
+      if (!fire) continue;
       const net = Math.max(0, fire - shield);
       sys.pop = Math.max(1, sys.pop - Math.floor(net / inv.bombardPopDivisor));
       for (let k = Math.floor(net / inv.bombardFacilityDivisor); k > 0; k--) { const c = rand(NC); if (sys.fac[c] > 0) sys.fac[c]--; }
@@ -325,14 +332,10 @@ export function invasionPhase(S: State) {
       if (sys.batteries.length && net >= ITEMS[sys.batteries[0]].hull! + ITEMS[sys.batteries[0]].shield!) sys.batteries.shift();
       event(S, sys.owner, 'bombarded');
       if (sys.owner >= 0) remember(S, sys.owner, f.owner, 'BombardedUs');
+      continue;
     }
-    if (o.t !== 'invade' || out.batteries > 0 || shield >= fire && shield > 0) continue;
-    const troops = troopStrength(S, f.owner, f.ships);
-    if (!troops) continue;
     const roll = () => inv.rollMin + rand(inv.rollMax - inv.rollMin + 1);
     const attack = troops * roll(), defence = groundDefense(S, sys) * roll();
-    // only land when the odds are not hopeless
-    if (troops * 2 < groundDefense(S, sys)) continue;
     f.ships = f.ships.filter(s => ITEMS[s.d].role !== 'Transport');
     f.order = null;
     if (attack > defence) conquer(S, sys, f.owner);

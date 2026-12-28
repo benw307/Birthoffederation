@@ -2,7 +2,7 @@
 // produces orders that legal() accepts. Cost is bounded by an evaluation budget, never by time.
 import { ITEMS, NE, R } from './data.ts';
 import { mix, rng } from './rng.ts';
-import { available, basePop, cell, cheb, civOf, cloakOf, fleetPower, hasRole, hasYard, hasFuel, isWarship, rel, status, supply, supplyRange, shipPower, canBuildItem, pickYard, output, itemCost, buyCost, canQueue, WAR, NONAGGRESSION, FRIENDSHIP, AFFILIATION, DEFENSE, ALLIANCE } from './state.ts';
+import { available, basePop, cell, cheb, civOf, cloakOf, fleetPower, fleetRange, hasRole, hasYard, hasFuel, isWarship, rel, status, supply, shipPower, canRaidShip, canTerraform, stationDesign, trainingGround, trainCap, canBuildItem, pickYard, output, itemCost, buyCost, canQueue, WAR, NONAGGRESSION, FRIENDSHIP, AFFILIATION, DEFENSE, ALLIANCE } from './state.ts';
 import { sight, visibleFleet } from './movement.ts';
 import { pickBuild } from './governor.ts';
 import { regard, strength, judge } from './diplomacy.ts';
@@ -10,6 +10,8 @@ import { legal } from './orders.ts';
 import type { State, System, Fleet, Order, Power } from './types.ts';
 
 const A = R.ai;
+// colony ships and transports set the reach that matters for settling and building
+const REACH: number = R.ships.ranges[R.ships.range.Transport];
 export type AiStats = { evaluations: number };
 
 export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 }): Order[] {
@@ -20,7 +22,7 @@ export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 
   const spend = () => { stats.evaluations++; return --budget >= 0; };
   const push = (o: Order) => { if (legal(S, e, o)) { orders.push(o); return true; } return false; };
   const rand = rng(mix(S.rand.ai, S.turn, e));
-  const civ = civOf(S, e), sup = supply(S, e), view = sight(S, e);
+  const civ = civOf(S, e), sup = supply(S, e, REACH), view = sight(S, e);
 
   const mine = S.systems.filter(s => s.owner === e);
   let myFleets = S.fleets.filter(f => f.owner === e);
@@ -32,7 +34,7 @@ export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 
   const seenStrength = (p: Power) => S.fleets.reduce((a, f) => a + (f.owner === p && visibleFleet(S, f, view) ? fleetPower(S, f) : 0), 0)
     + S.systems.reduce((a, s) => a + (E.known[s.id] === p ? Math.floor(E.knownPop[s.id] / 10) : 0), 0);
 
-  // known free land inside supply
+  // known free land inside a colony ship's supply
   const free: System[] = [];
   for (const s of S.systems) if (E.known[s.id] === -1 && !E.knownPop[s.id] && sup[cell(S, s.x, s.y)] && basePop(civ, s) > 0) free.push(s);
 
@@ -50,7 +52,7 @@ export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 
 
   // ---- influence map: fronts are clusters of foreign systems near our own
   if (S.turn % A.influenceEvery === 1 || !fronts.length) {
-    const reach = supplyRange(S, e) + 4, scored: [number, number][] = [];
+    const reach = REACH + 4, scored: [number, number][] = [];
     for (const s of S.systems) {
       const o = E.known[s.id];
       if (o < 0 || o === e) continue;
@@ -123,9 +125,14 @@ export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 
     if (gone.size) myFleets = myFleets.map(f => ({ ...f, ships: f.ships.filter(s => !gone.has(s.id)) })).filter(f => f.ships.length);
   }
   const room = () => upkeep * 100 < E.income * A.upkeepPct || (E.credits > 5000 && upkeep < E.income);
-  const have = { Colony: count('Colony'), Scout: count('Scout'), Construction: count('Construction'), Transport: count('Transport'), Science: count('Science') };
+  const have = { Colony: count('Colony'), Scout: count('Scout'), Transport: count('Transport') };
   const wantColony = Math.min(free.length, A.colonyShips + Math.floor(mine.length / 6));
-  const wantBuilder = free.length < A.outpostWhenFree && mine.length >= 1 ? 1 : 0;
+  // a transport to build with: an outpost when free land runs short, a starbase now and then
+  const stations = S.outposts.filter(o => o.owner === e);
+  const starbases = stations.filter(o => ITEMS[o.d].type === 'Starbase').length + myFleets.filter(f => f.order?.t === 'buildStarbase').length;
+  const wantStarbase = stationDesign(S, e, 'Starbase') !== undefined && starbases < Math.floor(mine.length / A.systemsPerStarbase) && room();
+  const wantOutpost = free.length < A.outpostWhenFree && mine.length >= 1;
+  const wantBuilder = wantOutpost || wantStarbase ? 1 : 0;
   const yards = byPop.filter(s => hasYard(s));
   // one shipyard for every few colonies
   if (yards.length < 1 + Math.floor(mine.length / A.systemsPerYard)) {
@@ -161,16 +168,15 @@ export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 
     let d: number | undefined;
     if (have.Colony < wantColony && (d = bestOf('Colony')) !== undefined) have.Colony++;
     else if (have.Scout < A.scouts && (d = bestOf('Scout')) !== undefined) have.Scout++;
-    else if (have.Construction < wantBuilder && (d = bestOf('Construction')) !== undefined) have.Construction++;
+    else if (have.Transport < wantBuilder && (d = bestOf('Transport')) !== undefined) have.Transport++;
     else if (room()) {
-      if (atWar && have.Transport < A.transports + (mine.length >> 4) && (d = bestOf('Transport')) !== undefined) have.Transport++;
+      if (atWar && have.Transport < wantBuilder + A.transports + (mine.length >> 4) && (d = bestOf('Transport')) !== undefined) have.Transport++;
       else {
         const war = designs.filter(i => isWarship(i) && (!ITEMS[i].dil || hasFuel(S, s)));
         // the strongest design this yard can finish in reasonable time
         const ind = Math.max(1, output(S, s).industry);
         const quick = war.filter(i => ITEMS[i].cost <= ind * 25);
         d = (quick.length ? quick.sort((a, b) => shipPower(b) - shipPower(a) || a - b) : war.sort((a, b) => ITEMS[a].cost - ITEMS[b].cost || a - b))[0];
-        if (d === undefined && mine.length > 6 && have.Science < 2 && (d = bestOf('Science')) !== undefined) have.Science++;
       }
     }
     if (d !== undefined && canBuildItem(S, s, d)) {
@@ -195,30 +201,85 @@ export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 
 
   // ---- fleets
   const busy = new Set<number>();
-  // gather warships (and transports) that share a sector
+  const supOf = (f: Fleet) => supply(S, e, fleetRange(f));
+  const building = (f: Fleet) => f.order?.t === 'buildOutpost' || f.order?.t === 'buildStarbase';
+  // gather warships (and transports) that share a sector and a range
   const spot = new Map<number, Fleet>(), size = new Map<number, number>(), noCloak = new Set<number>();
   const canCloak = (f: Fleet) => f.ships.every(s => cloakOf(S, e, s.d) > 0);
   for (const f of myFleets) {
-    if (!f.ships.every(s => ITEMS[s.d].group! < 3 || ITEMS[s.d].role === 'Transport')) continue;
-    const c = cell(S, f.x, f.y), lead = spot.get(c);
+    if (building(f) || f.order?.t === 'train' || !f.ships.every(s => ITEMS[s.d].group! < 3 || ITEMS[s.d].role === 'Transport')) continue;
+    const c = cell(S, f.x, f.y) * 16 + fleetRange(f), lead = spot.get(c);
     const joined = lead ? size.get(lead.id) ?? lead.ships.length : 0;
     if (lead && joined + f.ships.length <= R.fleet.cap && push({ t: 'merge', fleet: f.id, into: lead.id })) { busy.add(f.id); size.set(lead.id, joined + f.ships.length); if (!canCloak(f)) noCloak.add(lead.id); continue; }
     spot.set(c, f);
   }
   const claimed = new Set<number>();
-  for (const f of myFleets) if (f.order && (f.order.t === 'colonize' || f.order.t === 'station')) claimed.add(cell(S, f.order.x, f.order.y));
-  const go = (f: Fleet, order: string, x: number, y: number) => {
+  for (const f of myFleets) if (f.order && (f.order.t === 'colonize' || building(f))) claimed.add(cell(S, f.order.x, f.order.y));
+  const go = (f: Fleet, order: string, x: number, y: number, arg?: number) => {
     busy.add(f.id);
-    if (f.order && f.order.t === order && f.order.x === x && f.order.y === y) return true;
-    if (order === 'explore' && f.order?.t === 'explore') return true;
-    return push({ t: 'fleet', fleet: f.id, order, x, y });
+    if (f.order && f.order.t === order && f.order.x === x && f.order.y === y && f.order.arg === arg) return true;
+    return push({ t: 'fleet', fleet: f.id, order, x, y, ...(arg === undefined ? {} : { arg }) });
   };
   const nearestOwn = (f: Fleet) => mine.reduce<System | null>((b, s) => !b || cheb(f.x, f.y, s.x, s.y) < cheb(f.x, f.y, b.x, b.y) ? s : b, null);
+  /** Sends a fleet to the nearest uncharted sector its range allows. */
+  const explore = (f: Fleet) => {
+    const reach = supOf(f), o = f.order;
+    if (o?.t === 'move') { const c = cell(S, o.x, o.y); if (!E.charted[c] && reach[c]) { busy.add(f.id); return; } }
+    let best = -1, bd = 1e9;
+    for (let c = 0; c < reach.length; c++) {
+      if (!reach[c] || E.charted[c]) continue;
+      const x = c % S.w, y = (c - x) / S.w;
+      const d = cheb(f.x, f.y, x, y) * 16 + ((c * 7919 + f.id * 131) % 16);
+      if (d < bd) { bd = d; best = c; }
+    }
+    if (best >= 0) go(f, 'move', best % S.w, Math.floor(best / S.w));
+  };
+  /** The best planet of its own that a colony ship could make worth living on. */
+  const terraformSite = (f: Fleet) => {
+    const reach = supOf(f);
+    let best: { s: System; k: number } | null = null, score = -1e9;
+    for (const s of mine) for (let k = 0; k < s.planets.length; k++) {
+      if (!reach[cell(S, s.x, s.y)] || !canTerraform(S, e, s, k) || !spend()) continue;
+      const v = (s.planets[k].size === 'Large' ? 60 : s.planets[k].size === 'Medium' ? 30 : 0) - cheb(f.x, f.y, s.x, s.y) * 10;
+      if (v > score) { score = v; best = { s, k }; }
+    }
+    return best;
+  };
+  /** A starbase at a great system, outpost first; otherwise an outpost that brings the most charted worlds into range. */
+  const buildStation = (f: Fleet) => {
+    const reach = supOf(f);
+    if (wantStarbase) for (const s of byPop.slice(0, A.maxTargets)) {
+      const here = stations.find(o => o.x === s.x && o.y === s.y);
+      if (claimed.has(cell(S, s.x, s.y)) || (here && ITEMS[here.d].type === 'Starbase') || !spend()) continue;
+      if (go(f, here ? 'buildStarbase' : 'buildOutpost', s.x, s.y)) { claimed.add(cell(S, s.x, s.y)); return true; }
+    }
+    if (!wantOutpost) return false;
+    const r = REACH;
+    let best = -1, score = 0;
+    for (let k = 0; k < A.maxTargets * 3; k++) {
+      if (!mine.length || !spend()) break;
+      const from = mine[rand(mine.length)];
+      const x = Math.max(0, Math.min(S.w - 1, from.x + rand(2 * r + 1) - r)), y = Math.max(0, Math.min(S.h - 1, from.y + rand(2 * r + 1) - r));
+      if (!reach[cell(S, x, y)] || claimed.has(cell(S, x, y))) continue;
+      let v = 0;
+      for (let j = Math.max(0, y - r); j <= Math.min(S.h - 1, y + r); j++) for (let i = Math.max(0, x - r); i <= Math.min(S.w - 1, x + r); i++) {
+        const c = cell(S, i, j), id = S.cells[c];
+        if (!sup[c]) v += !E.charted[c] ? 1 : id >= 0 && E.known[id] === -1 ? 12 : 0;
+      }
+      if (v > score) { score = v; best = cell(S, x, y); }
+    }
+    if (best < 0 || !go(f, 'buildOutpost', best % S.w, Math.floor(best / S.w))) return false;
+    claimed.add(best);
+    return true;
+  };
 
+  const transports = myFleets.filter(f => hasRole(f, 'Transport') && !f.ships.some(s => isWarship(s.d)));
+  let builder = transports.some(building);
   for (const f of myFleets) {
     if (busy.has(f.id)) continue;
     if (hasRole(f, 'Colony')) {
       if (f.order?.t === 'colonize') { const s = S.cells[cell(S, f.order.x, f.order.y)]; if (s >= 0 && E.known[s] === -1) continue; }
+      if (f.order?.t === 'terraform') continue;
       let best: System | null = null, score = -1e9, n = 0;
       for (const s of free) {
         if (claimed.has(cell(S, s.x, s.y))) continue;
@@ -228,30 +289,16 @@ export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 
       }
       // if what we remember is out of date the order is refused: go and look, then choose again
       if (best && (go(f, 'colonize', best.x, best.y) || go(f, 'move', best.x, best.y))) claimed.add(cell(S, best.x, best.y));
-      else go(f, 'explore', f.x, f.y);
-    } else if (hasRole(f, 'Construction')) {
-      if (f.order?.t === 'station') { busy.add(f.id); continue; }
-      // an outpost at the edge of supply that brings the most charted worlds into range
-      const r = supplyRange(S, e);
-      let best = -1, score = 0;
-      for (let k = 0; k < A.maxTargets * 3; k++) {
-        if (!mine.length || !spend()) break;
-        const from = mine[rand(mine.length)];
-        const x = Math.max(0, Math.min(S.w - 1, from.x + rand(2 * r + 1) - r)), y = Math.max(0, Math.min(S.h - 1, from.y + rand(2 * r + 1) - r));
-        if (!sup[cell(S, x, y)] || claimed.has(cell(S, x, y))) continue;
-        let v = 0;
-        for (let j = Math.max(0, y - r); j <= Math.min(S.h - 1, y + r); j++) for (let i = Math.max(0, x - r); i <= Math.min(S.w - 1, x + r); i++) {
-          const c = cell(S, i, j), id = S.cells[c];
-          if (!sup[c]) v += !E.charted[c] ? 1 : id >= 0 && E.known[id] === -1 ? 12 : 0;
-        }
-        if (v > score) { score = v; best = cell(S, x, y); }
+      else {
+        const site = terraformSite(f);
+        if (!site || !go(f, 'terraform', site.s.x, site.s.y, site.k)) explore(f);
       }
-      if (best >= 0 && go(f, 'station', best % S.w, Math.floor(best / S.w))) claimed.add(best);
+    } else if (transports.includes(f)) {
+      if (building(f)) busy.add(f.id);
+      // in war a lone transport is kept for landing troops
+      else if (!builder && (!atWar || transports.length > 1) && buildStation(f)) builder = true;
     } else if (hasRole(f, 'Scout') && !f.ships.some(s => isWarship(s.d))) {
-      go(f, 'explore', f.x, f.y);
-    } else if (hasRole(f, 'Science') && !f.ships.some(s => isWarship(s.d))) {
-      const own = nearestOwn(f);
-      if (own) go(f, 'survey', own.x, own.y);
+      explore(f);
     }
   }
 
@@ -272,25 +319,29 @@ export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 
   const warFleets = myFleets.filter(f => !busy.has(f.id) && f.ships.some(s => isWarship(s.d))).sort((a, b) => fleetPower(S, b) - fleetPower(S, a) || a.id - b.id);
   const taken = new Set<number>();
   const assigned: { f: Fleet; t: Target }[] = [];
-  // with fleets to spare, the weakest blockades the richest enemy world it can handle
+  // with fleets to spare, the weakest raids the richest enemy world it can handle
   let raider: Fleet | undefined;
   if (atWar && warFleets.length >= A.raidWithFleets) {
-    const f = warFleets[warFleets.length - 1], mp = fleetPower(S, f);
+    const f = warFleets[warFleets.length - 1], mp = fleetPower(S, f), reach = supOf(f);
     let best: Target | null = null, score = 0, n = 0;
-    for (const t of targets) {
-      if (!t.sys || !enemy(E.known[t.sys.id]) || !sup[cell(S, t.x, t.y)] || mp * 100 < t.need * A.attackRatioPct) continue;
+    if (f.ships.some(s => canRaidShip(s.d))) for (const t of targets) {
+      if (!t.sys || !enemy(E.known[t.sys.id]) || !reach[cell(S, t.x, t.y)] || mp * 100 < t.need * A.attackRatioPct) continue;
       if (n++ >= A.maxTargets || !spend()) break;
       const v = t.value * 10 / (4 + cheb(f.x, f.y, t.x, t.y));
       if (v > score) { score = v; best = t; }
     }
     if (best && go(f, 'raid', best.x, best.y)) { raider = f; taken.add(cell(S, best.x, best.y)); }
   }
+  // one fleet at a time trains its crews while there is peace
+  const school = !atWar ? mine.find(trainingGround) : undefined;
+  const green = (f: Fleet) => f.ships.some(s => s.xp < trainCap(S, e));
+  let training = false;
   for (const f of warFleets) {
     if (f === raider) continue;
-    const mp = fleetPower(S, f);
+    const mp = fleetPower(S, f), reach = supOf(f);
     let best: Target | null = null, score = 0, n = 0;
     for (const t of targets) {
-      if (!sup[cell(S, t.x, t.y)] || taken.has(cell(S, t.x, t.y))) continue;
+      if (!reach[cell(S, t.x, t.y)] || taken.has(cell(S, t.x, t.y))) continue;
       if (n >= A.maxTargets || !spend()) break;
       n++;
       if (mp * 100 < t.need * A.attackRatioPct) continue;
@@ -299,28 +350,31 @@ export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 
     }
     if (best) {
       taken.add(cell(S, best.x, best.y));
-      const bomb = best.sys && f.x === best.x && f.y === best.y;
-      if (go(f, bomb ? 'bombard' : 'move', best.x, best.y)) assigned.push({ f, t: best });
+      if ((best.sys && go(f, 'attack', best.x, best.y)) || go(f, 'move', best.x, best.y)) assigned.push({ f, t: best });
+    } else if (!training && school && green(f) && go(f, 'train', school.x, school.y)) {
+      training = true;
     } else {
-      // gather at a front, or hold at home
+      // gather at a front, or hold at home; at war, wait there to meet what comes
       const front = fronts.length && posture !== 'expand' ? S.systems[fronts[f.id % fronts.length]] : null;
       const rally = front ? mine.reduce<System | null>((b, s) => !b || cheb(front.x, front.y, s.x, s.y) < cheb(front.x, front.y, b.x, b.y) ? s : b, null) : mine.find(hasYard) ?? nearestOwn(f);
-      if (rally) go(f, 'patrol', rally.x, rally.y);
+      if (rally && (rally.x !== f.x || rally.y !== f.y)) go(f, 'move', rally.x, rally.y);
+      else if (rally && atWar) go(f, 'intercept', f.x, f.y);
     }
     if (canCloak(f) && !noCloak.has(f.id) && !f.cloak) push({ t: 'cloak', fleet: f.id, on: true });
   }
   for (const f of myFleets) {
     if (busy.has(f.id) || !hasRole(f, 'Transport')) continue;
+    const reach = supOf(f);
     let best: Target | null = null, score = -1e9, n = 0;
     for (const t of targets) {
-      if (!t.sys || !sup[cell(S, t.x, t.y)]) continue;
+      if (!t.sys || !reach[cell(S, t.x, t.y)]) continue;
       if (n++ >= A.maxTargets || !spend()) break;
       const v = t.value - cheb(f.x, f.y, t.x, t.y) * 30 + (assigned.some(a => a.t === t) ? 200 : 0) - t.need;
       if (v > score) { score = v; best = t; }
     }
-    if (best && (best.need === 0 || assigned.some(a => a.t === best)) && go(f, 'invade', best.x, best.y)) continue;
+    if (best && (best.need === 0 || assigned.some(a => a.t === best)) && go(f, 'attack', best.x, best.y)) continue;
     const home = mine.find(hasYard) ?? nearestOwn(f);
-    if (home) go(f, 'patrol', home.x, home.y);
+    if (home && (home.x !== f.x || home.y !== f.y)) go(f, 'move', home.x, home.y);
   }
 
   // ---- diplomacy: answer, then at most maxProposals a turn

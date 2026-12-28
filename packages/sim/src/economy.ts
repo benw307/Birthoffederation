@@ -1,6 +1,8 @@
 // Population and food, production and maintenance, trade, research.
 import { CIVS, G, ITEMS, NE, R, TAB, FIELDS } from './data.ts';
-import { civOf, growthRate, isEmpire, isqrt, itemCost, maxPop, moraleMult, output, trait, canQueue, bestTier, supply, cell, sysAt, canRaid, rel, trimWorkers, fleetSlot, supplyRange, localBonus, empireBonus, FRIENDSHIP, AFFILIATION, WAR } from './state.ts';
+import { civOf, growthRate, isEmpire, isqrt, itemCost, maxPop, moraleMult, output, trait, canQueue, bestTier, supply, cell, raidTarget, canRaidShip, shipPower, rel, trimWorkers, fleetSlot, localBonus, empireBonus, available, canBuildItem, TRADE_RANGE, FRIENDSHIP, AFFILIATION, WAR } from './state.ts';
+import { rng, mix } from './rng.ts';
+import { remember } from './diplomacy.ts';
 import type { Out } from './state.ts';
 import type { State, System, Power } from './types.ts';
 
@@ -42,7 +44,7 @@ function complete(S: State, s: System, at = 0) {
     else if (it.kind === 'battery') {
       const old = s.batteries.findIndex(b => (it.obs ?? []).includes(b));
       if (s.batteries.length >= R.economy.maxBatteries && old >= 0) s.batteries[old] = q.i; else s.batteries.push(q.i);
-    } else if (it.kind === 'yard') { s.built = s.built.filter(b => ITEMS[b].kind !== 'yard'); s.built.push(q.i); }
+    } else if (it.kind === 'yard') { s.built = s.built.filter(b => ITEMS[b].kind !== 'yard'); s.built.push(q.i); S.supplyVer++; }
     else {
       s.built = s.built.filter(b => !(it.obs ?? []).includes(b));
       s.built.push(q.i);
@@ -113,15 +115,37 @@ export function productionPhase(S: State, outs: Map<number, Out>) {
   }
 }
 
+/** Each raider at work rolls against the credits at stake. Returns the systems raided this turn and by whom. */
+function raids(S: State): Map<number, Power> {
+  const out = new Map<number, Power>(), C = R.raid;
+  for (const f of S.fleets) {
+    const sys = raidTarget(S, f);
+    if (!sys || out.has(sys.id) || !isEmpire(f.owner)) continue;
+    let force = 0;
+    for (const s of f.ships) if (canRaidShip(s.d)) force += shipPower(s.d, 100 + trait(S, f.owner, 'shipAttackPct'));
+    force = Math.floor(force * (100 + empireBonus(S, f.owner, 'PercentRaiding')) / 100);
+    if (!force) continue;
+    const stake = Math.floor(sys.pop * C.stakePct / 100);
+    const chance = Math.max(C.minPct, Math.min(C.maxPct, Math.floor(force * 100 / (force + stake))));
+    if (rng(mix(S.seed, S.turn, 0x7a1d, f.id))(100) >= chance) continue;
+    out.set(sys.id, f.owner);
+    const victim = isEmpire(sys.owner) ? S.empires[sys.owner] : null, loot = victim ? Math.min(sys.pop, victim.credits) : 0;
+    if (victim) victim.credits -= loot;
+    S.empires[f.owner].credits += loot;
+    remember(S, sys.owner, f.owner, 'AttackedUs');
+    S.log.push({ e: f.owner, k: 'raid', at: sys.id });
+  }
+  return out;
+}
+
 export function tradePhase(S: State, outs: Map<number, Out>) {
   const t = R.trade;
   const byPop = S.systems.filter(s => s.owner >= 0).sort((a, b) => b.pop - a.pop || a.id - b.id);
-  const raided = new Map<number, Power[]>();
-  for (const f of S.fleets) if (f.order?.t === 'raid') { const c = cell(S, f.x, f.y); raided.set(c, [...raided.get(c) ?? [], f.owner]); }
+  for (const E of S.empires) E.trade = 0;
+  const raided = raids(S);
   for (const E of S.empires) {
-    E.trade = 0;
     if (!E.alive) continue;
-    const e = E.id, civ = civOf(S, e), sup = supply(S, e);
+    const e = E.id, civ = civOf(S, e), sup = supply(S, e, TRADE_RANGE);
     const partners = byPop.filter(s => {
       const o = s.owner;
       if (o === e) return false;
@@ -131,7 +155,6 @@ export function tradePhase(S: State, outs: Map<number, Out>) {
     });
     if (!partners.length) continue;
     const taken = new Set<number>();
-    const blocked = (s: System) => (raided.get(cell(S, s.x, s.y)) ?? []).some(p => canRaid(S, p, e));
     for (const s of byPop) {
       if (s.owner !== e) continue;
       const out = outs.get(s.id);
@@ -139,12 +162,51 @@ export function tradePhase(S: State, outs: Map<number, Out>) {
       if (s.pop < civ.tradePopReq) routes = out?.bonus.TradeRoutes ?? 0;
       for (const d of partners) {
         if (routes <= 0) break;
-        if (taken.has(d.id) || !supply(S, d.owner)[cell(S, s.x, s.y)]) continue;
+        if (taken.has(d.id) || !supply(S, d.owner, TRADE_RANGE)[cell(S, s.x, s.y)]) continue;
         taken.add(d.id); routes--;
-        if (!blocked(s) && !blocked(d)) E.trade += Math.floor(Math.floor((s.pop * t.sourcePermille + d.pop * t.targetPermille) / 1000) * (100 + (out?.bonus.PercentTradeIncome ?? 0)) / 100);
+        const income = Math.floor(Math.floor((s.pop * t.sourcePermille + d.pop * t.targetPermille) / 1000) * (100 + (out?.bonus.PercentTradeIncome ?? 0)) / 100);
+        // a raided system's routes pay the raider; routes into a raided system pay nobody
+        const raider = raided.get(s.id);
+        if (raider !== undefined) S.empires[raider].trade += income;
+        else if (!raided.has(d.id)) E.trade += income;
       }
     }
-    E.credits += E.trade;
+  }
+  for (const E of S.empires) E.credits += E.trade;
+}
+
+/** Ships, in service or on the slips, move up to the best design their line now offers. */
+export function upgradePhase(S: State) {
+  for (const E of S.empires) {
+    if (!E.alive) continue;
+    const avail = available(S, E.id), found = new Map<number, number>();
+    // the furthest design along the upgrade line that can be built now
+    const best = (d: number): number => {
+      let v = found.get(d);
+      if (v !== undefined) return v;
+      v = d;
+      for (const u of ITEMS[d].ups ?? []) { const w = best(u); if (avail.has(w)) { v = w; break; } }
+      found.set(d, v);
+      return v;
+    };
+    for (const f of S.fleets) {
+      if (f.owner !== E.id) continue;
+      for (const ship of f.ships) {
+        const d = best(ship.d);
+        if (d === ship.d) continue;
+        const price = Math.floor(Math.max(0, ITEMS[d].cost - ITEMS[ship.d].cost) * R.upgrade.costPct / 100);
+        if (price > E.credits) continue;
+        E.credits -= price;
+        ship.hull = Math.max(1, ITEMS[d].hull! - (ITEMS[ship.d].hull! - ship.hull));
+        ship.d = d;
+      }
+    }
+    // queued ships keep their progress and simply cost more
+    for (const s of S.systems) if (s.owner === E.id) for (const q of s.queue) {
+      if (q.k !== 'item' || ITEMS[q.i].kind !== 'ship') continue;
+      const d = best(q.i);
+      if (d !== q.i && canBuildItem(S, s, d)) q.i = d;
+    }
   }
 }
 
@@ -161,13 +223,6 @@ export function researchPhase(S: State, outs: Map<number, Out>) {
       wide += out.bonus.PercentResearchEmpireWide ?? 0;
       for (let f = 0; f < FIELDS.length; f++) field[f] += out.bonus[FIELD_BONUS[f]] ?? 0;
     }
-    for (const f of S.fleets) {
-      if (f.owner !== E.id || f.order?.t !== 'survey' || f.x !== f.order.x || f.y !== f.order.y) continue;
-      const star = sysAt(S, f.x, f.y);
-      if (!star) continue;
-      const mult = star.star === 'BlackHole' ? R.research.blackHoleMult : star.star === 'Wormhole' ? R.research.wormholeMult : 1;
-      for (const x of f.ships) if (ITEMS[x.d].role === 'Science') pts += Math.floor(ITEMS[x.d].scan! * ITEMS[x.d].sci! * R.research.sciencePctScale / 100) * mult;
-    }
     const pacts = S.empires.filter(o => o.id !== E.id && rel(S, E.id, o.id)?.research).length;
     pts = Math.floor(pts * (100 + trait(S, E.id, 'researchPct') + wide + pacts * R.research.pactPct) / 100);
     const total = E.sliders.reduce((a, b) => a + b, 0) || 1;
@@ -175,9 +230,7 @@ export function researchPhase(S: State, outs: Map<number, Out>) {
       E.res[f] += Math.floor(Math.floor(pts * E.sliders[f] / total) * (100 + field[f]) / 100);
       const cost: number[] = G.research[f].cost;
       while (E.level[f] + 1 < cost.length && E.res[f] >= cost[E.level[f] + 1]) {
-        const before = supplyRange(S, E.id);
         E.res[f] -= cost[++E.level[f]];
-        if (supplyRange(S, E.id) !== before) S.supplyVer++;
         S.log.push({ e: E.id, k: 'research', at: f });
       }
       if (E.level[f] + 1 >= cost.length) E.res[f] = 0;

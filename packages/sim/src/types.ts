@@ -12,11 +12,12 @@ export type System = {
 };
 export type Ship = { id: number; d: number; hull: number; xp: number };
 export type FleetOrder = { t: string; x: number; y: number; arg?: number; work?: number };
-export type Fleet = { id: number; owner: Power; x: number; y: number; ships: Ship[]; order: FleetOrder | null; cloak: boolean };
+export type Fleet = { id: number; owner: Power; x: number; y: number; ships: Ship[]; order: FleetOrder | null; cloak: boolean; avoid?: boolean };
 export type Outpost = { id: number; owner: Power; x: number; y: number; d: number; hull: number };
 export type Empire = {
   id: number; alive: boolean; credits: number; res: number[]; level: number[]; sliders: number[];
   charted: number[]; known: number[]; knownPop: number[]; tactics: string | null;
+  deadly: number[]; // wormhole links this empire has lost ships in
   popStreak: number; weakStreak: number; homeLost: boolean; security: number; ops: IntelOp[]; peace: number; broke: boolean;
   memo: { posture: string; fronts: number[] }; income: number; trade: number;
 };
@@ -28,7 +29,8 @@ export type Proposal = { id: number; from: Power; to: Power; kind: string; third
 export type State = {
   v: number; seed: number; size: string; w: number; h: number; turn: number; turnLimit: number; supplyVer: number; nextId: number;
   rand: { map: number; combat: number; ai: number; events: number };
-  cells: number[]; links: number[][]; systems: System[]; empires: Empire[]; minors: Minor[]; fleets: Fleet[]; outposts: Outpost[];
+  cells: number[]; links: number[][]; unstable: number[]; // links that destroy every ship entering
+  systems: System[]; empires: Empire[]; minors: Minor[]; fleets: Fleet[]; outposts: Outpost[];
   rel: Record<string, Rel>; memories: Memory[]; proposals: Proposal[]; humans: number[];
   log: { e: Power; k: string; at: number; ev?: string }[]; stats: { battles: number; rejected: number };
   winner: { empire: number; how: string; turn: number } | null;

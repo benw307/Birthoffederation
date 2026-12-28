@@ -13,7 +13,7 @@ const CATS = ['Food', 'Industry', 'Energy', 'Research', 'Intelligence'];
 const SUPPORTED = new Set(['Food', 'Industry', 'Energy', 'Research', 'Intelligence', 'PercentFood', 'PercentIndustry', 'PercentEnergy', 'PercentResearch', 'PercentIntelligence', 'PercentResearchEmpireWide',
   'PercentBioTechResearch', 'PercentComputerResearch', 'PercentConstructionResearch', 'PercentEnergyResearch', 'PercentPropulsionResearch', 'PercentWeaponsResearch',
   'Morale', 'MoraleEmpireWide', 'Credits', 'PercentCredits', 'TradeRoutes', 'ScanRange', 'PercentGroundDefense', 'PlanetaryShielding', 'PercentPlanetaryShielding', 'GrowthRate', 'MaxPopulationPerMoonSize', 'Dilithium',
-  'PercentInternalSecurity', 'PercentAntiCloak', 'PercentShipExperience', 'PercentGroundCombat', 'PercentInternalAffairs', 'PercentPopulationHealth', 'PercentTradeIncome',
+  'PercentRaiding', 'PercentScrapping', 'PercentInternalSecurity', 'PercentAntiCloak', 'PercentShipExperience', 'PercentGroundCombat', 'PercentInternalAffairs', 'PercentPopulationHealth', 'PercentTradeIncome',
   'PercentEconomicSecurity', 'PercentEconomicSabotage', 'PercentExternalAffairs', 'PercentGeneralIntelligence', 'PercentBribeResistanceEmpireWide', 'PercentShipBuilding',
   'PercentSabotage', 'PercentPoliticalSabotage', 'PercentMilitarySabotage', 'PercentTotalIntelligence', 'PercentTotalCredits', 'ShieldPerEnergyTech']);
 const unsupported: Record<string, number> = {};
@@ -27,20 +27,23 @@ const treeOf = (c: string) => trees[c] ?? {};
 const empireKeys: string[] = R.empires.map((e: any) => e.key);
 const civKeys = [...empireKeys, ...Object.keys(civs).filter(k => civs[k].civilizationType !== 'Empire' && !empireKeys.includes(k)).sort()];
 const notes: string[] = [];
+const isStation = (k: string) => k.includes('OUTPOST') || k.includes('STARBASE');
 for (const c of civKeys) {
   const t = treeOf(c), conf = R.empires.find((e: any) => e.key === c)?.compose;
   const l: Record<string, string[]> = {
     ships: [...(t.Ships ?? [])], buildings: [...(t.Buildings ?? [])], yards: [...(t.Shipyards ?? [])],
-    batteries: [...(t.OrbitalBatteries ?? [])], stations: [...(t.SpaceStations ?? [])].filter((k: string) => k.includes('OUTPOST')),
+    batteries: [...(t.OrbitalBatteries ?? [])], stations: [...(t.SpaceStations ?? [])].filter(isStation),
     facilities: [...(t.ProductionFacilities ?? [])]
   };
   if (conf) {
     l.facilities = [...treeOf(conf.facilitiesFrom).ProductionFacilities];
-    l.stations = treeOf(conf.stationsFrom).SpaceStations.filter((k: string) => k.includes('OUTPOST'));
+    l.stations = treeOf(conf.stationsFrom).SpaceStations.filter(isStation);
     const extra = treeOf(conf.shipsFrom).Ships.filter((k: string) => conf.shipRoles.includes(RAW[k]?.[1].shipType));
     l.ships.push(...extra);
     notes.push(`${c}: facilities and outposts from ${conf.facilitiesFrom}; ${extra.length} support ship designs from ${conf.shipsFrom}; own combat ships, buildings, shipyards and batteries`);
   }
+  // designs with no ship type (construction, science and medical ships) are not in the game
+  l.ships = l.ships.filter(k => R.shipTypes[RAW[k]?.[1].shipType]);
   if (!l.facilities.length) l.facilities = [...treeOf(R.minorFacilitiesFrom).ProductionFacilities];
   for (const k of Object.keys(l)) l[k] = l[k].filter(x => RAW[x] || x.startsWith('PRIMITIVE'));
   lists[c] = l;
@@ -77,6 +80,7 @@ const items = keys.map(k => {
   if (kind === 'ship') Object.assign(it, { className: o.className, role: o.shipType, group: R.roleGroups[o.shipType], speed: o.speed ?? 2, man: o.maneuverability ?? 1, sci: o.scienceAbility ?? 0, cloak: o.cloakStrength ?? 0, work: o.workCapacity ?? 0, dil: o.dilithium ? 1 : 0 });
   // expansion pace is tuned here rather than in the converted data
   if (kind === 'ship' && o.shipType === 'Colony') it.cost = Math.floor(it.cost * R.economy.colonyShipCostPct / 100);
+  if (kind === 'station') it.type = k.includes('STARBASE') ? 'Starbase' : 'Outpost';
   if (kind === 'battery') it.energy = o.unitEnergyCost ?? 0;
   if (kind === 'yard') Object.assign(it, { energy: o.energyCost ?? 0, slots: o.buildSlots ?? 1, slotEnergy: o.buildSlotEnergyCost ?? 0, slotOut: o.buildSlotOutput ?? 0 });
   if (kind === 'building') {
