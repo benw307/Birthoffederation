@@ -13,14 +13,15 @@ export type System = {
   routes?: number[];
 };
 export type Ship = { id: number; d: number; hull: number; xp: number };
-export type FleetOrder = { t: string; x: number; y: number; arg?: number; work?: number };
+/** `liberate` on an attack order returns a subjugated system to its own race. */
+export type FleetOrder = { t: string; x: number; y: number; arg?: number; work?: number; liberate?: boolean };
 export type Fleet = { id: number; owner: Power; x: number; y: number; ships: Ship[]; order: FleetOrder | null; cloak: boolean; avoid?: boolean };
 export type Outpost = { id: number; owner: Power; x: number; y: number; d: number; hull: number };
 export type Empire = {
   id: number; alive: boolean; credits: number; res: number[]; level: number[]; sliders: number[];
   charted: number[]; known: number[]; knownPop: number[]; tactics: string | null;
   deadly: number[]; // wormhole links this empire has lost ships in
-  popStreak: number; weakStreak: number; homeLost: boolean; security: number; securityLock: boolean; ops: IntelOp[]; peace: number; broke: boolean;
+  weakStreak: number; homeLost: boolean; security: number; securityLock: boolean; ops: IntelOp[]; peace: number; broke: boolean;
   /** How far others trust this empire's promises, 0 to 1,000. */
   trust: number;
   agents: Agent[]; // one per empire, by id
@@ -46,6 +47,11 @@ export type Rel = { s: number; until: number; gift: number; pay?: Payment[]; pac
 /** `third` is the enemy named, `join` that the proposer declares war too, `system` a system given (demanded in a request). */
 export type Terms = { third?: number; turns?: number; credits?: number; perTurn?: boolean; system?: number; join?: boolean };
 export type Proposal = { id: number; from: Power; to: Power; kind: string; turn: number } & Terms;
+export type Setup = {
+  shape: string; minorRaces: string; difficulty: string; events: boolean;
+  /** How the player's battles are meant to be shown; the engine only stores it. */
+  combat: string; victory: string; levels: string[];
+};
 export type State = {
   v: number; seed: number; size: string; w: number; h: number; turn: number; turnLimit: number; supplyVer: number; nextId: number;
   rand: { map: number; combat: number; ai: number; events: number };
@@ -53,10 +59,17 @@ export type State = {
   systems: System[]; empires: Empire[]; minors: Minor[]; fleets: Fleet[]; outposts: Outpost[];
   rel: Record<string, Rel>; memories: Memory[]; proposals: Proposal[]; humans: number[];
   log: { e: Power; k: string; at: number; ev?: string }[]; stats: { battles: number; rejected: number };
-  winner: { empire: number; how: string; turn: number } | null;
+  /** `allies` share the win. */
+  winner: { empire: number; how: string; turn: number; allies?: number[] } | null;
+  /** Set once a player chooses to play on after a win. */
+  playOn: boolean;
+  setup: Setup;
+  /** Warp travel or trade blocked for an empire, up to and excluding turn `until`. */
+  blocks: { e: Power; kind: 'warp' | 'trade'; until: number }[];
 };
 export type Order =
-  | { t: 'fleet'; fleet: number; order: string; x: number; y: number; arg?: number }
+  | { t: 'fleet'; fleet: number; order: string; x: number; y: number; arg?: number; liberate?: boolean }
+  | { t: 'continue' }
   | { t: 'halt'; fleet: number }
   | { t: 'cloak'; fleet: number; on: boolean }
   | { t: 'merge'; fleet: number; into: number }

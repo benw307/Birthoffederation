@@ -8,7 +8,7 @@ const find = (civ: number, role: string) => CIVS[civ].tree.ships.filter(i => ITE
 
 /** A game with a human Federation at war with the Klingons, both with a fleet in one empty sector. */
 function meeting(seed: number): { S: State; sector: number } {
-  const S = newGame({ seed, humans: [0] });
+  const S = newGame({ seed, humans: [0], size: 'Small' });
   relMake(S, 0, 1).s = WAR;
   const sector = S.cells.findIndex(c => c < 0), x = sector % S.w, y = Math.floor(sector / S.w);
   assert.strictEqual(sector, cell(S, x, y));

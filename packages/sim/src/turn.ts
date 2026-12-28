@@ -1,6 +1,6 @@
 // resolveTurn is the only way a game advances (rules section 11).
 import { NE } from './data.ts';
-import { apply } from './orders.ts';
+import { apply, legal } from './orders.ts';
 import { governorOrders } from './governor.ts';
 import { movementPhase, look } from './movement.ts';
 import { battlePhase, invasionPhase, playerBattles } from './combat.ts';
@@ -17,12 +17,16 @@ import { status, WAR } from './state.ts';
 import type { Out } from './state.ts';
 import type { State, Order } from './types.ts';
 
+/** A won game stands still until a player chooses to play on. */
+const over = (S: State, ordersByEmpire: (Order[] | undefined)[]) =>
+  !!S.winner && !S.playOn && !ordersByEmpire.some((list, e) => list?.some(o => o.t === 'continue' && legal(S, e, o)));
+
 /** Turn steps 1 and 2: orders, then movement. */
 function openTurn(S: State, ordersByEmpire: (Order[] | undefined)[]) {
   S.log = [];
   for (const s of S.systems) if (s.causes.length) s.causes = [];
   // 1. orders, then governors for systems left to them
-  for (let e = 0; e < NE; e++) for (const o of ordersByEmpire[e] ?? []) if (!apply(S, e, o)) {
+  for (let e = 0; e < NE; e++) for (const o of ordersByEmpire[e] ?? []) if (!apply(S, e, o) && !(o.t === 'continue' && S.playOn)) {
     // two empires may declare war in the same turn: the later one's war, gift or offer is overtaken, not refused
     if (!((o.t === 'war' || o.t === 'gift' || o.t === 'propose') && status(S, e, o.to) === WAR)) S.stats.rejected++;
   }
@@ -38,8 +42,9 @@ function openTurn(S: State, ordersByEmpire: (Order[] | undefined)[]) {
  */
 export function previewBattles(S: State, ordersByEmpire: (Order[] | undefined)[]): { state: State; battles: { sector: number; powers: [number, number]; watch?: true }[] } {
   const state = structuredClone(S);
-  if (!state.winner) openTurn(state, ordersByEmpire);
-  return { state, battles: state.winner ? [] : playerBattles(state) };
+  const done = over(state, ordersByEmpire);
+  if (!done) openTurn(state, ordersByEmpire);
+  return { state, battles: done ? [] : playerBattles(state) };
 }
 
 /**
@@ -47,7 +52,8 @@ export function previewBattles(S: State, ordersByEmpire: (Order[] | undefined)[]
  * battles the players fought themselves; any other battle is auto-resolved.
  */
 export function resolveTurn(S: State, ordersByEmpire: (Order[] | undefined)[], opts: { battles?: BattleState[] } = {}): State {
-  if (S.winner) return S;
+  if (over(S, ordersByEmpire)) return S;
+  S.blocks = S.blocks.filter(b => b.until > S.turn);
   openTurn(S, ordersByEmpire);
   // 3-4. battles, invasions
   battlePhase(S, opts.battles);

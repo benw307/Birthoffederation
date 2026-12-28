@@ -18,7 +18,7 @@ function fleet(S: State, e: number, x: number, y: number, role: string, n = 1): 
 const order = (S: State, f: Fleet, t: string, x = f.x, y = f.y, arg?: number) => apply(S, f.owner, { t: 'fleet', fleet: f.id, order: t, x, y, ...(arg === undefined ? {} : { arg }) });
 /** A game with no starting fleets and an empty sector next to the Federation home. */
 function quiet() {
-  const S = newGame({ seed: 1 });
+  const S = newGame({ seed: 1, size: 'Small' });
   S.fleets = [];
   const h = home(S, 0);
   let spot = { x: 0, y: 0 };
@@ -90,7 +90,7 @@ test('avoiding and training fleets start no battle unless the other side will', 
 });
 
 test('only Enter Wormhole uses a wormhole, and an unstable one is learned by trying', () => {
-  const S = newGame({ seed: 1 });
+  const S = newGame({ seed: 1, size: 'Small' });
   const [a, b] = S.links[0], at = (c: number) => ({ x: c % S.w, y: Math.floor(c / S.w) });
   S.fleets = [];
   // supply at both ends
@@ -133,7 +133,7 @@ test('colony ships terraform a planet to the home type', () => {
 });
 
 test('training stops at Elite, and at Legendary for Klingons', () => {
-  const S = newGame({ seed: 1 });
+  const S = newGame({ seed: 1, size: 'Small' });
   S.fleets = [];
   const academy = (e: number) => CIVS[e].tree.buildings.find(i => (ITEMS[i].bonus ?? []).some(x => x[0] === 'PercentShipExperience'))!;
   for (const [e, cap] of [[0, TAB.ranks[4] - 1], [1, TAB.ranks[4]]]) {
@@ -181,7 +181,7 @@ test('damaged ships repair, faster in dock, and scrapping pays only at home', ()
 });
 
 test('who can cloak goes by ship type', () => {
-  const S = newGame({ seed: 1 }), all = (e: number, role: string) => CIVS[e].tree.ships.filter(i => ITEMS[i].role === role);
+  const S = newGame({ seed: 1, size: 'Small' }), all = (e: number, role: string) => CIVS[e].tree.ships.filter(i => ITEMS[i].role === role);
   for (const role of ['FastAttack', 'Scout', 'Command']) for (const i of all(2, role)) assert.ok(cloakOf(S, 2, i) > 0);
   for (const role of ['Colony', 'Transport']) for (const i of all(2, role)) assert.strictEqual(cloakOf(S, 2, i), 0);
   for (const i of CIVS[1].tree.ships.filter(i => ['K\'Vort', 'B\'rel'].includes(ITEMS[i].cls?.KLINGONS ?? ''))) assert.ok(cloakOf(S, 1, i) > 0);

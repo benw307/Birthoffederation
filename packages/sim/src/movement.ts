@@ -1,5 +1,5 @@
 import { ITEMS, R, NC } from './data.ts';
-import { cell, cheb, civOf, localBonus, cloakOf, fleetSpeed, fleetRange, markSquare, neighbors, pathMap, setOwner, supply, sysAt, bestTier, basePop, hasYard, isEmpire, hostile, canRaid, raidTarget, stationDesign, canTerraform, terraformRate, trainingGround, trainCap, wormholeAt, barred, sharesIntel, WAR, status } from './state.ts';
+import { cell, cheb, civOf, localBonus, cloakOf, fleetSpeed, fleetRange, markSquare, neighbors, pathMap, setOwner, supply, sysAt, bestTier, basePop, hasYard, isEmpire, hostile, canRaid, raidTarget, stationDesign, canTerraform, terraformRate, trainingGround, trainCap, wormholeAt, barred, sharesIntel, blocked, moraleBase, WAR, status } from './state.ts';
 import { rankOf } from './battle.ts';
 import { event } from './morale.ts';
 import { contact } from './diplomacy.ts';
@@ -71,6 +71,8 @@ export function look(S: State) {
 function travel(S: State, f: Fleet, dest: number): boolean {
   let at = cell(S, f.x, f.y);
   if (at === dest) return true;
+  // a fleet that cannot go to warp waits, orders and all
+  if (blocked(S, f.owner, 'warp')) return true;
   const range = fleetRange(f), sup = supply(S, f.owner, range), no = barred(S, f.owner);
   if (!sup[dest] || no[dest]) return false;
   const tx = dest % S.w, ty = Math.floor(dest / S.w), nb: number[] = [];
@@ -108,7 +110,7 @@ function colonize(S: State, f: Fleet) {
   const ship = f.ships.splice(i, 1)[0];
   setOwner(S, sys, f.owner);
   sys.pop = Math.min(max, Math.max(20, ITEMS[ship.d].work!));
-  sys.morale = civ.moraleBase; sys.food = sys.pop * 2; sys.focus = 'industry';
+  sys.morale = moraleBase(S, f.owner); sys.food = sys.pop * 2; sys.focus = 'industry';
   sys.fac = R.economy.colonyFacilities.slice();
   for (let c = 0; c < NC; c++) sys.tier[c] = bestTier(S, f.owner, c);
   const w = Math.floor(sys.pop / R.economy.popPerWorker);

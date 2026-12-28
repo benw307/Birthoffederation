@@ -2,7 +2,7 @@ import { ITEMS, NE, R, NC } from './data.ts';
 import { ORDERS } from './battle.ts';
 import { INTEL_MODES, SPECIALTIES, frame } from './intel.ts';
 import { MINOR_KINDS, EMPIRE_KINDS, accept, refuse, give, declareWar, impossible, transferable } from './diplomacy.ts';
-import { buyCost, canQueue, canRaid, canRaidShip, armedShip, canTerraform, cheb, cell, cloakOf, fleetRange, hasRole, isEmpire, itemCost, localBonus, neighbors, rel, barred, routeValid, routeSlots, stationDesign, status, supply, fleetCount, fleetSlot, fleetsFull, refineries, scrapValue, sysAt, trainCap, trainingGround, wormholeAt, WAR, MEMBERSHIP, SUBJUGATED } from './state.ts';
+import { buyCost, canQueue, canRaid, canRaidShip, armedShip, canTerraform, cheb, cell, cloakOf, fleetRange, hasRole, isEmpire, itemCost, localBonus, neighbors, rel, barred, routeValid, routeSlots, stationDesign, status, supply, fleetCount, fleetSlot, fleetsFull, refineries, scrapValue, subjugatedAt, sysAt, trainCap, trainingGround, wormholeAt, WAR, MEMBERSHIP, SUBJUGATED } from './state.ts';
 import type { State, Order, Power, QItem } from './types.ts';
 
 export const FLEET_ORDERS = ['move', 'attack', 'avoid', 'engage', 'buildOutpost', 'buildStarbase', 'colonize', 'wormhole', 'intercept', 'raid', 'terraform', 'train'];
@@ -19,6 +19,8 @@ function reachable(S: State, p: Power, to: Power): boolean {
 /** Whether an order from a power is allowed right now. Used for players, governors and the AI alike. */
 export function legal(S: State, p: Power, o: Order): boolean {
   if (p < 0 || (isEmpire(p) && !S.empires[p].alive)) return false;
+  // after a win the players may choose to play on; with none, any empire's order will do
+  if (o.t === 'continue') return isEmpire(p) && !!S.winner && !S.playOn && (!S.humans.length || S.humans.includes(p));
   const fleet = (id: number) => S.fleets.find(f => f.id === id && f.owner === p && f.ships.length);
   const system = (id: number) => { const s = S.systems[id]; return s && s.owner === p ? s : undefined; };
   switch (o.t) {
@@ -26,6 +28,7 @@ export function legal(S: State, p: Power, o: Order): boolean {
       const f = fleet(o.fleet);
       if (!f || !FLEET_ORDERS.includes(o.order) || !int(o.x) || !int(o.y) || o.x < 0 || o.y < 0 || o.x >= S.w || o.y >= S.h) return false;
       // the stance orders leave the course as it is
+      if (o.liberate !== undefined && (o.order !== 'attack' || typeof o.liberate !== 'boolean')) return false;
       if (o.order === 'avoid' || o.order === 'engage') return true;
       const here = o.x === f.x && o.y === f.y, c = cell(S, o.x, o.y), sys = sysAt(S, o.x, o.y), sup = supply(S, p, fleetRange(f));
       if (o.order === 'intercept') return here;
@@ -50,6 +53,8 @@ export function legal(S: State, p: Power, o: Order): boolean {
         case 'train': return isEmpire(p) && !!sys && sys.owner === p && trainingGround(sys) && f.ships.some(s => s.xp < trainCap(S, p));
         case 'attack':
           if (!sys || sys.owner === p || (sys.owner >= 0 && status(S, p, sys.owner) !== WAR)) return false;
+          // only a system that someone else holds subjugated can be freed
+          if (o.liberate && (!isEmpire(p) || subjugatedAt(S, sys) < 0 || subjugatedAt(S, sys) === p)) return false;
           return hasRole(f, 'Transport') || f.ships.some(s => armedShip(s.d));
         default: return true;
       }
@@ -167,10 +172,12 @@ export function apply(S: State, p: Power, o: Order): boolean {
       if (o.order === 'engage') { delete f.avoid; break; }
       // keeping the same build order keeps its progress
       f.order = { t: o.order, x: o.x, y: o.y, arg: o.arg };
+      if (o.liberate) f.order.liberate = true;
       if (old && old.t === o.order && old.work !== undefined && old.x === o.x && old.y === o.y) f.order.work = old.work;
       if (f.order.arg === undefined) delete f.order.arg;
       break;
     }
+    case 'continue': S.playOn = true; break;
     case 'halt': fleet(o.fleet).order = null; break;
     case 'cloak': fleet(o.fleet).cloak = o.on; break;
     case 'merge': {

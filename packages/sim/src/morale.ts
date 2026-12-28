@@ -1,5 +1,5 @@
 import { ITEMS, R, TAB, NC } from './data.ts';
-import { bestTier, canQueue, cheb, civIndex, civOf, isEmpire, moraleLabel, output, setOwner, trimWorkers } from './state.ts';
+import { bestTier, canQueue, cheb, civIndex, civOf, isEmpire, moraleBase, moraleLabel, output, setOwner, trimWorkers } from './state.ts';
 import { rng, mix } from './rng.ts';
 import type { Rand } from './rng.ts';
 import type { Gains } from './economy.ts';
@@ -41,7 +41,7 @@ export function moralePhase(S: State, targets: Map<number, number>, wide: number
     // Drift applies only in turns where nothing else changed morale.
     if (!s.causes.length) {
       // RULES-GAP: Morale building bonuses raise the level morale drifts toward, rather than adding every turn
-      const target = civ.moraleBase + ((targets.get(s.id) ?? 0) + (wide[p] ?? 0)) * R.morale.buildingTargetStep;
+      const target = moraleBase(S, p) + ((targets.get(s.id) ?? 0) + (wide[p] ?? 0)) * R.morale.buildingTargetStep;
       const d = Math.max(-civ.moraleDrift, Math.min(civ.moraleDrift, target - s.morale));
       shift(s, 'drift', d);
     }

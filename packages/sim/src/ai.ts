@@ -2,10 +2,10 @@
 // produces orders that legal() accepts. Cost is bounded by an evaluation budget, never by time.
 import { ITEMS, NE, R } from './data.ts';
 import { mix, rng } from './rng.ts';
-import { available, basePop, cell, cheb, civOf, cloakOf, fleetPower, fleetRange, hasRole, hasYard, refineries, slotShips, freeSupport, upkeep as paid, isWarship, rel, status, barred, supply, shipPower, canRaidShip, canTerraform, stationDesign, trainingGround, trainCap, canBuildItem, pickYard, output, itemCost, buyCost, canQueue, WAR, NEUTRAL, NONAGGRESSION, FRIENDSHIP, AFFILIATION, ALLIANCE, MEMBERSHIP } from './state.ts';
+import { available, basePop, cell, cheb, civOf, cloakOf, fleetPower, fleetRange, hasRole, hasYard, refineries, slotShips, freeSupport, upkeep as paid, isWarship, rel, status, barred, supply, shipPower, canRaidShip, canTerraform, stationDesign, trainingGround, trainCap, canBuildItem, pickYard, output, itemCost, buyCost, canQueue, subjugatedAt, trait, WAR, NEUTRAL, NONAGGRESSION, FRIENDSHIP, AFFILIATION, ALLIANCE, MEMBERSHIP } from './state.ts';
 import { sight, visibleFleet } from './movement.ts';
 import { pickBuild, REFINERY } from './governor.ts';
-import { regard, strength, judge, aims, patron, bribePrice } from './diplomacy.ts';
+import { regard, strength, judge, aims, patron, bribePrice, isMortal, knownShare } from './diplomacy.ts';
 import { legal } from './orders.ts';
 import type { State, System, Fleet, Order, Power, Terms, Specialty } from './types.ts';
 
@@ -44,8 +44,9 @@ export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 
   const power = strength(S, e);
   if (S.turn % A.postureEvery === 1) {
     const rivals = others.map(o => seenStrength(o.id));
-    if (rivals.length && power > 2 * Math.max(...rivals) && S.turn > 100) posture = 'closeOut';
-    else if (atWar || (rivals.length && S.turn > R.diplomacy.firstWarTurn && power * 100 > Math.min(...rivals) * R.diplomacy.warRatioPct)) posture = 'contest';
+    // within reach of Domination, or with a mortal enemy it can beat, it goes for the win
+    if ((S.setup.victory === 'Domination' && knownShare(S, e, e) >= A.winPushPct) || (rivals.length && power > 2 * Math.max(...rivals) && S.turn > 100)) posture = 'closeOut';
+    else if (atWar || (S.turn > R.diplomacy.firstWarTurn && others.some(o => isMortal(S, e, o.id) && power * 100 > seenStrength(o.id) * A.mortalWarRatioPct)) || (rivals.length && S.turn > R.diplomacy.firstWarTurn && power * 100 > Math.min(...rivals) * R.diplomacy.warRatioPct)) posture = 'contest';
     else if (free.length > 2 || mine.length < 6) posture = 'expand';
     else posture = 'buildUp';
   }
@@ -241,10 +242,10 @@ export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 
   }
   const claimed = new Set<number>();
   for (const f of myFleets) if (f.order && (f.order.t === 'colonize' || building(f))) claimed.add(cell(S, f.order.x, f.order.y));
-  const go = (f: Fleet, order: string, x: number, y: number, arg?: number) => {
+  const go = (f: Fleet, order: string, x: number, y: number, arg?: number, liberate = false) => {
     busy.add(f.id);
-    if (f.order && f.order.t === order && f.order.x === x && f.order.y === y && f.order.arg === arg) return true;
-    return push({ t: 'fleet', fleet: f.id, order, x, y, ...(arg === undefined ? {} : { arg }) });
+    if (f.order && f.order.t === order && f.order.x === x && f.order.y === y && f.order.arg === arg && !!f.order.liberate === liberate) return true;
+    return push({ t: 'fleet', fleet: f.id, order, x, y, ...(arg === undefined ? {} : { arg }), ...(liberate ? { liberate } : {}) });
   };
   const nearestOwn = (f: Fleet) => mine.reduce<System | null>((b, s) => !b || cheb(f.x, f.y, s.x, s.y) < cheb(f.x, f.y, b.x, b.y) ? s : b, null);
   const closed = barred(S, e);
@@ -339,11 +340,18 @@ export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 
   };
   for (const s of S.systems) {
     const o = E.known[s.id];
-    if (o >= 0 && enemy(o)) targets.push({ x: s.x, y: s.y, sys: s, value: E.knownPop[s.id] + 100, need: defence(s.x, s.y) + (view.seen[cell(S, s.x, s.y)] ? s.batteries.reduce((a, b) => a + shipPower(b), 0) : 0) });
+    if (o >= 0 && enemy(o)) targets.push({ x: s.x, y: s.y, sys: s, value: E.knownPop[s.id] + 100 + (isMortal(S, e, o) ? A.mortalValue : 0), need: defence(s.x, s.y) + (view.seen[cell(S, s.x, s.y)] ? s.batteries.reduce((a, b) => a + shipPower(b), 0) : 0) });
     else if (o === -1 && E.knownPop[s.id] > 0) targets.push({ x: s.x, y: s.y, sys: s, value: E.knownPop[s.id], need: 0 });
   }
   for (const f of foes) targets.push({ x: f.x, y: f.y, sys: null, value: 150, need: fleetPower(S, f) });
   const warFleets = myFleets.filter(f => !busy.has(f.id) && f.ships.some(s => isWarship(s.d))).sort((a, b) => fleetPower(S, b) - fleetPower(S, a) || a.id - b.id);
+  /** Attacks a system, freeing its race instead of taking over its yoke where that pays. */
+  const attack = (f: Fleet, t: Target) => {
+    const race = subjugatedAt(S, t.sys!);
+    // an empire rewarded for it frees subjugated worlds, unless it needs them to win
+    const free = race >= 0 && race !== e && !!trait(S, e, 'liberateMorale') && posture !== 'closeOut';
+    return go(f, 'attack', t.x, t.y, undefined, free);
+  };
   const taken = new Set<number>();
   const assigned: { f: Fleet; t: Target }[] = [];
   // with fleets to spare, the weakest raids the richest enemy world it can handle
@@ -377,7 +385,7 @@ export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 
     }
     if (best) {
       taken.add(cell(S, best.x, best.y));
-      if ((best.sys && go(f, 'attack', best.x, best.y)) || go(f, 'move', best.x, best.y)) assigned.push({ f, t: best });
+      if ((best.sys && attack(f, best)) || go(f, 'move', best.x, best.y)) assigned.push({ f, t: best });
     } else if (!training && school && green(f) && go(f, 'train', school.x, school.y)) {
       training = true;
     } else {
@@ -399,7 +407,7 @@ export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 
       const v = t.value - cheb(f.x, f.y, t.x, t.y) * 30 + (assigned.some(a => a.t === t) ? 200 : 0) - t.need;
       if (v > score) { score = v; best = t; }
     }
-    if (best && (best.need === 0 || assigned.some(a => a.t === best)) && go(f, 'attack', best.x, best.y)) continue;
+    if (best && (best.need === 0 || assigned.some(a => a.t === best)) && attack(f, best)) continue;
     const home = mine.find(hasYard) ?? nearestOwn(f);
     if (home && (home.x !== f.x || home.y !== f.y)) go(f, 'move', home.x, home.y);
   }
@@ -427,12 +435,17 @@ export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 
     const s = status(S, e, o.id), r = regard(S, e, o.id), theirs = seenStrength(o.id), deal = rel(S, e, o.id)!;
     if (s === WAR) { if (power * 100 < theirs * D.peaceRatioPct || r > 450) propose(o.id, 'ceaseFire'); continue; }
     // one war at a time, and a treaty or cease-fire is honoured while it runs
-    if (S.turn > D.firstWarTurn && posture !== 'expand' && left > 0 && s < AFFILIATION && !others.some(x => status(S, e, x.id) === WAR) && deal.until < S.turn && power * 100 > theirs * D.warRatioPct && (r < 520 || posture === 'closeOut') && rand(10) === 0) {
+    // a mortal enemy or a rival close to winning is fought at lower odds, whatever it thinks of us
+    const fated = isMortal(S, e, o.id) || (S.setup.victory === 'Domination' && knownShare(S, e, o.id) >= A.threatPct);
+    if (S.turn > D.firstWarTurn && (posture !== 'expand' || fated) && left > 0 && s < AFFILIATION && !others.some(x => status(S, e, x.id) === WAR) && deal.until < S.turn
+      && power * 100 > theirs * (fated ? A.mortalWarRatioPct : D.warRatioPct) && (r < 520 || posture === 'closeOut' || fated) && rand(10) === 0) {
       if (push({ t: 'war', to: o.id })) { declared = true; continue; }
     }
     // a partner is asked to join against the enemy
     const foe = others.find(x => x.id !== o.id && status(S, e, x.id) === WAR);
     if (foe && !deal.pact && s >= FRIENDSHIP && s < ALLIANCE) propose(o.id, 'warPact', { third: foe.id, ...(purseLeft > D.giftCredits * 3 ? { credits: D.giftCredits } : {}) });
+    // no treaties are sought with a mortal enemy
+    if (isMortal(S, e, o.id)) continue;
     if (s < NONAGGRESSION && r >= th.nonAggression) propose(o.id, 'nonAggression');
     else if (s < FRIENDSHIP && r >= th.friendship) propose(o.id, 'friendship');
     // its own sympathy stands in for theirs, which it cannot know, so it tries a little early

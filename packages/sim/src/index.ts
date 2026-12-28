@@ -1,4 +1,9 @@
-export { newGame, startWorth } from './galaxy.ts';
+export { newGame, startWorth, inShape } from './galaxy.ts';
+export type { NewGame } from './galaxy.ts';
+import { R } from './data.ts';
+/** The choices of the setup screen, with each difficulty's AI bonus and each Civilization Level's start. */
+export const SETUP = R.setup;
+export { score } from './victory.ts';
 export { resolveTurn, previewBattles, allAiOrders } from './turn.ts';
 export { startBattle, playerBattles, stepBattle, hailBattle, battleView, battleOrdersLegal, autoOrders, forecast } from './combat.ts';
 export type { BattleState, BattleForecast } from './combat.ts';

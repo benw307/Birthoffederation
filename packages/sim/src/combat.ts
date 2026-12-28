@@ -3,8 +3,8 @@ import { ITEMS, NE, R, NC, FIELDS } from './data.ts';
 import { stream, mix } from './rng.ts';
 import { makeShip, autoPolicy, fixedPolicy, makeMelee, choose, round, result, fortune, allowed, present, targetable, isCommand, isStation, groupOf, hasScout, attackOf } from './battle.ts';
 import type { Side, BOrder, BShip, Choice, BattleOrders, Melee } from './battle.ts';
-import { cell, empireBonus, startLevels, civOf, civIndex, cloakOf, fighting, raiding, hostile, isEmpire, neighbors, output, setOwner, supply, sysAt, trait, isWarship, status, WAR, SUBJUGATED, relMake, rel, armedShip, fleetRange, willing, barred, NEUTRAL } from './state.ts';
-import { event, loseCapital } from './morale.ts';
+import { cell, empireBonus, startLevels, civOf, civIndex, cloakOf, fighting, raiding, hostile, isEmpire, neighbors, output, setOwner, supply, sysAt, trait, isWarship, status, WAR, SUBJUGATED, relMake, rel, armedShip, fleetRange, willing, barred, subjugatedAt, moraleBase, trimWorkers, NEUTRAL } from './state.ts';
+import { event, loseCapital, shift } from './morale.ts';
 import { remember } from './diplomacy.ts';
 import type { State, Fleet, Power, System } from './types.ts';
 
@@ -275,10 +275,31 @@ export function battlePhase(S: State, played: BattleState[] = []) {
 }
 
 export const groundDefense = (S: State, sys: System): number =>
-  Math.floor(Math.floor(sys.pop / R.economy.popPerWorker) * (100 + (output(S, sys).bonus.PercentGroundDefense ?? 0) + empireBonus(S, sys.owner, 'PercentGroundCombat')) / 100);
+  Math.floor(Math.floor(sys.pop / R.economy.popPerWorker) * (100 + (output(S, sys).bonus.PercentGroundDefense ?? 0) + empireBonus(S, sys.owner, 'PercentGroundCombat') + trait(S, sys.owner, 'groundTroopsPct')) / 100);
 export const troopStrength = (S: State, p: Power, ships: { d: number }[]): number =>
   Math.floor(Math.floor(ships.reduce((a, s) => a + (ITEMS[s.d].role === 'Transport' ? ITEMS[s.d].work! : 0), 0) * (R.invasion.groundCombatPct[civOf(S, p).key] ?? R.invasion.groundCombatPct.default) / 100)
-    * (100 + empireBonus(S, p, 'PercentGroundCombat')) / 100);
+    * (100 + empireBonus(S, p, 'PercentGroundCombat') + trait(S, p, 'groundTroopsPct')) / 100);
+
+/** Takes a subjugated system back for its own race, which does not join the liberator. */
+export function liberate(S: State, sys: System, p: Power) {
+  const race = subjugatedAt(S, sys), holder = sys.owner, m = S.minors[race - NE];
+  setOwner(S, sys, race);
+  m.subjugated = false;
+  sys.batteries = [];
+  sys.pop = Math.max(10, Math.floor(sys.pop * (100 - R.invasion.popLossPct) / 100));
+  sys.morale = moraleBase(S, race); sys.focus = 'defense';
+  trimWorkers(sys);
+  for (const e of [holder, p]) {
+    const r = relMake(S, e, race);
+    if (r.s === SUBJUGATED || (e === p && r.s === WAR)) { r.s = NEUTRAL; r.until = 0; r.gift = 0; }
+  }
+  S.supplyVer++;
+  S.log.push({ e: p, k: 'liberation', at: sys.id });
+  event(S, holder, 'loseSystem');
+  remember(S, holder, p, 'InvadedUs');
+  const d = trait(S, p, 'liberateMorale');
+  if (d) for (const s of S.systems) if (s.owner === p) shift(s, 'liberation', d);
+}
 
 export function conquer(S: State, sys: System, p: Power) {
   const old = sys.owner, wasHome = old >= 0 && sys.home === civIndex(S, old);
@@ -286,6 +307,7 @@ export function conquer(S: State, sys: System, p: Power) {
   sys.batteries = [];
   sys.pop = Math.max(10, Math.floor(sys.pop * (100 - R.invasion.popLossPct) / 100));
   sys.morale = R.morale.conquered; sys.focus = 'industry';
+  trimWorkers(sys);
   // facilities are kept at the tier they were built; output uses the new owner's line
   for (let c = 0; c < NC; c++) sys.tier[c] = Math.min(sys.tier[c], Math.max(0, civOf(S, p).tree.facilities[c].length - 1));
   S.log.push({ e: p, k: 'conquest', at: sys.id });
@@ -327,6 +349,7 @@ export function invasionPhase(S: State) {
     let fire = 0;
     for (const s of f.ships) if (armedShip(s.d)) { const d = ITEMS[s.d]; fire += Math.floor(d.beam![0] * d.beam![1] * d.beam![2] / 100) + d.torp![0] * d.torp![1]; }
     const down = out.batteries === 0 && (shield === 0 || fire > shield);
+    const race = o.liberate ? subjugatedAt(S, sys) : -1, freeing = race >= 0 && race !== f.owner;
     const troops = troopStrength(S, f.owner, f.ships);
     // only land when the odds are not hopeless; until then the guns keep working
     const land = down && troops > 0 && troops * 2 >= groundDefense(S, sys);
@@ -342,10 +365,12 @@ export function invasionPhase(S: State) {
       continue;
     }
     const roll = () => inv.rollMin + rand(inv.rollMax - inv.rollMin + 1);
-    const attack = troops * roll(), defence = groundDefense(S, sys) * roll();
+    // the people being freed may rise and help
+    const help = freeing && rand(100) < inv.liberationHelpChancePct ? inv.liberationHelpPct : 0;
+    const attack = Math.floor(troops * (100 + help) / 100) * roll(), defence = groundDefense(S, sys) * roll();
     f.ships = f.ships.filter(s => ITEMS[s.d].role !== 'Transport');
     f.order = null;
-    if (attack > defence) conquer(S, sys, f.owner);
+    if (attack > defence) (freeing ? liberate : conquer)(S, sys, f.owner);
     else { sys.pop = Math.max(1, sys.pop - Math.floor(troops / 2)); S.log.push({ e: f.owner, k: 'repulsed', at: sys.id }); }
   }
   removeEmpty(S);

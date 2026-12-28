@@ -38,7 +38,7 @@ test('every homeworld starts with a refinery and a shipyard, and no race is lock
 });
 
 test('one refinery lets one ship be under construction, and a bought ship takes it first', () => {
-  const S = newGame({ seed: 1 }), a = home(S, 0), b = colony(S, 0), E = S.empires[0];
+  const S = newGame({ seed: 1, size: 'Small' }), a = home(S, 0), b = colony(S, 0), E = S.empires[0];
   b.built = a.built.filter(i => i !== REFINERY);
   b.fac = [0, 5, 5, 0, 0]; b.work = [0, 5, 5, 0, 0];
   const d = CIVS[0].tree.ships.find(i => ITEMS[i].role === 'Command' || ITEMS[i].role === 'Scout')!;
@@ -59,7 +59,7 @@ test('one refinery lets one ship be under construction, and a bought ship takes 
 });
 
 test('an idle system makes trade goods, which a raid takes', () => {
-  const S = newGame({ seed: 1 }), s = home(S, 0);
+  const S = newGame({ seed: 1, size: 'Small' }), s = home(S, 0);
   s.queue = [];
   const gains: Gains = new Map(), industry = output(S, s).industry;
   productionPhase(S, new Map(), gains);
@@ -80,7 +80,7 @@ test('an idle system makes trade goods, which a raid takes', () => {
 });
 
 test('population supports some ship maintenance free', () => {
-  const S = newGame({ seed: 1 });
+  const S = newGame({ seed: 1, size: 'Small' });
   const ships = S.fleets.filter(f => f.owner === 0).flatMap(f => f.ships).reduce((a, x) => a + ITEMS[x.d].maint!, 0);
   const pop = home(S, 0).pop;
   assert.strictEqual(upkeep(S, 0), Math.max(0, ships - Math.floor(pop / 20)));
@@ -89,7 +89,7 @@ test('population supports some ship maintenance free', () => {
 });
 
 test('an upgrade costs the difference for every structure', () => {
-  const S = newGame({ seed: 1 }), s = home(S, 0), E = S.empires[0];
+  const S = newGame({ seed: 1, size: 'Small' }), s = home(S, 0), E = S.empires[0];
   E.level = E.level.map(() => 7);
   const chain = CIVS[0].tree.facilities[1];
   s.tier[1] = 0; s.fac[1] = 7; s.work[1] = 0;
@@ -97,7 +97,7 @@ test('an upgrade costs the difference for every structure', () => {
 });
 
 test('scrapping a structure refunds half', () => {
-  const S = newGame({ seed: 1 }), s = home(S, 0), E = S.empires[0];
+  const S = newGame({ seed: 1, size: 'Small' }), s = home(S, 0), E = S.empires[0];
   const n = s.fac[1], cost = ITEMS[CIVS[0].tree.facilities[1][s.tier[1]]].cost, had = E.credits;
   assert.ok(apply(S, 0, { t: 'demolish', sys: s.id, fac: 1 }));
   assert.strictEqual(s.fac[1], n - 1);
@@ -112,7 +112,7 @@ test('scrapping a structure refunds half', () => {
 });
 
 test('unhappy systems riot, countermeasures halve it, contented systems boom', () => {
-  const S = newGame({ seed: 1 }), s = home(S, 0), E = S.empires[0];
+  const S = newGame({ seed: 1, size: 'Small' }), s = home(S, 0), E = S.empires[0];
   const count = () => s.fac.reduce((a, b) => a + b, 0) + s.built.length;
   const run = (morale: number, guard: boolean) => {
     const seen: Record<string, number> = {};

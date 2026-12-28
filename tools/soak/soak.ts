@@ -23,17 +23,23 @@ const S = newGame({ seed, size, turnLimit: turns + 1 });
 const plan = full ? assign(S) : [];
 if (full) fullCaps(S, plan);
 let wins = 0;
+/** The AI's orders, playing on past a win so that turn 300 is measured. */
+const orders = () => {
+  const all = allAiOrders(S);
+  if (S.winner && !S.playOn) all[S.empires.findIndex(E => E.alive)].push({ t: 'continue' });
+  return all;
+};
 const ms: number[] = [], rows = ['turn,ms,systems_owned,fleets,ships,battles'];
 let heap100 = 0, failed = 0;
 const mb = () => { gc(); return Math.round(getHeapStatistics().used_heap_size / 1048576); };
 const load: number[][] = [];
-for (let t = 1; t <= turns && !S.winner; t++) {
+for (let t = 1; t <= turns; t++) {
   if (full && refill && (t === 41 || t === 281)) fullCaps(S, plan);
   const t0 = performance.now();
-  resolveTurn(S, allAiOrders(S));
+  resolveTurn(S, orders());
   ms.push(performance.now() - t0);
-  // the full-caps run keeps going past a victory, so that turn 300 is measured
-  if (full && S.winner) { S.winner = null; S.turnLimit = turns + 1; wins++; }
+  // each full-caps refill starts over, so later wins are counted too
+  if (full && S.winner && !S.playOn) wins++;
   load.push([S.systems.filter(s => s.owner >= 0).length, S.fleets.reduce((a, f) => a + f.ships.length, 0)]);
   const bad = check(S);
   if (bad.length && !failed++) console.log('invariant broken at turn', t, bad.slice(0, 5));

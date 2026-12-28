@@ -8,14 +8,14 @@ import type { State } from '../src/index.ts';
 const play = (S: State, turns: number) => { for (let t = 0; t < turns; t++) resolveTurn(S, allAiOrders(S)); return S; };
 
 test('same seed gives the same hash after 100 turns', () => {
-  const a = play(newGame({ seed: 7 }), 100), b = play(newGame({ seed: 7 }), 100);
+  const a = play(newGame({ seed: 7, size: 'Small' }), 100), b = play(newGame({ seed: 7, size: 'Small' }), 100);
   assert.strictEqual(a.turn, 101);
   assert.strictEqual(hash(a), hash(b));
-  assert.notStrictEqual(hash(a), hash(play(newGame({ seed: 8 }), 100)));
+  assert.notStrictEqual(hash(a), hash(play(newGame({ seed: 8, size: 'Small' }), 100)));
 });
 
 test('a game saved and loaded at turn 60 continues identically', () => {
-  const a = play(newGame({ seed: 3 }), 60), b = JSON.parse(JSON.stringify(a)) as State;
+  const a = play(newGame({ seed: 3, size: 'Small' }), 60), b = JSON.parse(JSON.stringify(a)) as State;
   assert.strictEqual(hash(play(a, 60)), hash(play(b, 60)));
 });
 
@@ -52,7 +52,7 @@ test('every AI order passes legal()', () => {
 });
 
 test('illegal orders are refused and change nothing', () => {
-  const S = newGame({ seed: 1 }), other = S.fleets.find(f => f.owner === 1)!;
+  const S = newGame({ seed: 1, size: 'Small' }), other = S.fleets.find(f => f.owner === 1)!;
   const before = hash(S);
   assert.strictEqual(apply(S, 0, { t: 'fleet', fleet: other.id, order: 'move', x: 0, y: 0 }), false);
   assert.strictEqual(apply(S, 0, { t: 'war', to: 1 }), false);
@@ -84,7 +84,7 @@ test('every governor order passes legal()', () => {
 });
 
 test('the fleet limit refuses new fleets and ships', () => {
-  const S = newGame({ seed: 1 }), home = S.systems.find(s => s.owner === 0)!;
+  const S = newGame({ seed: 1, size: 'Small' }), home = S.systems.find(s => s.owner === 0)!;
   const d = CIVS[0].tree.ships.find(i => ITEMS[i].role === 'Scout')!;
   const ship = () => ({ id: S.nextId++, d, hull: ITEMS[d].hull!, xp: 0 });
   while (S.fleets.filter(f => f.owner === 0).length < R.fleet.maxFleets) S.fleets.push({ id: S.nextId++, owner: 0, x: home.x, y: home.y, ships: [ship(), ship()], order: null, cloak: false });

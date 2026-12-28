@@ -1,5 +1,5 @@
 // The full-caps starting position for the speed gate.
-import { CIVS, G, ITEMS, NE, R, NC, FOOD, INDUSTRY, ENERGY, RESEARCH, INTEL } from '../../packages/sim/src/data.ts';
+import { CIVS, ITEMS, NE, R, NC, FOOD, INDUSTRY, ENERGY, RESEARCH, INTEL } from '../../packages/sim/src/data.ts';
 import { available, basePop, bestTier, cheb, isWarship, relMake, setOwner, unitOut, shipPower, WAR } from '../../packages/sim/src/state.ts';
 import { look } from '../../packages/sim/src/movement.ts';
 import type { State, System } from '../../packages/sim/src/index.ts';
@@ -34,8 +34,8 @@ export function assign(S: State): number[] {
  */
 export function fullCaps(S: State, plan: number[], pct = 80, level = 'Advanced') {
   // a late game: at the Early start there is no warship to fill a fleet with
-  for (const E of S.empires) { E.alive = true; E.weakStreak = 0; E.popStreak = 0; E.level = E.level.map((v, f) => Math.max(v, G.startLevels[level][f])); }
-  S.supplyVer++; S.winner = null;
+  for (const E of S.empires) { E.alive = true; E.weakStreak = 0; E.level = E.level.map(v => Math.max(v, R.setup.levels[level].tech)); }
+  S.supplyVer++; S.winner = null; S.playOn = false;
   for (const s of S.systems) if (plan[s.id] >= 0) settle(S, s, plan[s.id], pct);
   S.fleets = S.fleets.filter(f => f.owner >= NE);
   for (let e = 0; e < NE; e++) {

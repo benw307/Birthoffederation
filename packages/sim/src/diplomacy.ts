@@ -14,13 +14,13 @@ export const LEVEL: Record<string, number> = { nonAggression: NONAGGRESSION, fri
 const clamp = (v: number) => Math.max(0, Math.min(1000, v));
 
 /** `holder` remembers something `about` did. */
-export function remember(S: State, holder: Power, about: Power, k: string) {
+export function remember(S: State, holder: Power, about: Power, k: string, pct = 0) {
   if (holder < 0 || about < 0 || holder === about) return;
   const row = TAB.memory[k] ?? D.extraMemory[k];
   if (!row) return;
   const [w, max] = row;
   if (S.memories.filter(m => m.a === holder && m.b === about && m.k === k).length >= max) return;
-  S.memories.push({ a: holder, b: about, k, w });
+  S.memories.push({ a: holder, b: about, k, w: Math.floor(w * (100 + pct) / 100) });
 }
 /** A power that receives trade grows warmer to the exporter. One memory per pair, so it never grows the list. */
 export function warm(S: State, holder: Power, about: Power) {
@@ -34,7 +34,7 @@ export function warm(S: State, holder: Power, about: Power) {
 export function regard(S: State, holder: Power, about: Power): number {
   let v = D.startRegard;
   for (const m of S.memories) if (m.a === holder && m.b === about) v += m.w;
-  if (!isEmpire(holder)) v += S.rel[`${about}:${holder}`]?.gift ?? 0;
+  if (!isEmpire(holder)) v += (S.rel[`${about}:${holder}`]?.gift ?? 0) + trait(S, about, 'minorRegard');
   return clamp(v);
 }
 export const sympathy = regard;
@@ -128,14 +128,16 @@ function payments(S: State) {
       if (!payer.alive || (isEmpire(to) && !S.empires[to].alive)) return false;
       const n = Math.min(payer.credits, x.amount);
       payer.credits -= n;
-      if (isEmpire(to)) S.empires[to].credits += n; else sweetenMinor(r, n);
+      if (isEmpire(to)) S.empires[to].credits += n; else sweetenMinor(S, r, x.from, n);
       if (n < x.amount) { trustShift(S, x.from, -Math.floor(D.trustBroken / 2)); return false; }
       return true;
     });
     if (!r.pay.length) delete r.pay;
   }
 }
-const sweetenMinor = (r: Rel, credits: number) => { r.gift = Math.min(D.maxGiftRegard, r.gift + Math.floor(credits * D.giftRegard / D.giftCredits)); };
+/** How much more an empire's gifts and treaty payments are worth in sympathy. */
+const generosity = (S: State, from: Power) => trait(S, from, 'giftSympathyPct');
+const sweetenMinor = (S: State, r: Rel, from: Power, credits: number) => { r.gift = Math.min(D.maxGiftRegard, r.gift + Math.floor(credits * D.giftRegard * (100 + generosity(S, from)) / (D.giftCredits * 100))); };
 
 // ---- terms
 /** A system one empire may hand to another: not its capital, its last one or a member race's home. */
@@ -195,17 +197,33 @@ export function impossible(S: State, p: Proposal): string | null {
 }
 
 // ---- how a computer power thinks
+/** Whether `q` is one of the two mortal enemies `p` has to eliminate, in a Vendetta game. */
+export const isMortal = (S: State, p: Power, q: Power): boolean => S.setup.victory === 'Vendetta' && isEmpire(p) && isEmpire(q) && R.empires[p].mortalEnemies.includes(R.empires[q].key);
+/** A power's share of the population an empire knows about, in percent: its own exactly, others as last seen. */
+export function knownShare(S: State, viewer: number, p: Power): number {
+  let total = 0, theirs = 0;
+  for (const s of S.systems) {
+    const own = s.owner === viewer, o = own ? viewer : S.empires[viewer].known[s.id], pop = own ? s.pop : o === -2 || o === viewer ? 0 : S.empires[viewer].knownPop[s.id];
+    total += pop;
+    if (o === p) theirs += pop;
+  }
+  return total ? Math.floor(theirs * 100 / total) : 0;
+}
 export type Aims = { posture: string; enemy: Power; wantsPeace: Power[]; courting: Power[] };
 /** What a computer power is after, from its posture and its sympathies. Shown to the player. */
 export function aims(S: State, p: Power): Aims {
   const posture = isEmpire(p) ? S.empires[p].memo.posture : 'buildUp';
   const met = S.empires.filter(o => o.alive && o.id !== p && status(S, p, o.id)).map(o => ({ id: o.id, s: status(S, p, o.id), r: regard(S, p, o.id) }));
   const rivals = met.filter(o => o.s < AFFILIATION && o.r < D.startRegard).sort((a, b) => a.r - b.r || a.id - b.id);
+  // the victory condition picks the enemy first: a mortal enemy, or a rival close to winning
+  const mortals = met.filter(o => isMortal(S, p, o.id)).sort((a, b) => a.r - b.r || a.id - b.id);
+  const leader = isEmpire(p) && S.setup.victory === 'Domination' ? met.filter(o => o.s < ALLIANCE && knownShare(S, p, o.id) >= R.ai.threatPct) : [];
+  const fixed = mortals[0] ?? leader[0];
   return {
     posture,
-    enemy: (posture === 'contest' || posture === 'closeOut') && rivals.length ? rivals[0].id : -1,
+    enemy: fixed ? fixed.id : (posture === 'contest' || posture === 'closeOut') && rivals.length ? rivals[0].id : -1,
     wantsPeace: met.filter(o => o.s === WAR && posture !== 'closeOut').map(o => o.id),
-    courting: posture === 'closeOut' ? [] : met.filter(o => o.s !== WAR && o.s < ALLIANCE && o.r >= D.startRegard).map(o => o.id)
+    courting: posture === 'closeOut' ? [] : met.filter(o => o.s !== WAR && o.s < ALLIANCE && o.r >= D.startRegard && !isMortal(S, p, o.id)).map(o => o.id)
   };
 }
 /** A leader's temperament, drawn from the BotF2 ranges by seed: it never changes during a game. */
@@ -244,7 +262,7 @@ export function judge(S: State, p: Proposal): { ok: boolean; reason: string } {
     const spare = S.empires[to].credits;
     return p.system === undefined && value <= Math.max(D.requestCredits, spare) ? yes('better to pay than to fight') : no('that is too much to ask');
   }
-  const sweet = Math.min(D.maxSweetener, Math.floor(termsValue(S, p) * D.sweetenerPer500 / 500));
+  const sweet = Math.floor(Math.min(D.maxSweetener, Math.floor(termsValue(S, p) * D.sweetenerPer500 / 500)) * (100 + generosity(S, from)) / 100);
   const have = regard(S, to, from) + sweet, need = threshold(S, p);
   if (kind === 'ceaseFire') {
     if (isEmpire(to) && strength(S, to) > strength(S, from) * 2) return no('we are winning');
@@ -267,7 +285,7 @@ export function accept(S: State, p: Proposal): boolean {
   if (p.credits && !p.perTurn) {
     S.empires[payer].credits -= p.credits;
     if (isEmpire(payee)) S.empires[payee].credits += p.credits;
-    else if (kind !== 'request') sweetenMinor(r, p.credits);
+    else if (kind !== 'request') sweetenMinor(S, r, payer, p.credits);
   }
   if (p.system !== undefined) handOver(S, p.system, payee);
   // a treaty renewed or raised runs from today
@@ -306,7 +324,7 @@ export function accept(S: State, p: Proposal): boolean {
     if (sys.owner === to) { setOwner(S, sys, from); sys.focus = 'industry'; }
     for (const f of S.fleets) if (f.owner === to) f.owner = from;
   }
-  if (p.credits || p.system !== undefined) remember(S, payee, payer, 'GaveGift');
+  if (p.credits || p.system !== undefined) remember(S, payee, payer, 'GaveGift', generosity(S, payer));
   if (kind === 'warPact') { remember(S, from, to, 'AcceptedWarPact'); remember(S, to, from, 'AcceptedWarPact'); }
   else if (kind !== 'ceaseFire') { remember(S, to, from, 'AcceptedTreaty'); remember(S, from, to, 'AcceptedTreaty'); }
   const ev = kind === 'membership' ? 'membership' : kind === 'alliance' ? 'alliance' : kind === 'ceaseFire' || kind === 'warPact' ? null : 'treaty';
@@ -330,8 +348,8 @@ export function give(S: State, from: Power, to: Power, amount: number, system?: 
   S.empires[from].credits -= amount;
   if (system !== undefined) handOver(S, system, to);
   if (isEmpire(to)) S.empires[to].credits += amount;
-  else sweetenMinor(relMake(S, from, to), amount);
-  remember(S, to, from, 'GaveGift');
+  else sweetenMinor(S, relMake(S, from, to), from, amount);
+  remember(S, to, from, 'GaveGift', generosity(S, from));
 }
 
 export function diplomacyPhase(S: State) {

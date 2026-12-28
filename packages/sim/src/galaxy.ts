@@ -2,8 +2,8 @@ import { CIVS, G, NE, R, TAB, NC } from './data.ts';
 import type { Planet } from './data.ts';
 import { rng, mix } from './rng.ts';
 import type { Rand } from './rng.ts';
-import { cheb, planetMax, relMake, startLevels, bestTier, NEUTRAL } from './state.ts';
-import type { State, System } from './types.ts';
+import { cheb, planetMax, basePop, relMake, startLevels, bestTier, moraleBase, aiPct, isWarship, NEUTRAL } from './state.ts';
+import type { State, System, Setup } from './types.ts';
 
 function weighted(r: Rand, names: string[], weights: number[]): string {
   let total = 0;
@@ -49,17 +49,23 @@ function blank(id: number, x: number, y: number, name: string): System {
 
 type Galaxy = { systems: System[]; homes: number[]; minors: { civ: number; sys: number }[]; links: number[][]; unstable: number[] };
 
-function attempt(seed: number, w: number, h: number): Galaxy {
+/** Whether a galaxy shape lets a sector hold a star. The grid stays the same. */
+export function inShape(shape: string, w: number, h: number, x: number, y: number): boolean {
+  const mask: string[] | null = R.setup.shapes[shape];
+  return !mask || mask[Math.floor(y * mask.length / h)][Math.floor(x * mask[0].length / w)] === '#';
+}
+
+function attempt(seed: number, w: number, h: number, shape: string, minorCount: number): Galaxy {
   const r = rng(seed), gal = R.galaxy;
   const n = Math.floor(w * h * gal.systemPct / 100), gap = Math.floor(w * gal.startGapPct / 100);
   const taken = new Set<number>(), pos: [number, number][] = [];
   // home cells: at least `gap` apart
   for (let tries = 0; pos.length < NE; tries++) {
     const x = 1 + r(w - 2), y = 1 + r(h - 2);
-    if (pos.every(([a, b]) => cheb(a, b, x, y) >= gap)) { pos.push([x, y]); taken.add(y * w + x); }
+    if (inShape(shape, w, h, x, y) && pos.every(([a, b]) => cheb(a, b, x, y) >= gap)) { pos.push([x, y]); taken.add(y * w + x); }
     else if (tries % 500 === 499) { pos.length = 0; taken.clear(); }
   }
-  while (pos.length < n) { const x = r(w), y = r(h); if (!taken.has(y * w + x)) { taken.add(y * w + x); pos.push([x, y]); } }
+  while (pos.length < n) { const x = r(w), y = r(h); if (!taken.has(y * w + x) && inShape(shape, w, h, x, y)) { taken.add(y * w + x); pos.push([x, y]); } }
   const names: string[] = [...G.starNames], neb: string[] = [...G.nebulaNames];
   const starTypes = Object.keys(TAB.starTypes), starW = starTypes.map(s => TAB.starTypes[s]);
   const systems = pos.map(([x, y], id) => {
@@ -76,6 +82,8 @@ function attempt(seed: number, w: number, h: number): Galaxy {
   const install = (sys: System, civ: number) => {
     const c = CIVS[civ];
     sys.name = c.home.name; sys.star = c.home.star; sys.planets = homePlanets(r, civ); sys.bonuses = [...c.home.bonuses]; sys.civ = civ; sys.home = civ;
+    // a home too small to live on gets one more world, before the starts are compared
+    if (basePop(c, sys) < 100) sys.planets = [...sys.planets, { size: 'Medium', type: c.homeType, moons: 0 }];
   };
   const homes: number[] = [];
   for (let e = 0; e < NE; e++) { install(systems[e], e); homes.push(e); }
@@ -83,15 +91,7 @@ function attempt(seed: number, w: number, h: number): Galaxy {
   const pool = CIVS.map((_, i) => i).filter(i => !CIVS[i].empire && CIVS[i].type !== 'Empire');
   const weight = pool.map(i => gal.homeQuadrants.includes(CIVS[i].quadrant) ? gal.homeQuadrantWeight : 1);
   const free = systems.filter(s => s.id >= NE && homes.every(e => cheb(systems[e].x, systems[e].y, s.x, s.y) >= 3)).map(s => s.id);
-  const minors: { civ: number; sys: number }[] = [];
-  const count = Math.min(gal.maxMinors, Math.floor(n / gal.systemsPerMinor), free.length);
-  while (minors.length < count && pool.length) {
-    const k = Number(weighted(r, pool.map((_, i) => String(i)), weight));
-    const civ = pool[k]; pool.splice(k, 1); weight.splice(k, 1);
-    const sys = free.splice(r(free.length), 1)[0];
-    install(systems[sys], civ);
-    minors.push({ civ, sys });
-  }
+  // wormholes are placed first, so that crowding minor races cannot push them off a small map
   const links: number[][] = [];
   for (let i = 0; i < gal.wormholePairs && free.length > 1; i++) {
     const a = free.splice(r(free.length), 1)[0];
@@ -100,6 +100,16 @@ function attempt(seed: number, w: number, h: number): Galaxy {
     const b = far[r(far.length)]; free.splice(free.indexOf(b), 1);
     for (const s of [systems[a], systems[b]]) { s.star = 'Wormhole'; s.planets = []; s.bonuses = []; }
     links.push([systems[a].y * w + systems[a].x, systems[b].y * w + systems[b].x]);
+  }
+  const minors: { civ: number; sys: number }[] = [];
+  // a small map has no room for them all
+  const count = Math.min(minorCount, free.length);
+  while (minors.length < count && pool.length) {
+    const k = Number(weighted(r, pool.map((_, i) => String(i)), weight));
+    const civ = pool[k]; pool.splice(k, 1); weight.splice(k, 1);
+    const sys = free.splice(r(free.length), 1)[0];
+    install(systems[sys], civ);
+    minors.push({ civ, sys });
   }
   const unstable = links.map((_, i) => i).filter(() => r(100) < gal.unstablePct);
   return { systems, homes, minors, links, unstable };
@@ -118,65 +128,125 @@ export function startWorth(systems: System[], homes: number[]): number[] {
 }
 const spread = (v: number[]) => Math.floor(100 * (Math.max(...v) - Math.min(...v)) / Math.max(1, Math.max(...v)));
 
-export function newGame(opts: { seed?: number; size?: string; turnLimit?: number; humans?: number[] } = {}): State {
-  const seed = opts.seed ?? 1, size = opts.size ?? 'Small';
+/**
+ * RULES-GAP: home layouts differ too much for regeneration alone to reach the fairness limit, so worlds are added
+ * near poor starts, and taken from near rich ones where an addition would help a rich neighbour too.
+ */
+function even(g: Galaxy, r: Rand) {
+  for (let k = 0; k < 400; k++) {
+    const v = startWorth(g.systems, g.homes);
+    if (spread(v) <= R.galaxy.fairPct) return;
+    const e = v.indexOf(Math.min(...v)), top = v.indexOf(Math.max(...v)), home = g.systems[g.homes[e]];
+    const reaches = (s: System, o: number) => cheb(s.x, s.y, g.systems[g.homes[o]].x, g.systems[g.homes[o]].y) <= R.galaxy.fairRadius;
+    const near = g.systems.filter(s => s.civ < 0 && s.star !== 'Wormhole' && s.planets.length < 10 && reaches(s, e));
+    const helps = (s: System) => v.reduce((n, worth, o) => n + (o !== e && worth > v[e] && reaches(s, o) ? 1 : 0), 0);
+    const least = Math.min(...near.map(helps)), own = near.filter(s => helps(s) === least);
+    if (least > 0) {
+      const thin = g.systems.filter(s => s.civ < 0 && s.planets.length > 0 && reaches(s, top) && !reaches(s, e));
+      if (thin.length) { const s = thin[r(thin.length)]; s.planets = s.planets.slice(0, -1); continue; }
+    }
+    const need = Math.max(...v) * (100 - R.galaxy.fairPct) / 100 - v[e];
+    const size = need >= 120 ? 'Large' : need >= 60 ? 'Medium' : 'Small';
+    const target = own.length ? own[r(own.length)] : home;
+    target.planets = [...target.planets, { size, type: CIVS[e].homeType, moons: 0 }];
+  }
+}
+
+export type NewGame = {
+  seed?: number; size?: string; shape?: string; minorRaces?: string; difficulty?: string; events?: boolean; combat?: string; victory?: string;
+  /** Civilization Level: one for every empire, or one each. */
+  level?: string | string[];
+  /** The empire a single player takes. `humans` names several. */
+  empire?: number; humans?: number[];
+  /** 0 or false is no limit; true takes the usual one. */
+  turnLimit?: number | boolean;
+};
+
+export function newGame(opts: NewGame = {}): State {
+  const D = R.setup.defaults;
+  const seed = opts.seed ?? 1, size = opts.size ?? D.size;
+  const level = opts.level ?? D.level;
+  const setup: Setup = {
+    shape: opts.shape ?? D.shape, minorRaces: opts.minorRaces ?? D.minorRaces, difficulty: opts.difficulty ?? D.difficulty,
+    events: opts.events ?? D.events, combat: opts.combat ?? D.combat, victory: opts.victory ?? D.victory,
+    levels: Array.from({ length: NE }, (_, e) => typeof level === 'string' ? level : level[e] ?? D.level)
+  };
+  const known = (ok: boolean, what: string) => { if (!ok) throw new Error(`unknown ${what}`); };
+  known(Object.hasOwn(R.sizes, size), 'galaxy size');
+  known(Object.hasOwn(R.setup.shapes, setup.shape), 'galaxy shape');
+  known(Object.hasOwn(R.setup.minorRaces, setup.minorRaces), 'number of minor races');
+  known(Object.hasOwn(R.setup.difficulty, setup.difficulty), 'difficulty');
+  known(R.setup.combat.includes(setup.combat), 'combat setting');
+  known(R.setup.victory.includes(setup.victory), 'victory condition');
+  known(setup.levels.every(l => Object.hasOwn(R.setup.levels, l)), 'civilization level');
   const [w, h] = R.sizes[size];
+  // each attempt is evened out; the first fair one is taken, else the fairest
   let best: Galaxy | null = null, bestGap = 101;
-  for (let t = 0; t < R.galaxy.fairTries && bestGap > R.galaxy.fairPct; t++) {
-    const g = attempt(mix(seed, t, 1), w, h), gap = spread(startWorth(g.systems, g.homes));
+  for (let k = 0; k < R.galaxy.fairTries && bestGap > R.galaxy.fairPct; k++) {
+    const g = attempt(mix(seed, k, 1), w, h, setup.shape, R.setup.minorRaces[setup.minorRaces]);
+    even(g, rng(mix(seed, k, 99)));
+    const gap = spread(startWorth(g.systems, g.homes));
     if (gap < bestGap) { best = g; bestGap = gap; }
   }
   const g = best!;
-  // RULES-GAP: home layouts differ too much for regeneration alone to reach 10%, so worlds are added near poor starts
-  const r = rng(mix(seed, 99));
-  for (let k = 0; k < 400; k++) {
-    const v = startWorth(g.systems, g.homes);
-    if (spread(v) <= R.galaxy.fairPct) break;
-    const e = v.indexOf(Math.min(...v)), home = g.systems[g.homes[e]];
-    const near = g.systems.filter(s => s.civ < 0 && s.star !== 'Wormhole' && s.planets.length < 10 && cheb(s.x, s.y, home.x, home.y) <= R.galaxy.fairRadius);
-    const need = Math.max(...v) * (100 - R.galaxy.fairPct) / 100 - v[e];
-    const size2 = need >= 120 ? 'Large' : need >= 60 ? 'Medium' : 'Small';
-    const target = near.length ? near[r(near.length)] : home;
-    target.planets = [...target.planets, { size: size2, type: CIVS[e].homeType, moons: 0 }];
-  }
   const S: State = {
-    v: R.version, seed, size, w, h, turn: 1, turnLimit: opts.turnLimit ?? R.victory.turnLimit, supplyVer: 1, nextId: 1,
+    v: R.version, seed, size, w, h, turn: 1, turnLimit: opts.turnLimit === true ? R.victory.turnLimit : Number(opts.turnLimit ?? 0), supplyVer: 1, nextId: 1,
     rand: { map: mix(seed, 2), combat: mix(seed, 3), ai: mix(seed, 4), events: mix(seed, 5) },
     cells: Array(w * h).fill(-1), links: g.links, unstable: g.unstable, systems: g.systems, empires: [], minors: [], fleets: [], outposts: [],
-    rel: {}, memories: [], proposals: [], humans: opts.humans ?? [], log: [], stats: { battles: 0, rejected: 0 }, winner: null
+    rel: {}, memories: [], proposals: [], humans: opts.humans ?? (opts.empire === undefined ? [] : [opts.empire]), log: [], stats: { battles: 0, rejected: 0 }, winner: null, playOn: false, setup, blocks: []
   };
   for (const s of S.systems) S.cells[s.y * w + s.x] = s.id;
   const eco = R.economy;
-  const populate = (s: System, p: number, civ: number, pct: number) => {
-    const c = CIVS[civ];
+  const populate = (s: System, p: number, civ: number, pct: number, developed = false) => {
+    const c = CIVS[civ], levels = p < NE ? S.empires[p].level : startLevels();
     let max = 0;
     for (const pl of s.planets) max += planetMax(c, pl);
     if (max < 100) { s.planets = [...s.planets, { size: 'Medium', type: c.homeType, moons: 0 }]; max += planetMax(c, s.planets[s.planets.length - 1]); }
-    s.owner = p; s.pop = Math.floor(max * pct / 100); s.morale = c.moraleBase; s.food = s.pop * 2;
+    s.owner = p; s.pop = Math.min(max, Math.floor(max * pct * (100 + aiPct(S, p)) / 10000)); s.morale = moraleBase(S, p); s.food = s.pop * 2;
     s.fac = eco.startFacilities.slice(); s.fac[0] = Math.ceil(s.pop / 25) + 1;
     for (let cat = 0; cat < NC; cat++) s.tier[cat] = bestTier(S, p, cat);
     const workers = Math.floor(s.pop / eco.popPerWorker);
+    if (developed) {
+      // fully developed: a facility for every worker, industry first
+      const spare = Math.max(0, workers - s.fac[0]);
+      s.fac[2] = Math.max(s.fac[2], 4);
+      s.fac[3] = Math.max(s.fac[3], Math.floor(spare * 3 / 10));
+      s.fac[1] = Math.max(s.fac[1], spare - s.fac[2] - s.fac[3] - s.fac[4]);
+    }
     s.work[0] = Math.min(workers, Math.ceil(s.pop / 25));
     s.work[2] = Math.min(workers - s.work[0], 3);
     s.work[1] = Math.min(workers - s.work[0] - s.work[2], s.fac[1]);
     s.work[3] = Math.max(0, Math.min(workers - s.work[0] - s.work[2] - s.work[1], s.fac[3]));
-    const yard = c.tree.yards.find(i => G.items[i].tech.every((v: number, f: number) => startLevels()[f] >= v));
+    const yard = c.tree.yards.find(i => G.items[i].tech.every((v: number, f: number) => levels[f] >= v));
     if (yard !== undefined) s.built.push(yard);
     s.built.push(G.items.findIndex((it: { key: string }) => it.key === R.homeRefinery));
   };
   for (let m = 0; m < g.minors.length; m++) S.minors.push({ civ: g.minors[m].civ, sys: g.minors[m].sys, member: -1, subjugated: false });
   for (let e = 0; e < NE; e++) {
-    S.empires.push({ id: e, alive: true, credits: eco.startCredits, res: Array(6).fill(0), level: startLevels(), sliders: Array(6).fill(10),
+    const L = R.setup.levels[setup.levels[e]];
+    S.empires.push({ id: e, alive: true, credits: 0, res: Array(6).fill(0), level: startLevels(setup.levels[e]), sliders: Array(6).fill(10),
       charted: Array(w * h).fill(0), known: Array(S.systems.length).fill(-2), knownPop: Array(S.systems.length).fill(0), tactics: null, deadly: [],
-      popStreak: 0, weakStreak: 0, homeLost: false, security: 100, securityLock: false, ops: [], peace: 0, broke: false,
+      weakStreak: 0, homeLost: false, security: 100, securityLock: false, ops: [], peace: 0, broke: false,
       trust: R.diplomacy.startTrust, agents: Array.from({ length: NE }, () => ({ kind: 'General' as const })), seen: Array.from({ length: NE }, () => ({})), reports: [], frame: null, memo: { posture: 'expand', fronts: [] }, income: 0, trade: 0 });
+    S.empires[e].credits = Math.floor((L.credits ?? eco.startCredits) * (100 + aiPct(S, e)) / 100);
+  }
+  // every home is settled before any empire takes further systems
+  for (let e = 0; e < NE; e++) {
     const s = S.systems[g.homes[e]];
-    populate(s, e, e, eco.startPopPct);
+    populate(s, e, e, R.setup.levels[setup.levels[e]].developed ? 100 : eco.startPopPct, R.setup.levels[setup.levels[e]].developed);
     s.focus = 'industry';
-    for (const role of R.fleet.startShips) {
-      const d = CIVS[e].tree.ships.filter(i => G.items[i].role === role && G.items[i].tech.every((v: number, f: number) => startLevels()[f] >= v))[0];
-      if (d !== undefined) S.fleets.push({ id: S.nextId++, owner: e, x: s.x, y: s.y, ships: [{ id: S.nextId++, d, hull: G.items[d].hull, xp: 0 }], order: null, cloak: false });
-    }
+  }
+  for (let e = 0; e < NE; e++) {
+    const L = R.setup.levels[setup.levels[e]], home = S.systems[g.homes[e]], level = S.empires[e].level;
+    // further systems: the nearest good ones that are closer to this home than to any other
+    const near = (s: System, k: number) => cheb(s.x, s.y, S.systems[g.homes[k]].x, S.systems[g.homes[k]].y);
+    const more = S.systems.filter(s => s.civ < 0 && s.owner < 0 && s.star !== 'Wormhole' && g.homes.every((_, k) => k === e || near(s, k) > near(s, e)))
+      .sort((a, b) => Number(!basePop(CIVS[e], a)) - Number(!basePop(CIVS[e], b)) || near(a, e) - near(b, e) || basePop(CIVS[e], b) - basePop(CIVS[e], a) || a.id - b.id);
+    for (const s of more.slice(0, L.systems - 1)) { populate(s, e, e, eco.startPopPct); s.focus = 'industry'; }
+    const tree = CIVS[e].tree.ships.filter(i => G.items[i].tech.every((v: number, f: number) => level[f] >= v));
+    const starting = R.fleet.startShips.map((role: string) => tree.find(i => G.items[i].role === role));
+    if (L.extraShip) starting.push(tree.filter(i => isWarship(i)).sort((a, b) => G.items[a].cost - G.items[b].cost || a - b)[0]);
+    for (const d of starting) if (d !== undefined) S.fleets.push({ id: S.nextId++, owner: e, x: home.x, y: home.y, ships: [{ id: S.nextId++, d, hull: G.items[d].hull, xp: 0 }], order: null, cloak: false });
   }
   S.minors.forEach((m, i) => { populate(S.systems[m.sys], NE + i, m.civ, eco.minorPopPct); S.systems[m.sys].focus = 'defense'; });
   for (let a = 0; a < NE; a++) relMake(S, a, a).s = NEUTRAL;

@@ -4,10 +4,43 @@ import { regard } from './diplomacy.ts';
 import type { State } from './types.ts';
 
 export function score(S: State, e: number): number {
+  const w = R.victory.score;
   let pop = 0, systems = 0;
   for (const s of S.systems) if (s.owner === e) { pop += s.pop; systems++; }
   const E = S.empires[e];
-  return Math.floor(pop / 10) + systems * 20 + E.level.reduce((a, b) => a + b, 0) * 10 + Math.floor(E.credits / 100) + S.minors.filter(m => m.member === e).length * 50;
+  return Math.floor(pop / w.popDivisor) + systems * w.system + E.level.reduce((a, b) => a + b, 0) * w.level
+    + Math.floor(E.credits / w.creditDivisor) + S.minors.filter(m => m.member === e).length * w.member;
+}
+
+const best = (S: State, list: number[]) => [...list].sort((a, b) => score(S, b) - score(S, a) || a - b)[0];
+
+/** Who has met the victory condition chosen at setup, and who shares it (rules section 12). */
+function victor(S: State, alive: number[]): { empire: number; how: string; allies: number[] } | null {
+  const v = R.victory;
+  const won = (empire: number, how: string, allies: number[] = []) => ({ empire, how, allies });
+  const allies = (e: number) => alive.filter(o => o !== e && status(S, e, o) === ALLIANCE);
+  if (alive.length === 1) return won(alive[0], 'conquest');
+  if (S.setup.victory === 'Vendetta') {
+    const done = alive.filter(e => R.empires[e].mortalEnemies.every((k: string) => !S.empires[R.empires.findIndex((x: { key: string }) => x.key === k)].alive));
+    if (done.length) { const e = best(S, done); return won(e, 'vendetta', allies(e)); }
+    return null;
+  }
+  let total = 0, inhabited = 0;
+  const pop: number[] = Array(NE).fill(0), systems: number[] = Array(NE).fill(0);
+  for (const s of S.systems) {
+    if (s.pop <= 0) continue;
+    total += s.pop; inhabited++;
+    if (s.owner >= 0 && s.owner < NE) { pop[s.owner] += s.pop; systems[s.owner]++; }
+  }
+  const holds = (list: number[], popPct: number, systemsPct: number) =>
+    list.reduce((a, e) => a + pop[e], 0) * 100 >= total * popPct && list.reduce((a, e) => a + systems[e], 0) * 100 >= inhabited * systemsPct;
+  for (const e of alive) if (holds([e], v.popPct, v.systemsPct)) return won(e, 'domination');
+  // two allies need more between them, and share the win
+  for (const a of alive) for (const b of allies(a)) if (holds([a, b], v.allyPct, v.allyPct)) {
+    const e = best(S, [a, b]);
+    return won(e, 'alliance', [e === a ? b : a]);
+  }
+  return null;
 }
 
 export function victoryPhase(S: State) {
@@ -23,22 +56,7 @@ export function victoryPhase(S: State) {
       S.log.push({ e: E.id, k: 'eliminated', at: -1 });
     }
   }
-  if (S.winner) return;
   const alive = S.empires.filter(e => e.alive);
-  const win = (empire: number, how: string) => { S.winner = { empire, how, turn: S.turn }; };
-  if (alive.length === 1) return win(alive[0].id, 'conquest');
-  let total = 0;
-  const pop: number[] = Array(NE).fill(0);
-  for (const s of S.systems) { total += s.pop; if (s.owner >= 0 && s.owner < NE) pop[s.owner] += s.pop; }
-  for (const E of alive) {
-    E.popStreak = pop[E.id] * 100 >= total * v.popPct ? E.popStreak + 1 : 0;
-    if (E.popStreak >= v.popTurns) return win(E.id, 'conquest');
-  }
-  for (const E of alive) {
-    if (!alive.every(o => o === E || status(S, E.id, o.id) === ALLIANCE)) continue;
-    const minors = S.minors.filter(m => !m.subjugated);
-    if (minors.length && minors.filter(m => m.member === E.id).length * 2 >= minors.length) return win(E.id, 'alliance');
-  }
   // surrender: a hopelessly weak AI empire joins its most trusted neighbour
   // population counts for more here than in war planning: a large realm is not hopeless just because it has few ships
   const pop2 = (e: number) => S.systems.reduce((a, s) => a + (s.owner === e ? s.pop : 0), 0);
@@ -55,8 +73,10 @@ export function victoryPhase(S: State) {
     E.alive = false; S.supplyVer++;
     S.log.push({ e: E.id, k: 'surrender', at: -1 });
   });
-  if (S.turn >= S.turnLimit) {
-    const best = S.empires.filter(e => e.alive).map(e => [e.id, score(S, e.id)]).sort((a, b) => b[1] - a[1] || a[0] - b[0])[0];
-    win(best[0], 'score');
-  }
+  // a game played on past its end keeps its first winner
+  if (S.winner) return;
+  const living = S.empires.filter(e => e.alive).map(e => e.id);
+  let w = victor(S, living);
+  if (!w && S.turnLimit && S.turn >= S.turnLimit) w = { empire: best(S, living), how: 'score', allies: [] };
+  if (w) S.winner = { empire: w.empire, how: w.how, turn: S.turn, ...(w.allies.length ? { allies: w.allies } : {}) };
 }

@@ -1,5 +1,5 @@
 // Read helpers shared by rules, governors and AI. Caches live outside the state and can always be rebuilt.
-import { CIVS, G, ITEMS, NE, R, TAB, FIELDS, NC, FOOD, INDUSTRY, ENERGY, RESEARCH, INTEL } from './data.ts';
+import { CIVS, ITEMS, NE, R, TAB, FIELDS, NC, FOOD, INDUSTRY, ENERGY, RESEARCH, INTEL } from './data.ts';
 import type { Civ, Item, Planet } from './data.ts';
 import type { State, System, Fleet, QItem, Power, Rel } from './types.ts';
 
@@ -89,7 +89,7 @@ export function growthRate(civ: Civ, sys: System): number {
 }
 
 // ---- system bonuses and output
-export type Out = { food: number; industry: number; energy: number; research: number; intel: number; demand: number; on: Set<number>; yard: number; slots: number; batteries: number; bonus: Record<string, number> };
+export type Out = { food: number; industry: number; energy: number; research: number; intel: number; demand: number; on: Set<number>; yard: number; slots: number; batteries: number; bonus: Record<string, number>; held: number };
 export function moraleLabel(m: number): string {
   let l = TAB.moraleLabels[0][1];
   for (const [low, name] of TAB.moraleLabels) if (m >= low) l = name;
@@ -105,7 +105,7 @@ const facOut = (S: State, sys: System, c: number) => Math.min(sys.work[c], sys.f
 /** Buildings are powered in build order while the system's energy covers them. */
 export function output(S: State, sys: System): Out {
   const p = sys.owner, bonus: Record<string, number> = {}, on = new Set<number>();
-  if (p < 0) return { food: 0, industry: 0, energy: 0, research: 0, intel: 0, demand: 0, on, yard: -1, slots: 0, batteries: 0, bonus };
+  if (p < 0) return { food: 0, industry: 0, energy: 0, research: 0, intel: 0, demand: 0, on, yard: -1, slots: 0, batteries: 0, bonus, held: 0 };
   const add = (i: number) => { for (const [t, a] of ITEMS[i].bonus ?? []) bonus[t] = (bonus[t] ?? 0) + a; };
   // free buildings first, so free energy bonuses count toward the supply
   for (const i of sys.built) if (!(ITEMS[i].energy! > 0) && !sys.off.includes(i)) { on.add(i); add(i); }
@@ -129,13 +129,15 @@ export function output(S: State, sys: System): Out {
     for (let k = 1; k < wanted; k++) { demand += y.slotEnergy!; if (y.slotEnergy! <= left) { left -= y.slotEnergy!; slots++; } }
   }
   const mm = moraleMult(sys.morale);
+  // some empires draw far more from the races they subjugate
+  const held = trait(S, p, 'subjugatedPct') && subjugatedAt(S, sys) >= 0 ? trait(S, p, 'subjugatedPct') : 0;
   const calc = (c: number, flat: string, pct: string, extra: number) =>
-    Math.floor(Math.floor((facOut(S, sys, c) + (bonus[flat] ?? 0)) * (100 + (bonus[pct] ?? 0) + extra) / 100) * mm / 100);
+    Math.floor(Math.floor((facOut(S, sys, c) + (bonus[flat] ?? 0)) * (100 + (bonus[pct] ?? 0) + extra + held) / 100) * mm / 100);
   return {
     // RULES-GAP: morale does not reduce food, to avoid a starvation spiral
     food: Math.floor((facOut(S, sys, FOOD) + (bonus.Food ?? 0)) * (100 + (bonus.PercentFood ?? 0)) / 100),
     industry: calc(INDUSTRY, 'Industry', 'PercentIndustry', trait(S, p, 'industryPct')),
-    energy, demand, on, yard, slots, batteries, bonus,
+    energy, demand, on, yard, slots, batteries, bonus, held,
     research: calc(RESEARCH, 'Research', 'PercentResearch', 0),
     intel: calc(INTEL, 'Intelligence', 'PercentIntelligence', trait(S, p, 'intelPct'))
   };
@@ -158,7 +160,18 @@ export function available(S: State, p: Power): Set<number> {
   availCache.set(key, set);
   return set;
 }
-export const startLevels = (): number[] => [...G.startLevels[R.startLevel]];
+/** The tech levels of powers that are not empires. */
+export const startLevels = (level: string = R.startLevel): number[] => FIELDS.map(() => R.setup.levels[level].tech);
+/** The difficulty's bonus to a computer empire, in percent. Players and minor races have none. */
+export const aiPct = (S: State, p: Power): number => isEmpire(p) && !S.humans.includes(p) ? R.setup.difficulty[S.setup.difficulty].aiPct : 0;
+export const blocked = (S: State, p: Power, kind: 'warp' | 'trade'): boolean => S.blocks.some(b => b.e === p && b.kind === kind && S.turn < b.until);
+export const moraleBase = (S: State, p: Power): number => Math.floor(civOf(S, p).moraleBase * (100 + aiPct(S, p)) / 100);
+/** The minor race whose home system this is, while another power holds it subjugated; else -1. */
+export function subjugatedAt(S: State, sys: System): number {
+  if (sys.civ < 0 || CIVS[sys.civ].empire) return -1;
+  const i = S.minors.findIndex(m => m.sys === sys.id);
+  return i >= 0 && S.minors[i].subjugated && sys.owner >= 0 && sys.owner !== NE + i ? NE + i : -1;
+}
 export function bestTier(S: State, p: Power, c: number): number {
   const chain = civOf(S, p).tree.facilities[c], level = isEmpire(p) ? S.empires[p].level : startLevels();
   let t = 0;

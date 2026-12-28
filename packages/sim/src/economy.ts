@@ -1,6 +1,6 @@
 // Population and food, production and maintenance, trade, research.
 import { CIVS, G, ITEMS, R, TAB, FIELDS } from './data.ts';
-import { civOf, growthRate, isEmpire, isqrt, itemCost, maxPop, moraleMult, output, trait, canQueue, bestTier, raidTarget, canRaidShip, shipPower, trimWorkers, fleetSlot, localBonus, empireBonus, available, canBuildItem, slotShips, upkeep, tradePartner, routeValid, routeSlots } from './state.ts';
+import { civOf, growthRate, isEmpire, isqrt, itemCost, maxPop, moraleMult, output, trait, canQueue, bestTier, raidTarget, canRaidShip, shipPower, trimWorkers, fleetSlot, localBonus, empireBonus, available, canBuildItem, slotShips, upkeep, tradePartner, routeValid, routeSlots, aiPct, blocked } from './state.ts';
 import { rng, mix } from './rng.ts';
 import { remember, warm } from './diplomacy.ts';
 import type { Out } from './state.ts';
@@ -18,7 +18,7 @@ export function foodPhase(S: State) {
     } else {
       s.food = Math.min(have, need * eco.foodStoreTurns);
       const max = maxPop(S, s), rate = growthRate(s.civ >= 0 ? CIVS[s.civ] : civOf(S, s.owner), s) + (out.bonus.GrowthRate ?? 0);
-      if (s.pop < max) s.pop = Math.min(max, s.pop + Math.ceil(s.pop * rate * (100 + (out.bonus.PercentPopulationHealth ?? 0)) / 10000));
+      if (s.pop < max) s.pop = Math.min(max, s.pop + Math.ceil(s.pop * rate * (100 + (out.bonus.PercentPopulationHealth ?? 0)) * (100 + aiPct(S, s.owner)) / 1000000));
     }
     if (s.pop <= 0) { s.pop = 0; s.owner = -1; s.queue = []; s.built = []; s.batteries = []; s.focus = null; S.supplyVer++; continue; }
     trimWorkers(s);
@@ -141,7 +141,8 @@ export function productionPhase(S: State, outs: Map<number, Out>, gains: Gains =
     }
     if (isEmpire(p)) {
       const tax = Math.floor(Math.floor(s.pop * R.economy.taxPct / 100) * moraleMult(s.morale) / 100);
-      const total = goods + Math.floor((tax + (out.bonus.Credits ?? 0)) * (100 + (out.bonus.PercentCredits ?? 0) + totalCredits[p] + trait(S, p, 'creditsPct')) / 100);
+      const earned = goods + Math.floor((tax + (out.bonus.Credits ?? 0)) * (100 + (out.bonus.PercentCredits ?? 0) + totalCredits[p] + trait(S, p, 'creditsPct') + out.held) / 100);
+      const total = Math.floor(earned * (100 + aiPct(S, p)) / 100);
       S.empires[p].income += total;
       gains.set(s.id, { total, goods });
     }
@@ -189,7 +190,7 @@ export function tradePhase(S: State, outs: Map<number, Out>, gains: Gains = new 
   for (const E of S.empires) E.trade = 0;
   const raided = raids(S, gains);
   for (const E of S.empires) {
-    if (!E.alive) continue;
+    if (!E.alive || blocked(S, E.id, 'trade')) continue;
     const e = E.id;
     const partners = byPop.filter(s => tradePartner(S, e, s.owner));
     const sources = byPop.filter(s => s.owner === e);
@@ -198,7 +199,8 @@ export function tradePhase(S: State, outs: Map<number, Out>, gains: Gains = new 
     const run = (s: System, d: System) => {
       taken.add(d.id); used.set(s.id, (used.get(s.id) ?? 0) + 1);
       const out = outs.get(s.id);
-      const income = Math.floor(Math.floor((s.pop * t.sourcePermille + d.pop * t.targetPermille) / 1000) * (100 + (out?.bonus.PercentTradeIncome ?? 0)) / 100);
+      const base = Math.floor(Math.floor((s.pop * t.sourcePermille + d.pop * t.targetPermille) / 1000) * (100 + (out?.bonus.PercentTradeIncome ?? 0)) / 100);
+      const income = Math.floor(base * (100 + aiPct(S, e)) / 100);
       if (!warmed.has(d.owner)) { warmed.add(d.owner); warm(S, d.owner, e); }
       // a raider at either end takes the whole of the route's credits
       const raider = raided.get(s.id) ?? raided.get(d.id);

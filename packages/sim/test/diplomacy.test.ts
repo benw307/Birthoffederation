@@ -20,7 +20,7 @@ function grant(S: State, e: number, by: System, n: number): System[] {
 const must = (S: State, e: number, o: Order) => assert.ok(apply(S, e, o), JSON.stringify(o));
 
 test('trade needs friendship, except for the free trader, and chosen routes come first', () => {
-  const S = newGame({ seed: 1 }), a = home(S, 0);
+  const S = newGame({ seed: 1, size: 'Small' }), a = home(S, 0);
   a.pop = 450;
   const [p, q] = grant(S, 1, a, 2);
   p.pop = 400; q.pop = 50;
@@ -45,7 +45,7 @@ test('trade needs friendship, except for the free trader, and chosen routes come
 });
 
 test('a friendship closes borders, and an affiliation opens them and lends supply', () => {
-  const S = newGame({ seed: 1 }), a = home(S, 0), [p] = grant(S, 1, a, 1);
+  const S = newGame({ seed: 1, size: 'Small' }), a = home(S, 0), [p] = grant(S, 1, a, 1);
   const f = S.fleets.find(x => x.owner === 0)!, c = cell(S, p.x, p.y);
   relMake(S, 0, 1).s = FRIENDSHIP; S.supplyVer++;
   assert.strictEqual(barred(S, 0)[c], 1);
@@ -56,7 +56,7 @@ test('a friendship closes borders, and an affiliation opens them and lends suppl
 });
 
 test('terms: payments run while the treaty does, and a war ends them', () => {
-  const S = newGame({ seed: 1, humans: [1] }), E = S.empires;
+  const S = newGame({ seed: 1, humans: [1], size: 'Small' }), E = S.empires;
   relMake(S, 0, 1);
   must(S, 0, { t: 'propose', to: 1, kind: 'nonAggression', turns: 25, credits: 100, perTurn: true });
   must(S, 1, { t: 'reply', id: S.proposals[0].id, accept: true });
@@ -71,7 +71,7 @@ test('terms: payments run while the treaty does, and a war ends them', () => {
 });
 
 test('a minor race bound to one empire refuses the others until a request breaks the tie', () => {
-  const S = newGame({ seed: 1 }), minor = NE;
+  const S = newGame({ seed: 1, size: 'Small' }), minor = NE;
   relMake(S, 0, minor); relMake(S, 1, minor); relMake(S, 0, 1);
   assert.ok(accept(S, { id: 1, from: 1, to: minor, kind: 'friendship', turn: 1 }));
   assert.ok(accept(S, { id: 2, from: 0, to: minor, kind: 'affiliation', turn: 1 }));
@@ -87,7 +87,7 @@ test('a minor race bound to one empire refuses the others until a request breaks
 });
 
 test('a war pact brings the partner in and shares intelligence, and every answer has a reason', () => {
-  const S = newGame({ seed: 1 });
+  const S = newGame({ seed: 1, size: 'Small' });
   relMake(S, 0, 1); relMake(S, 0, 2); relMake(S, 1, 2); relMake(S, 0, 2).s = WAR;
   const offer = { id: 9, from: 0, to: 1, kind: 'warPact', third: 2, turn: 1 };
   assert.ok(judge(S, offer).reason);
@@ -101,14 +101,14 @@ test('a war pact brings the partner in and shares intelligence, and every answer
 });
 
 test('two empires declaring war on each other in one turn is not a refused order', () => {
-  const S = newGame({ seed: 1 });
+  const S = newGame({ seed: 1, size: 'Small' });
   relMake(S, 0, 1);
   resolveTurn(S, [[{ t: 'war', to: 1 }], [{ t: 'war', to: 0 }]]);
   assert.strictEqual(S.stats.rejected, 0);
 });
 
 test('intelligence: two sliders a rival, specialties, reports, status and framing', () => {
-  const S = newGame({ seed: 4 }), E = S.empires;
+  const S = newGame({ seed: 4, size: 'Small' }), E = S.empires;
   relMake(S, 0, 1); relMake(S, 0, 2); relMake(S, 1, 2);
   const a = home(S, 0);
   a.fac[4] = 20; a.work = [0, 0, 0, 0, 20]; a.pop = Math.max(a.pop, 200);
@@ -141,7 +141,7 @@ test('intelligence: two sliders a rival, specialties, reports, status and framin
 });
 
 test('a request refused and a gift given move sympathy', () => {
-  const S = newGame({ seed: 1, humans: [1] });
+  const S = newGame({ seed: 1, humans: [1], size: 'Small' });
   relMake(S, 0, 1);
   const before = regard(S, 1, 0);
   must(S, 0, { t: 'gift', to: 1, amount: 500 });

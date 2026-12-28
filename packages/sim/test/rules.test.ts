@@ -9,14 +9,14 @@ import { eventsPhase } from '../src/events.ts';
 import { productionPhase } from '../src/economy.ts';
 import { look } from '../src/movement.ts';
 import { CIVS, ITEMS, NE, R, G, TAB } from '../src/data.ts';
-import { relMake, status, cell, cheb, canBuildItem, output, pickYard, itemCost, bestTier, setOwner, WAR, NEUTRAL, NONAGGRESSION, ALLIANCE } from '../src/state.ts';
+import { relMake, status, cell, cheb, canBuildItem, output, pickYard, itemCost, bestTier, setOwner, maxPop, WAR, NEUTRAL, NONAGGRESSION, ALLIANCE } from '../src/state.ts';
 
 const home = (S: State, e: number) => S.systems.find(s => s.owner === e)!;
 const play = (S: State, turns: number) => { for (let t = 0; t < turns && !S.winner; t++) resolveTurn(S, allAiOrders(S)); return S; };
 /** Hands an empire some more systems, anywhere on the map. */
 function grant(S: State, e: number, n: number): System[] {
   const out = S.systems.filter(s => s.owner < 0 && s.planets.length).slice(0, n);
-  for (const s of out) { setOwner(S, s, e); s.pop = 100; s.morale = 110; }
+  for (const s of out) { setOwner(S, s, e); s.pop = Math.min(100, Math.max(10, maxPop(S, s))); s.morale = 110; }
   return out;
 }
 
@@ -33,7 +33,7 @@ test('a revolt lowers morale only within 4 sectors', () => {
 });
 
 test('losing the capital hits the whole empire once', () => {
-  const S = newGame({ seed: 2 }), other = grant(S, 0, 1)[0];
+  const S = newGame({ seed: 2, size: 'Small' }), other = grant(S, 0, 1)[0];
   loseCapital(S, 0);
   const after = other.morale;
   assert.strictEqual(after, 110 + TAB.moraleEvents[0].loseHome);
@@ -43,7 +43,7 @@ test('losing the capital hits the whole empire once', () => {
 
 test('a forecast runs 1,000 battles by default', () => {
   assert.strictEqual(R.battle.forecastRuns, 1000);
-  const S = newGame({ seed: 1, humans: [0] });
+  const S = newGame({ seed: 1, humans: [0], size: 'Small' });
   relMake(S, 0, 1).s = WAR;
   const c = S.cells.findIndex(v => v < 0);
   for (const e of [0, 1]) {
@@ -59,7 +59,7 @@ test('intelligence: attempts, chance, effects and tracing', () => {
   assert.strictEqual(attempts(9, 10), 0);
   assert.strictEqual(attempts(25, 10), 2);
   assert.strictEqual(attempts(500, 10), 4);
-  const S = newGame({ seed: 4 });
+  const S = newGame({ seed: 4, size: 'Small' });
   assert.strictEqual(intelChance(S, 0, 1), 40);
   S.empires[0].level[2] += 3;
   assert.strictEqual(intelChance(S, 0, 1), 64);
@@ -80,7 +80,7 @@ test('intelligence: attempts, chance, effects and tracing', () => {
 });
 
 test('treaties lapse after their term, and a term of 0 lasts', () => {
-  const S = newGame({ seed: 1 });
+  const S = newGame({ seed: 1, size: 'Small' });
   S.turn = 10;
   for (const [a, b] of [[0, 1], [2, 3]]) relMake(S, a, b);
   assert.ok(accept(S, { id: 1, from: 0, to: 1, kind: 'nonAggression', turns: 25, turn: 10 }));
@@ -94,7 +94,7 @@ test('treaties lapse after their term, and a term of 0 lasts', () => {
 });
 
 test('allies join wars', () => {
-  const S = newGame({ seed: 1 });
+  const S = newGame({ seed: 1, size: 'Small' });
   relMake(S, 1, 2).s = ALLIANCE; // defends 1
   relMake(S, 0, 3).s = ALLIANCE; // follows 0
   relMake(S, 1, 4).s = ALLIANCE; relMake(S, 0, 4).s = ALLIANCE; // bound to both
@@ -107,7 +107,7 @@ test('allies join wars', () => {
 });
 
 test('a raid starts a battle without a war, but never against a treaty partner', () => {
-  const S = newGame({ seed: 1 }), target = home(S, 1);
+  const S = newGame({ seed: 1, size: 'Small' }), target = home(S, 1);
   const d = CIVS[0].tree.ships.find(i => ITEMS[i].role === 'FastAttack')!;
   const raider = { id: S.nextId++, owner: 0, x: target.x, y: target.y, ships: [{ id: S.nextId++, d, hull: ITEMS[d].hull!, xp: 0 }], order: null, cloak: false };
   S.fleets.push(raider);
@@ -128,7 +128,7 @@ test('a raid starts a battle without a war, but never against a treaty partner',
 });
 
 test('a shipyard builds one ship in each powered slot, up to the slot output', () => {
-  const S = newGame({ seed: 1 }), s = home(S, 0), E = S.empires[0];
+  const S = newGame({ seed: 1, size: 'Small' }), s = home(S, 0), E = S.empires[0];
   E.level = E.level.map(() => 4);
   const two = CIVS[0].tree.yards.find(i => ITEMS[i].slots === 2)!;
   assert.ok(canBuildItem(S, s, two), 'the home system has the first-class yard it needs');
@@ -156,7 +156,7 @@ test('a shipyard builds one ship in each powered slot, up to the slot output', (
 });
 
 test('yards and facilities need the step before them', () => {
-  const S = newGame({ seed: 1 }), s = home(S, 0), E = S.empires[0];
+  const S = newGame({ seed: 1, size: 'Small' }), s = home(S, 0), E = S.empires[0];
   E.level = E.level.map(() => 7);
   s.built = [];
   const yards = CIVS[0].tree.yards;
@@ -174,25 +174,25 @@ test('every building bonus type is active or explained', () => {
 });
 
 test('random events start at turn 20 and use only their own generator', () => {
-  assert.strictEqual(EVENTS.length, 10);
-  const S = newGame({ seed: 6 }), others = [S.rand.map, S.rand.combat, S.rand.ai];
+  assert.strictEqual(EVENTS.length, 18);
+  const S = newGame({ seed: 6, size: 'Small' }), others = [S.rand.map, S.rand.combat, S.rand.ai];
   const events = S.rand.events;
   for (S.turn = 1; S.turn < 20; S.turn++) eventsPhase(S);
   assert.strictEqual(S.rand.events, events);
   const seen = new Set<string>();
   grant(S, 0, 3);
-  for (S.turn = 20; S.turn < 600; S.turn++) {
+  for (S.turn = 20; S.turn < 2000; S.turn++) {
     S.log = [];
     eventsPhase(S);
     for (const l of S.log) seen.add(l.ev!);
     assert.deepStrictEqual(check(S), []);
   }
-  assert.strictEqual(seen.size, 10);
+  assert.strictEqual(seen.size, 18);
   assert.deepStrictEqual([S.rand.map, S.rand.combat, S.rand.ai], others);
 });
 
 test('the AI scraps ships it can no longer pay for', () => {
-  const S = newGame({ seed: 1 }), s = home(S, 0), E = S.empires[0];
+  const S = newGame({ seed: 1, size: 'Small' }), s = home(S, 0), E = S.empires[0];
   const d = CIVS[0].tree.ships.find(i => ITEMS[i].role === 'Scout')!;
   for (let n = 0; n < 12; n++) S.fleets.push({ id: S.nextId++, owner: 0, x: s.x, y: s.y, ships: Array.from({ length: 12 }, () => ({ id: S.nextId++, d, hull: ITEMS[d].hull!, xp: 0 })), order: null, cloak: false });
   E.credits = 0; E.income = 50; look(S);
