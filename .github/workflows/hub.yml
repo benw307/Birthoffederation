@@ -1,0 +1,16 @@
+# Copy to .github/workflows/hub.yml in each game repository. It tells the game hub
+# (weitzer-org/sound-profile-builder) that main has changed. Needs the secret HUB_TOKEN.
+name: Update game hub
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions: {}
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          GH_TOKEN: ${{ secrets.HUB_TOKEN }}
+        run: gh workflow run games.yml --repo weitzer-org/sound-profile-builder --ref main
