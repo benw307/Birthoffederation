@@ -109,7 +109,7 @@ button:disabled{cursor:default}
 .app{height:100%;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 .top{padding-top:calc(.5rem + env(safe-area-inset-top));flex:none}
 .foot,.rail>.end,.dock{padding-bottom:calc(.375rem + env(safe-area-inset-bottom))}
-input,select{font:inherit;color:var(--text);background:var(--solid);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:4px 10px;min-width:0}
+input,select{color-scheme:dark;font:inherit;color:var(--text);background:var(--solid);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:4px 10px;min-width:0}
 input[type=checkbox]{min-height:0;width:22px;height:22px;accent-color:var(--accent)}
 
 /* new game */
