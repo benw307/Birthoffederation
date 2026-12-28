@@ -31,7 +31,7 @@ function openTurn(S: State, ordersByEmpire: (Order[] | undefined)[]) {
  * The battles the human players will face if the turn is resolved with these orders. `state` is a copy taken
  * after movement: pass it to startBattle, step the battle, and hand the result to resolveTurn.
  */
-export function previewBattles(S: State, ordersByEmpire: (Order[] | undefined)[]): { state: State; battles: { sector: number; powers: [number, number] }[] } {
+export function previewBattles(S: State, ordersByEmpire: (Order[] | undefined)[]): { state: State; battles: { sector: number; powers: [number, number]; watch?: true }[] } {
   const state = structuredClone(S);
   if (!state.winner) openTurn(state, ordersByEmpire);
   return { state, battles: state.winner ? [] : playerBattles(state) };

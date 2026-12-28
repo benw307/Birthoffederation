@@ -1,5 +1,5 @@
 import { ITEMS, NE, R, NC } from './data.ts';
-import { allowed } from './battle.ts';
+import { ORDERS } from './battle.ts';
 import { INTEL_MODES } from './intel.ts';
 import { MINOR_KINDS, EMPIRE_KINDS, accept, declareWar, remember } from './diplomacy.ts';
 import { buyCost, canQueue, canRaid, empireBonus, cell, cloakOf, hasRole, isEmpire, itemCost, rel, relMake, status, supply, fleetCount, fleetSlot, fleetsFull, sysAt, trait, WAR, MEMBERSHIP } from './state.ts';
@@ -69,7 +69,7 @@ export function legal(S: State, p: Power, o: Order): boolean {
     case 'governor': return !!system(o.sys) && (o.focus === null || FOCUS.includes(o.focus));
     case 'switch': { const s = system(o.sys); return !!s && s.built.includes(o.item); }
     case 'sliders': return isEmpire(p) && o.sliders.length === 6 && o.sliders.every(n => int(n) && n >= 0 && n <= 100) && o.sliders.some(n => n > 0);
-    case 'tactics': return isEmpire(p) && (o.order === null || allowed(1).includes(o.order as any));
+    case 'tactics': return isEmpire(p) && (o.order === null || (ORDERS as readonly string[]).includes(o.order));
     case 'war': return isEmpire(p) && o.to !== p && !!rel(S, p, o.to) && status(S, p, o.to) !== WAR && status(S, p, o.to) !== MEMBERSHIP && (!isEmpire(o.to) || S.empires[o.to].alive);
     case 'propose': {
       if (!isEmpire(p) || o.to === p || !rel(S, p, o.to)) return false;

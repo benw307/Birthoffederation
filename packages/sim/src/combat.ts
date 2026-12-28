@@ -1,8 +1,8 @@
 // Puts battles, invasions and bombardment onto the map.
 import { ITEMS, NE, R, NC, FIELDS } from './data.ts';
 import { stream, mix } from './rng.ts';
-import { makeShip, autoPolicy, fixedPolicy, makeMelee, choose, round, result, fortune, allowed } from './battle.ts';
-import type { Side, BOrder, BShip, Choice, Melee } from './battle.ts';
+import { makeShip, autoPolicy, fixedPolicy, makeMelee, choose, round, result, fortune, allowed, present, targetable, isCommand, isStation, groupOf, hasScout, attackOf } from './battle.ts';
+import type { Side, BOrder, BShip, Choice, BattleOrders, Melee } from './battle.ts';
 import { cell, empireBonus, startLevels, civOf, civIndex, cloakOf, fighting, raiding, hostile, isEmpire, neighbors, output, setOwner, supply, sysAt, trait, isWarship, status, WAR, SUBJUGATED, relMake } from './state.ts';
 import { event, loseCapital } from './morale.ts';
 import { remember } from './diplomacy.ts';
@@ -12,17 +12,19 @@ export function removeEmpty(S: State) { S.fleets = S.fleets.filter(f => f.ships.
 
 /** Builds one side of a battle at a cell: the power's fleets plus its outposts and powered batteries there. */
 export function sideAt(S: State, p: Power, x: number, y: number, against: Power): Side {
-  const ships: BShip[] = [];
+  const ships: BShip[] = [], civ = civOf(S, p).key;
   for (const f of S.fleets) if (f.owner === p && f.x === x && f.y === y)
-    for (const s of f.ships) ships.push(makeShip(s.id, s.d, s.hull, s.xp, f.cloak && cloakOf(S, p, s.d) > 0));
-  for (const o of S.outposts) if (o.owner === p && o.x === x && o.y === y) ships.push(makeShip(o.id, o.d, o.hull, 0, false));
+    for (const s of f.ships) ships.push(makeShip(s.id, s.d, s.hull, s.xp, f.cloak && cloakOf(S, p, s.d) > 0, civ));
+  for (const o of S.outposts) if (o.owner === p && o.x === x && o.y === y) ships.push(makeShip(o.id, o.d, o.hull, 0, false, civ));
   const sys = sysAt(S, x, y);
   if (sys && sys.owner === p && sys.batteries.length) {
     const n = output(S, sys).batteries;
-    for (let i = 0; i < n; i++) ships.push(makeShip(-(i + 1), sys.batteries[i], ITEMS[sys.batteries[i]].hull!, 0, false));
+    for (let i = 0; i < n; i++) ships.push(makeShip(-(i + 1), sys.batteries[i], ITEMS[sys.batteries[i]].hull!, 0, false, civ));
   }
   const tactic = isEmpire(p) ? S.empires[p].tactics as BOrder | null : null;
-  return { ships, attackPct: 100 + trait(S, p, 'shipAttackPct'), policy: tactic ? fixedPolicy(tactic) : autoPolicy, acceptsHail: !isEmpire(p) && status(S, p, against) !== WAR };
+  // a computer power answers a hail unless it is at war or is the one raiding here
+  const acceptsHail = !S.humans.includes(p) && status(S, p, against) !== WAR && !raiding(S, p, against, cell(S, x, y));
+  return { ships, attackPct: 100 + trait(S, p, 'shipAttackPct'), policy: tactic ? fixedPolicy(tactic) : autoPolicy, acceptsHail };
 }
 
 function retreatStep(S: State, f: Fleet, foe: Power) {
@@ -35,15 +37,14 @@ function retreatStep(S: State, f: Fleet, foe: Power) {
 
 // ---- one battle, stepped round by round. Auto-resolve and the player's battle screen share this code.
 
-/** Orders for a side's groups, by group number. */
-export type BattleOrders = Record<number, Choice>;
 export type BattleState = Melee & {
   sector: number; turn: number; powers: [Power, Power]; tactics: (BOrder | null)[]; rng: number;
   start: string; // fingerprint of the starting forces
   log: (BattleOrders | null)[][]; // what each side was told, round by round; null means automatic
+  hailed: number | null; // the side that hailed before the first turn, ending the battle
 };
 
-const armed = (ships: BShip[]) => ships.some(s => s.group !== 3 && (s.beamN || s.torpN));
+const armed = (ships: BShip[]) => ships.some(s => attackOf(s) > 0);
 
 /** The battle between two powers in a sector as the state stands, or null if there is nothing to fight. */
 export function setupBattle(S: State, p: Power, q: Power, x: number, y: number): BattleState | null {
@@ -55,36 +56,42 @@ export function setupBattle(S: State, p: Power, q: Power, x: number, y: number):
   // the battle's own generator, so it does not depend on which other battles happen or how they are fought
   const holder = { rng: mix(S.seed, S.turn, sector, p, q) };
   const melee = makeMelee(a, b, stream(holder, 'rng'));
-  return { ...melee, sector, turn: S.turn, powers: [p, q], tactics, rng: holder.rng, start, log: [] };
+  return { ...melee, sector, turn: S.turn, powers: [p, q], tactics, rng: holder.rng, start, log: [], hailed: null };
 }
 
 const policyOf = (battle: BattleState, side: number) => battle.tactics[side] ? fixedPolicy(battle.tactics[side]!) : autoPolicy;
 
-/** What the computer would order for a side this round. */
+/** What the computer would order for a side this round. This is what Auto does. */
 export function autoOrders(battle: BattleState, side: number): BattleOrders {
-  const out: BattleOrders = {};
-  choose(battle, side, policyOf(battle, side)).forEach((c, i) => { if (c) out[i] = c; });
-  return out;
+  return choose(battle, side, policyOf(battle, side));
 }
 
 export function battleOrdersLegal(battle: BattleState, side: number, orders: BattleOrders): boolean {
   if (battle.done || (side !== 0 && side !== 1) || !orders || typeof orders !== 'object') return false;
-  const here = (s: number, i: number) => !!battle.groups[s][i] && battle.groups[s][i].alive > 0 && !battle.groups[s][i].left;
-  return Object.entries(orders).every(([key, c]) => {
-    const i = Number(key);
-    if (!Number.isInteger(i) || i < 0 || i > 4 || !here(side, i) || !c || !allowed(i).includes(c.order)) return false;
-    if (c.target === undefined || c.target === -1) return true;
-    return Number.isInteger(c.target) && c.target >= 0 && c.target < 5 && here(1 - side, c.target) && !battle.groups[1 - side][c.target].cloaked;
+  if (Object.keys(orders).some(k => k !== 'groups' && k !== 'ships')) return false;
+  const mine = battle.groups[side], foes = battle.groups[1 - side];
+  const int = (v: unknown): v is number => Number.isInteger(v);
+  const aimOk = (c: Choice, command: boolean) => {
+    if (c.target !== undefined && c.target !== -1 && !(int(c.target) && targetable(foes[c.target]))) return false;
+    if (c.ship === undefined) return true;
+    // only command ships may single out one ship
+    return command && int(c.ship) && foes.some(g => targetable(g) && g.ships.some(s => s.ref === c.ship && s.hull > 0));
+  };
+  const groups = Object.entries(orders.groups ?? {}).every(([key, c]) => {
+    const g = mine[Number(key)];
+    return !!g && present(g) && !!c && allowed(g).includes(c.order) && aimOk(c, isCommand(g));
+  });
+  return groups && Object.entries(orders.ships ?? {}).every(([key, c]) => {
+    const g = mine[groupOf(battle, side, Number(key))];
+    const ship = g?.ships.find(s => s.ref === Number(key));
+    if (!g || !ship || ship.hull <= 0 || g.left || isStation(g)) return false;
+    return c === null || (allowed({ ...g, ships: [ship] }).includes(c.order) && aimOk(c, ship.type === 'Command'));
   });
 }
 
 /** One round in place. A side given null or nothing fights automatically. */
 function advance(battle: BattleState, ordersBySide: (BattleOrders | null | undefined)[], rand = stream(battle, 'rng')) {
-  const choices = [0, 1].map(s => {
-    const o = ordersBySide[s];
-    return o ? [0, 1, 2, 3, 4].map(i => o[i]) : choose(battle, s, policyOf(battle, s));
-  });
-  round(battle, choices, rand);
+  round(battle, [0, 1].map(s => ordersBySide[s] ?? autoOrders(battle, s)), rand);
 }
 
 /**
@@ -103,20 +110,44 @@ export function stepBattle(battle: BattleState, ordersBySide: (BattleOrders | nu
   return next;
 }
 
+/**
+ * Hail, offered before the first turn. If the other side hails too there is no battle; otherwise the battle
+ * is returned unchanged and still has to be fought (Fight or Auto).
+ */
+export function hailBattle(battle: BattleState, side: number): BattleState {
+  const next = structuredClone(battle);
+  if ((side === 0 || side === 1) && !next.done && next.round === 0 && next.acceptsHail[1 - side]) {
+    next.hailed = side; next.hail = true; next.done = true;
+  }
+  return next;
+}
+
+/** What a side may see of a battle: without a scout, only the enemy's classes and numbers. */
+export function battleView(battle: BattleState, side: number) {
+  const scout = hasScout(battle, side);
+  return battle.groups.map((groups, s) => groups.map(g => {
+    const ships = g.ships.filter(x => x.hull > 0);
+    const base = { cls: g.cls, count: ships.length, left: g.left, cloaked: g.cloaked };
+    if (s !== side && !scout) return { ...base, refs: ships.map(x => x.ref) };
+    return { ...base, refs: ships.map(x => x.ref), order: g.order, target: g.target, ships: ships.map(x => ({ ...x })) };
+  }));
+}
+
 /** A copy of the parts of a battle that fighting changes; much cheaper than structuredClone. */
 function copyBattle(b: BattleState): BattleState {
   return {
-    ...b, band: b.band.slice(), atClose: b.atClose.map(a => a.slice()), luck: b.luck.slice(),
+    ...b, band: b.band.map(row => row.slice()), luck: b.luck.slice(),
     groups: b.groups.map(side => side.map(g => ({ ...g, ships: g.ships.map(s => ({ ...s })) })))
   };
 }
 
-export type BattleForecast = { win: [number, number]; draw: number; lost: [number, number] };
+export type BattleForecast = { win: [number, number]; draw: number; lost: [number | null, number | null] };
 /**
  * Chances and expected losses from this point, holding the given orders (a side given none fights automatically).
- * It rolls its own dice and its own fortune, so it cannot give away how the real battle will go.
+ * It rolls its own dice and its own fortune, so it cannot give away how the real battle will go. A viewer without
+ * a scout is not told the enemy's losses.
  */
-export function forecast(battle: BattleState, ordersBySide: (BattleOrders | null | undefined)[] = [], runs: number = R.battle.forecastRuns): BattleForecast {
+export function forecast(battle: BattleState, ordersBySide: (BattleOrders | null | undefined)[] = [], runs: number = R.battle.forecastRuns, viewer?: number): BattleForecast {
   let w0 = 0, w1 = 0, l0 = 0, l1 = 0;
   const before = result(battle).lost, seed = mix(0x0f0ca57, battle.turn, battle.sector, battle.round);
   const { log: _log, ...rest } = battle;
@@ -131,7 +162,9 @@ export function forecast(battle: BattleState, ordersBySide: (BattleOrders | null
     l0 += r.lost[0] - before[0]; l1 += r.lost[1] - before[1];
   }
   const pct = (n: number) => Math.floor(n * 100 / runs);
-  return { win: [pct(w0), pct(w1)], draw: pct(runs - w0 - w1), lost: [Math.round(l0 * 10 / runs) / 10, Math.round(l1 * 10 / runs) / 10] };
+  const lost: [number | null, number | null] = [Math.round(l0 * 10 / runs) / 10, Math.round(l1 * 10 / runs) / 10];
+  if ((viewer === 0 || viewer === 1) && !hasScout(battle, viewer)) lost[1 - viewer] = null;
+  return { win: [pct(w0), pct(w1)], draw: pct(runs - w0 - w1), lost };
 }
 
 /** The hostile pairs in each contested sector, in the order they fight. */
@@ -150,17 +183,28 @@ function meetings(S: State): [number, Power, Power][] {
   return out;
 }
 
-/** The battles in a state that involve a human player. */
-export function playerBattles(S: State): { sector: number; powers: [Power, Power] }[] {
-  return meetings(S).filter(([c, p, q]) => (S.humans.includes(p) || S.humans.includes(q)) && setupBattle(S, p, q, c % S.w, Math.floor(c / S.w)))
-    .map(([c, p, q]) => ({ sector: c, powers: [p, q] }));
+/** Whether a human player has an inhabited system in the sector. */
+const humanSystem = (S: State, c: number) => { const i = S.cells[c]; return i >= 0 && S.systems[i].pop > 0 && S.humans.includes(S.systems[i].owner); };
+
+/**
+ * The battles in a state that involve a human player, and those between others in a human's inhabited system,
+ * which may be watched but given no orders.
+ */
+export function playerBattles(S: State): { sector: number; powers: [Power, Power]; watch?: true }[] {
+  const out: { sector: number; powers: [Power, Power]; watch?: true }[] = [];
+  for (const [c, p, q] of meetings(S)) {
+    const mine = S.humans.includes(p) || S.humans.includes(q);
+    if ((!mine && !humanSystem(S, c)) || !setupBattle(S, p, q, c % S.w, Math.floor(c / S.w))) continue;
+    out.push(mine ? { sector: c, powers: [p, q] } : { sector: c, powers: [p, q], watch: true });
+  }
+  return out;
 }
 
 /** Starts the battle in a sector (cell index y * width + x). `against` picks one pair when three powers meet. */
 export function startBattle(S: State, sectorId: number, against?: Power): BattleState | null {
   for (const [c, p, q] of meetings(S)) {
     if (c !== sectorId || (against !== undefined && p !== against && q !== against)) continue;
-    if (!S.humans.includes(p) && !S.humans.includes(q)) continue;
+    if (!S.humans.includes(p) && !S.humans.includes(q) && !humanSystem(S, c)) continue;
     const battle = setupBattle(S, p, q, c % S.w, Math.floor(c / S.w));
     if (battle) return battle;
   }
@@ -173,6 +217,7 @@ export function startBattle(S: State, sectorId: number, against?: Power): Battle
  */
 function resolve(S: State, battle: BattleState, played: BattleState[]) {
   const mine = played.find(b => b.turn === battle.turn && b.sector === battle.sector && b.powers[0] === battle.powers[0] && b.powers[1] === battle.powers[1] && b.start === battle.start);
+  if (mine && mine.hailed !== null && S.humans.includes(battle.powers[mine.hailed])) battle = hailBattle(battle, mine.hailed);
   for (const entry of mine?.log ?? []) {
     if (battle.done) break;
     advance(battle, [0, 1].map(s => {
@@ -197,8 +242,9 @@ function battle(S: State, p: Power, q: Power, x: number, y: number, played: Batt
     for (const ship of res.ships[s]) left.set(ship.ref, ship);
     for (const ship of res.gone[s]) left.set(ship.ref, ship);
     for (const f of S.fleets) if (f.owner === side && f.x === x && f.y === y) {
-      f.cloak = false;
       f.ships = f.ships.filter(sh => left.has(sh.id));
+      // ships that were never given a tactic are still cloaked
+      f.cloak = f.cloak && f.ships.every(sh => left.get(sh.id)!.cloak);
       for (const sh of f.ships) { const r = left.get(sh.id)!; sh.hull = r.hull; sh.xp += r.dealt; }
     }
     S.outposts = S.outposts.filter(o => !(o.owner === side && o.x === x && o.y === y && !left.has(o.id)));

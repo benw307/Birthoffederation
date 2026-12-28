@@ -72,7 +72,9 @@ const items = keys.map(k => {
       maint: o.maintenanceCost ?? 0, scan: o.scanPower ?? 0, sensor: o.sensorRange ?? 0
     });
   }
-  if (kind === 'ship') Object.assign(it, { role: o.shipType, group: R.roleGroups[o.shipType], speed: o.speed ?? 2, man: o.maneuverability ?? 1, sci: o.scienceAbility ?? 0, cloak: o.cloakStrength ?? 0, work: o.workCapacity ?? 0, dil: o.dilithium ? 1 : 0 });
+  // colony ships and transports are unarmed, except for the powers the rules name
+  if (kind === 'ship' && (o.shipType === 'Colony' || o.shipType === 'Transport') && !R.armedTransportsFor.some((c: string) => lists[c]?.ships.includes(k))) Object.assign(it, { beam: [0, 0, 0], torp: [0, 0] });
+  if (kind === 'ship') Object.assign(it, { className: o.className, role: o.shipType, group: R.roleGroups[o.shipType], speed: o.speed ?? 2, man: o.maneuverability ?? 1, sci: o.scienceAbility ?? 0, cloak: o.cloakStrength ?? 0, work: o.workCapacity ?? 0, dil: o.dilithium ? 1 : 0 });
   // expansion pace is tuned here rather than in the converted data
   if (kind === 'ship' && o.shipType === 'Colony') it.cost = Math.floor(it.cost * R.economy.colonyShipCostPct / 100);
   if (kind === 'battery') it.energy = o.unitEnergyCost ?? 0;
@@ -114,6 +116,25 @@ const civOut = civKeys.map(c => {
     tree: { ships: map(l.ships), buildings: map(l.buildings), yards: map(l.yards), batteries: map(l.batteries), stations: map(l.stations), facilities: fac }
   };
 }).filter(c => c.home.planets.length);
+
+// ---- ship types and class names (rules section 6). A design shared by two civilizations keeps a name for each.
+for (const c of civKeys) {
+  if (!civOut.some(x => x.key === c)) continue;
+  const seen: Record<string, number> = {};
+  const ships = civOut.find(x => x.key === c)!.tree.ships.map(i => items[i]);
+  // weakest first, so the names follow the line's progression
+  ships.sort((a, b) => a.cost - b.cost || (a.key < b.key ? -1 : 1));
+  for (const it of ships) {
+    const type = R.shipTypes[it.role];
+    if (!type) continue;
+    it.type = type;
+    const names: string[] | undefined = R.classNames[c]?.[type];
+    if (!names) continue;
+    const k = seen[type] ?? 0;
+    seen[type] = k + 1;
+    (it.cls ??= {})[c] = names[Math.min(k, names.length - 1)];
+  }
+}
 
 // ---- tables
 const rows = (t: any) => Object.fromEntries(Object.entries<any>(t.rows).map(([k, v]) => [k, v.length === 1 ? v[0] : v]));

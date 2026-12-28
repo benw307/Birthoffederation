@@ -4,7 +4,7 @@ export type Item = {
   key: string; kind: 'facility' | 'ship' | 'building' | 'yard' | 'battery' | 'station'; name: string; cost: number; tech: number[];
   pre?: number[][]; obs?: number[]; ups?: number[]; cat?: number; out?: number; alias?: Record<string, string>;
   hull?: number; shield?: number; recharge?: number; beam?: number[]; torp?: number[]; maint?: number; scan?: number; sensor?: number;
-  role?: string; group?: number; speed?: number; man?: number; sci?: number; cloak?: number; work?: number; dil?: number;
+  role?: string; type?: string; cls?: Record<string, string>; className?: string; group?: number; speed?: number; man?: number; sci?: number; cloak?: number; work?: number; dil?: number;
   energy?: number; slots?: number; slotEnergy?: number; slotOut?: number; restrict?: string[]; bonus?: [string, number][];
 };
 export type Planet = { size: string; type: string; moons: number };

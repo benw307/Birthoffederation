@@ -43,7 +43,7 @@ test('stepping a battle with automatic orders equals auto-resolve', () => {
 test('a battle the player fights decides the turn', () => {
   const { S, sector } = meeting(1);
   let b = startBattle(previewBattles(S, []).state, sector)!;
-  const run = Object.fromEntries(Object.keys(autoOrders(b, 0)).map(i => [i, { order: 'retreat' as const }]));
+  const run = { groups: Object.fromEntries(Object.keys(autoOrders(b, 0).groups!).map(i => [i, { order: 'retreat' as const }])) };
   while (!b.done) b = stepBattle(b, [run]);
   assert.strictEqual(battleResult(b).gone[0].length + battleResult(b).ships[0].length, 6 - battleResult(b).lost[0]);
   const played = resolveTurn(structuredClone(S), [], { battles: [b] }), auto = resolveTurn(structuredClone(S), []);
@@ -53,13 +53,14 @@ test('a battle the player fights decides the turn', () => {
 test('battle orders are checked, and stepping and forecasting leave the battle unchanged', () => {
   const { S, sector } = meeting(2);
   const b = startBattle(previewBattles(S, []).state, sector)!, before = JSON.stringify(b);
-  assert.ok(battleOrdersLegal(b, 0, { 2: { order: 'harry', target: 2 } }));
-  assert.ok(!battleOrdersLegal(b, 0, { 0: { order: 'engage' } }), 'empty group');
-  assert.ok(!battleOrdersLegal(b, 0, { 2: { order: 'harry', target: 0 } }), 'empty target');
-  assert.throws(() => stepBattle(b, [{ 2: { order: 'nonsense' as any } }]));
+  assert.ok(battleOrdersLegal(b, 0, { groups: { 0: { order: 'harry', target: 0 } } }));
+  assert.ok(!battleOrdersLegal(b, 0, { groups: { 1: { order: 'charge' } } }), 'no such group');
+  assert.ok(!battleOrdersLegal(b, 0, { groups: { 0: { order: 'harry', target: 3 } } }), 'no such target');
+  assert.ok(!battleOrdersLegal(b, 0, { ships: { [b.groups[1][0].ships[0].ref]: { order: 'charge' } } }), 'not our ship');
+  assert.throws(() => stepBattle(b, [{ groups: { 0: { order: 'nonsense' as any } } }]));
   stepBattle(b);
-  const f = forecast(b, [{ 2: { order: 'engage' } }]);
+  const f = forecast(b, [{ groups: { 0: { order: 'charge' } } }]);
   assert.ok(Math.abs(f.win[0] + f.win[1] + f.draw - 100) <= 2);
-  assert.ok(f.lost[0] >= 0 && f.lost[0] <= 6);
+  assert.ok(f.lost[0]! >= 0 && f.lost[0]! <= 6);
   assert.strictEqual(JSON.stringify(b), before);
 });

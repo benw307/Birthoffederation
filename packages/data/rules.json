@@ -26,6 +26,15 @@
   "wheelRatings": ["Ideal", "Comfortable", "Marginal", "Hostile"],
   "startLevel": "Early",
   "supplyRange": [[0, 3], [4, 4], [8, 6]],
+  "shipTypes": { "Command": "Command", "Cruiser": "Warship", "HeavyCruiser": "Warship", "StrikeCruiser": "Strike", "FastAttack": "Raider", "Scout": "Scout", "Colony": "Colony", "Transport": "Transport" },
+  "armedTransportsFor": ["KLINGONS"],
+  "classNames": {
+    "FEDERATION": {"Command": ["Galaxy", "Galaxy", "Dreadnought"], "Warship": ["Constellation", "Constellation", "Ambassador", "Ambassador", "Galaxy-X"], "Strike": ["Nebula"], "Raider": ["Miranda"], "Scout": ["Oberth"], "Colony": ["Edward"], "Transport": ["London"]},
+    "KLINGONS": {"Command": ["Vor'cha"], "Warship": ["K't'inga", "K't'inga", "K't'inga", "K'Vort"], "Strike": ["Negh'Var"], "Raider": ["May'Duj"], "Scout": ["B'rel"], "Colony": ["LI'wI"], "Transport": ["ChorghwI'"]},
+    "ROMULANS": {"Command": ["D'Deridex"], "Warship": ["D'dredar", "D'dredar", "R'derex"], "Strike": ["R'tan"], "Raider": ["D'ridren"], "Scout": ["D'renet"], "Colony": ["D'retex"], "Transport": ["D'retex"]},
+    "CARDASSIANS": {"Command": ["Galor"], "Warship": ["Neterok", "Neterok", "Telok"], "Strike": ["Keldon"], "Raider": ["Netel"], "Scout": ["Nerok"], "Colony": ["Ranol"], "Transport": ["Ranol"]},
+    "FERENGI": {"Command": ["D'Kora Marauder"], "Warship": ["Goront"], "Strike": ["Ooron"], "Raider": ["Ngort", "Tokorn"], "Scout": ["Bronta"], "Colony": ["Tomax"], "Transport": ["Tomax"]}
+  },
   "roleGroups": { "Command": 0, "HeavyCruiser": 0, "Cruiser": 1, "StrikeCruiser": 1, "FastAttack": 2, "Scout": 3, "Colony": 3, "Construction": 3, "Transport": 3, "Science": 3, "Medical": 3 },
   "economy": {
     "popPerWorker": 10, "foodPer10Pop": 10, "foodStoreTurns": 10, "startPopPct": 60, "minorPopPct": 60,
@@ -55,15 +64,18 @@
     "hitMin": 10, "hitMax": 95, "cloakDamagePct": 150, "retreatRounds": 2, "slowRetreatRounds": 3,
     "fortunePct": 45,
     "orders": {
-      "engage": { "move": 1, "fire": 100, "evasion": 0 },
-      "strafe": { "move": 1, "fire": 100, "evasion": 30 },
-      "harry": { "move": 0, "fire": 86, "evasion": 35 },
-      "assault": { "move": 1, "fire": 100, "evasion": 0 },
-      "evade": { "move": 0, "fire": 0, "evasion": 50 },
-      "retreat": { "move": -1, "fire": 0, "evasion": 40 },
-      "ram": { "move": 1, "fire": 0, "evasion": 0 },
-      "hail": { "move": 0, "fire": 0, "evasion": 0 }
+      "charge": { "want": [2], "fire": [100], "evasion": 0 },
+      "assault": { "want": [1], "fire": [100], "evasion": 10 },
+      "strafe": { "want": [2, 1], "fire": [100, 0], "evasion": 20 },
+      "flyby": { "want": [1, 0], "fire": [100, 0], "evasion": 33 },
+      "harry": { "want": [2], "fire": [78], "evasion": 20 },
+      "circle": { "want": [0], "fire": [86], "evasion": 35 },
+      "evade": { "want": [0], "fire": [100], "evasion": 50 },
+      "retreat": { "want": [0], "fire": [0], "evasion": 40 },
+      "ram": { "want": [2], "fire": [0], "evasion": 0 },
+      "hail": { "want": [], "fire": [0], "evasion": 0 }
     },
+    "ai": { "order": "charge", "opening": "flyby", "counters": { "charge": "assault", "assault": "flyby", "strafe": "assault", "flyby": "harry", "harry": "charge", "circle": "harry", "evade": "charge", "ram": "charge" } },
     "forecastRuns": 1000
   },
   "invasion": { "rollMin": 85, "rollMax": 115, "popLossPct": 25, "groundCombatPct": { "default": 100 }, "bombardPopDivisor": 40, "bombardFacilityDivisor": 300, "shieldPerBonus": 1 },
