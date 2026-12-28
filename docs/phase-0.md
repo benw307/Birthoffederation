@@ -1,6 +1,6 @@
 # Phase 0: reuse trial
 
-Status: **done, waiting for the owner's decision.** The libGDX port was unavailable, so BotF2 was tried instead at the owner's request. Not all conditions passed. See `phase-0-report.md`.
+Status: **done.** The owner chose a new TypeScript build that uses BotF2's data, art and formulas. See `phase-0-report.md` and `plan.md`.
 
 Question: can the libGDX port supply the rules engine in a browser?
 

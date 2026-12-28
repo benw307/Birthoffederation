@@ -6,7 +6,7 @@ Read first: `docs/spec-changes.md`, then `docs/rules.md`, then `docs/spec.md`.
 
 - `docs/rules.md` is the rules. It wins over `docs/spec.md` on game rules.
 - `docs/spec-changes.md` records the owner's decisions. It wins over `docs/spec.md`.
-Current phase: `docs/phase-0.md`. Do not start another phase without the owner's OK.
+Current phase: Phase 1 in `docs/plan.md` (the proof of concept is done). Do not start another phase without the owner's OK.
 
 ## Working rules
 
