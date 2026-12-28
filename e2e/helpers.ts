@@ -1,6 +1,12 @@
 import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
+/** A new game opens on its first steps. */
+export async function closeSteps(page: Page) {
+  const go = page.getByTestId('steps-close');
+  await expect(go).toBeVisible();
+  await go.click();
+}
 /** A phone folds the less common choices of a new game away. */
 export async function allOptions(page: Page) {
   const more = page.getByRole('button', { name: 'More options' });
@@ -14,6 +20,7 @@ export async function start(page: Page, { query = '', seed = 7, size = '' } = {}
   await page.getByTestId('seed').fill(String(seed));
   await page.getByTestId('start').click();
   await expect(page.getByTestId('game')).toBeVisible();
+  if (!query.includes('autoplay')) await closeSteps(page);
 }
 export const hashes = (page: Page) => page.getByTestId('game').evaluate(el => ({ map: (el as HTMLElement).dataset.mapHash!, state: (el as HTMLElement).dataset.stateHash! }));
 export async function endTurn(page: Page) {

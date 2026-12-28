@@ -1,6 +1,6 @@
 // The saved game: what is in it, how older versions are brought up to date, and its compressed bytes
 // (docs/design.md, Saves). Gzip is the platform's own CompressionStream, so there is no library.
-import type { EventView } from './protocol.ts';
+import type { Brief, EventView } from './protocol.ts';
 import { R, G } from '../../sim/src/data.ts';
 import type { State, Order } from '../../sim/src/types.ts';
 import type { PlayedBattle } from '../../sim/src/index.ts';
@@ -20,6 +20,7 @@ export type War = { orders: Order[][]; records: BattleRecord[] };
 export type SaveFile = {
   /** The screen's own bookkeeping, absent in older saves: task force numbers, the last turn's completions, systems already reported idle. */
   numbers?: [number, number][]; notices?: EventView[]; toldIdle?: number[];
+  news?: Brief[]; history?: [number, number, number][]; goal?: string | null; steps?: { done: string[]; off: boolean };
   format: typeof SAVE_FORMAT;
   version: number;
   /** A fingerprint of the items and rules the state was made with: item ids mean nothing under other data. */

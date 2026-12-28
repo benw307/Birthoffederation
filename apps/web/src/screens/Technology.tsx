@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { client, useQuery } from '../client.ts';
 import { shipUrl } from '../art.ts';
 import { Screen, turns, cap } from './common.tsx';
-import type { FieldDb, ObjectDb, TechView } from '../../../../packages/worker/src/protocol.ts';
+import type { FieldDb, ObjectDb, ResearchGoal, TechView } from '../../../../packages/worker/src/protocol.ts';
 
 const ICONS = ['✿', '⚡', '⌨', '➤', '⚒', '✦'];
 const COLORS = ['#6fe39a', '#ffd45e', '#b99bff', '#6cc4ff', '#ff9a5c', '#ff7b86'];
@@ -49,6 +49,7 @@ function Fields({ rev }: { rev: number }) {
   const ring = shares.map((v, i) => { const part = `${COLORS[i]} ${from}% ${from + v}%`; from += v; return part; }).join(',');
   return (
     <div className="tech">
+      <Goals rev={rev} />
       <div className="panel alloc">
         <h2>Allocation</h2>
         <div className="ring" style={{ background: `conic-gradient(${ring})` }}><div><b>{data.points}</b><span className="dim">points per turn</span></div></div>
@@ -72,6 +73,29 @@ function Fields({ rev }: { rev: number }) {
           <button className={`btn lock ${f.locked ? 'on' : ''}`} aria-pressed={f.locked} aria-label={`Lock ${f.name}`} onClick={() => commit(real, locks.map((l, k) => k === i ? !l : l))}>{f.locked ? '🔒 Locked' : '🔓 Lock'}</button>
         </div>
       ))}
+    </div>
+  );
+}
+
+/** What the player wants next, instead of shares: the sliders follow and stay on it until it is reached. */
+function Goals({ rev }: { rev: number }) {
+  const goals = useQuery<ResearchGoal[]>({ q: 'goals' }, rev);
+  const [open, setOpen] = useState(false);
+  const active = goals?.find(g => g.active);
+  return (
+    <div className="panel goal-pick" data-testid="research-goals">
+      <div className="row"><div className="grow"><h2>Research goal</h2>
+        <p>{active ? <><b>{active.what}</b>{active.turns ? ` · about ${turns(active.turns)}` : ''}<span className="note block">Needs {active.needs}</span></> : 'None chosen: the shares below are yours.'}</p></div>
+        <button className="btn pri" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Close' : active ? 'Change goal' : 'Choose a goal'}</button></div>
+      {open ? <>
+        {goals?.map(g => (
+          <button className={`option ${g.active ? 'on' : ''}`} key={g.key} data-goal={g.key} onClick={() => { void client.act({ a: 'goal', key: g.key }); setOpen(false); }}>
+            <span className="grow"><b className="block">{g.category}: {g.what}</b><span className="note block">Needs {g.needs}</span></span>
+            <b>{g.turns ? turns(g.turns) : ''}</b>
+          </button>
+        ))}
+        {active ? <button className="btn" onClick={() => { void client.act({ a: 'goal', key: null }); setOpen(false); }}>No goal: I&apos;ll set the shares</button> : null}
+      </> : null}
     </div>
   );
 }

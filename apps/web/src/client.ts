@@ -34,9 +34,11 @@ export type Snapshot = {
   /** A practice battle is on: nothing of it goes into the game's saves. `over` once it has been resolved. */
   practice: { kind: PracticeKind | null; over: boolean } | null;
   practiceSave: Record_ | null;
+  /** The game on screen was just made, not loaded. */
+  fresh: boolean;
 };
 
-let snap: Snapshot = { meta: null, game: null, events: [], summary: null, decisions: [], mapHash: '', stateHash: '', busy: false, error: '', version: 0, rev: 0, turnsPlayed: 0, storage: 'opening', savedTurn: 0, seed: 0, resume: null, battle: null, attacks: [], practice: null, practiceSave: null };
+let snap: Snapshot = { meta: null, game: null, events: [], summary: null, decisions: [], mapHash: '', stateHash: '', busy: false, error: '', version: 0, rev: 0, turnsPlayed: 0, storage: 'opening', savedTurn: 0, seed: 0, resume: null, battle: null, attacks: [], practice: null, practiceSave: null, fresh: false };
 const listeners = new Set<() => void>();
 const set = (part: Partial<Snapshot>) => { snap = { ...snap, ...part, version: snap.version + 1 }; for (const l of listeners) l(); };
 
@@ -140,8 +142,8 @@ addEventListener('pagehide', () => { if (soon) void saveNow(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && soon) void saveNow(); });
 
 export const client = {
-  newGame: (options: NewGameOptions) => { benching = !!options.bench; practising = options.practice ?? null; set({ turnsPlayed: 0, savedTurn: 0, practice: options.practice ? { kind: options.practice, over: false } : null }); return ask({ type: 'newGame', options }).then(e => { if (!e) void saveNow(); }); },
-  load: (bytes: Uint8Array) => { benching = false; practising = null; set({ turnsPlayed: 0, savedTurn: 0, practice: null }); return ask({ type: 'load', bytes }); },
+  newGame: (options: NewGameOptions) => { benching = !!options.bench; practising = options.practice ?? null; set({ turnsPlayed: 0, savedTurn: 0, fresh: true, practice: options.practice ? { kind: options.practice, over: false } : null }); return ask({ type: 'newGame', options }).then(e => { if (!e) void saveNow(); }); },
+  load: (bytes: Uint8Array) => { benching = false; practising = null; set({ turnsPlayed: 0, savedTurn: 0, fresh: false, practice: null }); return ask({ type: 'load', bytes }); },
   /** Starts a ready-made battle. Its seed is new each time, so the dice are too. */
   practice: (kind: PracticeKind) => client.newGame({ practice: kind, seed: crypto.getRandomValues(new Uint32Array(1))[0] >>> 1 }),
   battle: (act: BattleAct) => new Promise<void>(done => { fighting.push(done); set({ busy: true, error: '' }); send({ type: 'battle', act }); }),

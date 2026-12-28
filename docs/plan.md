@@ -182,9 +182,9 @@ Checks:
 Report and stop. Ask the owner to play a few battles on iPhone and iPad. Commit and push. No pull request.
 ```
 
-## Proposed: player experience (not approved yet)
+## Player experience (built after Phase 4, waiting for the owner's play)
 
-From a playthrough as a new player (to turn 59). In order: a briefing that ranks the turn's news and offers the fix for each; a goal strip and a Standing screen showing progress to victory; a ranked colonize picker and a treasury screen of the best uses of credits (buying would leave the governor on, which changes docs/design.md, not the rules); opening goals for the first turns, brought forward from the Phase 6 tutorial; research chosen as goals. Also to check: a governor only picks a new item when its queue is empty, so a long item can leave a colony short of food (rules section 3 says it keeps food fed); governors building Martial Law in Content colonies; the system attack's "bombard this turn" wording.
+From a playthrough as a new player: a turn briefing, the standing against victory, a ranked colonize list, a Treasury, research goals and first steps; and governors now keep people fed with something else under construction. See docs/design.md. Still open for later phases: explanations of treaties and a way to approach minor races (Phase 5), the fuller tutorial (Phase 6), and checking the system attack's "bombard this turn" wording.
 
 ## Phase 5: diplomacy, minor races and endgame
 

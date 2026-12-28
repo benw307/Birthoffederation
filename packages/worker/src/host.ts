@@ -11,12 +11,14 @@ import type { State, Order, System, QItem, Fleet } from '../../sim/src/types.ts'
 import { buildView, className, diffView, decisions, eventViews, holdKey, mapHash, numberForces, powerView } from './view.ts';
 import type { Numbers } from './view.ts';
 import type { Holds, View } from './view.ts';
+import { colonies, designName, firstSteps, goalFor, mark, news, reached, remember, researchGoals, standing, standingView, treasury } from './advice.ts';
+import type { History, StepState } from './advice.ts';
 import { fieldDb, objectDb, overview, systemDetail, taskForces, techView } from './screens.ts';
 import { SAVE_FORMAT, SAVE_VERSION, rulesHash } from './save.ts';
 import type { SaveFile, War, BattleRecord } from './save.ts';
 import { frameOf, numbering } from './battleView.ts';
 import { practiceGame } from './practice.ts';
-import type { Action, AttackResult, AttackView, BattleAct, BattleFrame, BattleInfo, BattleOrders, EventView, Forecast, FromWorker, Meta, NewGameOptions, PowerView, PracticeKind, Query, SaveInfo, ToWorker, TurnSummary } from './protocol.ts';
+import type { Action, AttackResult, AttackView, Brief, BattleAct, BattleFrame, BattleInfo, BattleOrders, EventView, Forecast, FromWorker, Meta, NewGameOptions, PowerView, PracticeKind, Query, SaveInfo, ToWorker, TurnSummary } from './protocol.ts';
 
 export function meta(): Meta {
   return {
@@ -69,6 +71,10 @@ export class Host {
   private numbers: Numbers = new Map();
   private notices: EventView[] = [];
   private toldIdle = new Set<number>();
+  private news: Brief[] = [];
+  private history: History = [];
+  private goal: string | null = null;
+  private steps: StepState = { done: [], off: false };
   private locks: boolean[] = Array(6).fill(false);
   /** Set while a turn waits on its battles. Then `state` is still the start of that turn. */
   private war: War | null = null;
@@ -102,6 +108,7 @@ export class Host {
     const { autoplay, bench, practice, ...setup } = options;
     this.war = null; this.after = null; this.fight = null; this.attacks = []; this.practice = practice ?? null;
     this.numbers = new Map(); this.notices = []; this.toldIdle = new Set();
+    this.news = []; this.history = []; this.goal = null; this.steps = { done: [], off: false };
     if (practice) return this.startPractice(practice, setup.seed ?? 1);
     this.player = setup.empire ?? 0;
     const S = newGame(autoplay ? { ...setup, empire: undefined, humans: [] } : { ...setup, empire: this.player });
@@ -128,7 +135,7 @@ export class Host {
   }
 
   saveFile(): SaveFile {
-    return { format: SAVE_FORMAT, version: SAVE_VERSION, rulesHash: rulesHash(), state: this.game(), player: this.player, pending: this.pending, holds: [...this.holds], locks: this.locks, war: this.war, attacks: this.attacks, practice: this.practice, numbers: [...this.numbers], notices: this.notices, toldIdle: [...this.toldIdle] };
+    return { format: SAVE_FORMAT, version: SAVE_VERSION, rulesHash: rulesHash(), state: this.game(), player: this.player, pending: this.pending, holds: [...this.holds], locks: this.locks, war: this.war, attacks: this.attacks, practice: this.practice, numbers: [...this.numbers], notices: this.notices, toldIdle: [...this.toldIdle], news: this.news, history: this.history, goal: this.goal, steps: this.steps };
   }
 
   load(save: SaveFile): FromWorker[] {
@@ -136,6 +143,7 @@ export class Host {
     this.pending = save.pending; this.holds = new Map(save.holds); this.locks = save.locks;
     this.war = save.war; this.attacks = save.attacks; this.practice = save.practice; this.after = null; this.fight = null;
     this.numbers = new Map(save.numbers ?? []); this.notices = save.notices ?? []; this.toldIdle = new Set(save.toldIdle ?? []);
+    this.news = save.news ?? []; this.history = save.history ?? []; this.goal = save.goal ?? null; this.steps = save.steps ?? { done: [], off: true };
     if (this.pending.length) this.replay();
     const stateHash = hash(save.state);
     return [
@@ -188,6 +196,7 @@ export class Host {
 
   /** Turns one choice on a screen into orders. Returns why not, if it cannot be done. */
   private perform(a: Action): string | undefined {
+    if ((a.a === 'queueAdd' || a.a === 'focus') && this.now().systems[this.now().cells[a.cell]]?.home === this.player && !this.steps.done.includes('build')) this.steps.done.push('build');
     const S = this.now(), p = this.player;
     const sys = (at: number): System => {
       const s = S.systems[S.cells[at]];
@@ -232,9 +241,25 @@ export class Host {
       case 'buy': {
         const s = sys(a.cell);
         const cost = buyCost(S, s);
-        manual(s);
+        // buying only hurries what is already chosen, so a governor stays on
         return give({ t: 'buy', sys: s.id }, S.empires[p].credits < cost ? `You need ${cost} credits.` : 'That cannot be bought now.');
       }
+      case 'feed': {
+        const s = sys(a.cell), farm: QItem = { k: 'fac', c: 0 };
+        const queue = [farm, ...s.queue.filter(q => !(q.k === 'fac' && q.c === 0)).map(q => ({ ...q }))].slice(0, R.economy.queueMax);
+        const head = s.queue[0];
+        if (head && s.prog >= itemCost(S, s, head)) return 'What is first in the queue is paid for. Order the farm next turn.';
+        if (!this.take({ t: 'queue', sys: s.id, queue })) return 'A farm cannot be built there now.';
+        return a.buy ? give({ t: 'buy', sys: s.id }, 'The farm is first in the queue, but there are not enough credits to buy it.') : undefined;
+      }
+      case 'goal': {
+        this.goal = a.key;
+        if (a.key === null) return;
+        const g = goalFor(S, p, a.key);
+        if (!g) { this.goal = null; return 'There is nothing left to research for that.'; }
+        return give({ t: 'sliders', sliders: g.sliders }, 'Those shares are not allowed.');
+      }
+      case 'stepsOff': this.steps.off = true; return;
       case 'focus': return give({ t: 'governor', sys: sys(a.cell).id, focus: a.focus }, 'No such focus.');
       case 'switch': return give({ t: 'switch', sys: sys(a.cell).id, item: a.item, on: a.on }, 'That cannot be switched.');
       case 'order': {
@@ -268,6 +293,7 @@ export class Host {
       }
       case 'sliders': {
         this.locks = a.locks.slice(0, 6);
+        this.goal = null;
         return give({ t: 'sliders', sliders: a.sliders }, 'Those shares are not allowed.');
       }
       case 'reply': return give({ t: 'reply', id: a.id, accept: a.accept }, 'That offer can no longer be accepted.');
@@ -294,6 +320,20 @@ export class Host {
     if (order === 'buildOutpost') return 'An outpost cannot be built there: the sector may already have a station.';
     if (order === 'buildStarbase') return 'A starbase is built on one of your own outposts.';
     return 'That order cannot be given there.';
+  }
+
+  /** Keeps the sliders on the research goal as fields fill, and says when it has been reached. */
+  private followGoal(wanted: { item: number } | null | '' ): FromWorker[] {
+    if (!this.goal) return [];
+    const S = this.now(), p = this.player;
+    if (wanted && reached(S, p, wanted.item)) {
+      this.news.unshift({ level: 'news', cat: 'Research goal', title: `${designName(p, wanted.item)} can now be built`, detail: 'Choose your next research goal.', cell: null, acts: [{ label: 'Choose a goal', do: 'screen', screen: 'technology' }] });
+      this.goal = null;
+      return [];
+    }
+    const g = goalFor(S, p, this.goal);
+    if (!g) this.goal = null; else this.take({ t: 'sliders', sliders: g.sliders });
+    return [];
   }
 
   /** What there is to compare after a turn, so the report can say what was finished. */
@@ -343,6 +383,15 @@ export class Host {
       case 'objectDb': return objectDb(S, p);
       case 'fleets': numberForces(S, p, this.numbers); return taskForces(S, p, this.holds, this.numbers);
       case 'attack': return this.attackView(S, q.fleet);
+      case 'brief': return this.practice ? [] : [...standing(S, p).urgent, ...this.news];
+      case 'standing': return standingView(S, p, this.history);
+      case 'colonies': {
+        const f = S.fleets.find(g => g.id === q.fleet && g.owner === p && g.ships.length);
+        return f ? colonies(S, p, f) : [];
+      }
+      case 'treasury': return treasury(S, p);
+      case 'goals': return researchGoals(S, p, this.goal);
+      case 'steps': { numberForces(S, p, this.numbers); return firstSteps(S, p, this.numbers, this.goal, this.steps); }
     }
   }
 
@@ -393,7 +442,7 @@ export class Host {
   }
 
   private resolve(orders: Order[][], records: BattleRecord[], now: () => number): FromWorker[] {
-    const S = this.game(), t0 = now(), before = this.totals(S), had = this.inventory(S), reports: AttackReport[] = [];
+    const S = this.game(), t0 = now(), before = this.totals(S), had = this.inventory(S), was = remember(S, this.player), wanted = this.goal && goalFor(S, this.player, this.goal), reports: AttackReport[] = [];
     this.war = null; this.after = null; this.fight = null;
     this.pending = []; this.preview = null;
     resolveTurn(S, orders, { battles: records, reports });
@@ -403,8 +452,15 @@ export class Host {
       ...r, cell: S.systems[sys].y * S.w + S.systems[sys].x, system: S.systems[sys].name, attacker: name(attacker), defender: name(defender), mine: attacker === p
     }));
     this.notices = this.practice ? [] : this.finished(S, had);
-    const summary = { turn: after.turn, credits: after.credits - before.credits, population: after.population - before.population, systems: after.systems - before.systems, ships: after.ships - before.ships };
-    return [...this.publish(summary), { type: 'attacks', list: this.attacks }, { type: 'turnDone', turn: S.turn, ms, stateHash: hash(S) }];
+    this.news = this.practice ? [] : news(S, this.player, was);
+    if (!this.practice) {
+      if (!this.history.length) this.history.push([before.turn, ...mark(S, this.player).slice(1) as [number, number]]);
+      this.history.push(mark(S, this.player));
+      if (this.history.length > 500) this.history.shift();
+    }
+    const followed = this.followGoal(wanted);
+    const summary = { turn: after.turn, credits: after.credits - before.credits, population: after.population - before.population, systems: after.systems - before.systems, ships: after.ships - before.ships, urgent: this.practice ? 0 : standing(S, p).urgent.length + this.news.length };
+    return [...followed, ...this.publish(summary), { type: 'attacks', list: this.attacks }, { type: 'turnDone', turn: S.turn, ms, stateHash: hash(S) }];
   }
 
   /** Brings up the next battle, or, with none left, resolves the turn with those the player fought. */

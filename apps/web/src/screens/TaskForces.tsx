@@ -5,7 +5,7 @@ import { shipUrl } from '../art.ts';
 import { Screen, Confirm, cap } from './common.tsx';
 import { kind } from './SystemScreen.tsx';
 import { AttackScreen } from '../battle/Attack.tsx';
-import type { Action, OrderChoice, SystemDetail, TaskForce } from '../../../../packages/worker/src/protocol.ts';
+import type { Action, ColonyChoice, OrderChoice, SystemDetail, TaskForce } from '../../../../packages/worker/src/protocol.ts';
 
 export const ORDERS: Record<string, string> = { move: 'Moving', attack: 'Attack System', avoid: 'Avoid', engage: 'Engage', buildOutpost: 'Building outpost', buildStarbase: 'Building starbase', colonize: 'Colonize', wormhole: 'Wormhole', intercept: 'Intercept', raid: 'Raid', terraform: 'Terraform', train: 'Train Crew' };
 const arrives = (f: TaskForce) => f.eta === null ? '' : ` · arrives in ${f.eta} turn${f.eta === 1 ? '' : 's'}`;
@@ -30,20 +30,45 @@ export function ForceList({ rev, onClose, onOpen }: { rev: number; onClose: () =
   );
 }
 
+/** The best worlds this colony ship knows of, numbered on the map. */
+function Worlds({ fleet, rev, onPicks, onChoose, onBack }: { fleet: number; rev: number; onPicks: (cells: number[]) => void; onChoose: (cell: number) => void; onBack: () => void }) {
+  const list = useQuery<ColonyChoice[]>({ q: 'colonies', fleet }, rev);
+  useEffect(() => { onPicks(list?.map(c => c.cell) ?? []); return () => onPicks([]); }, [list]);
+  if (!list) return <p className="dim">Loading…</p>;
+  const unexplored = list[0]?.unexplored ?? 0;
+  return (
+    <div className="worlds" data-testid="world-list">
+      {list.map(c => (
+        <button className="option" key={c.cell} disabled={!c.inRange} onClick={() => onChoose(c.cell)}>
+          <b className="rank">{c.rank}</b>
+          <span className="grow"><b className="block">{c.name}: room for {c.max} million</b>
+            <span className="note block">{[c.best, c.bonuses.join(', '), c.inRange ? (c.turns === 0 ? 'here' : `${c.turns} turn${c.turns === 1 ? '' : 's'} away`) : 'out of range'].filter(Boolean).join(' · ')}</span></span>
+        </button>
+      ))}
+      {list.length ? null : <p className="dim">No world you know of can be settled. Send a scout to unexplored stars.</p>}
+      {unexplored ? <p className="note">{unexplored} unexplored star{unexplored === 1 ? '' : 's'} in range may hold better.</p> : null}
+      <button className="btn" onClick={onBack}>Back</button>
+    </div>
+  );
+}
+
 /** A ship's row is a label only where tapping it ticks a box; elsewhere a button in it must keep its own name. */
 function Ship({ pick, className, children }: { pick: boolean; className: string; children?: unknown }) {
   return pick ? <label className={className}>{children as never}</label> : <div className={className}>{children as never}</div>;
 }
 
 /** `aim` is the order waiting for its target sector; with none, a tapped sector means Move. */
-export function ForcePanel({ force, rev, aim, onAim, onClose, onSelect, onEndTurn }: {
+export function ForcePanel({ force, rev, aim, onAim, onClose, onSelect, onEndTurn, onPicks }: {
   force: number; rev: number; aim: string | null; onAim: (order: string | null) => void; onClose: () => void; onSelect: (id: number) => void;
   /** Offered when no task force is left idle, on a screen where the panel covers End Turn. */
   onEndTurn?: () => void;
+  /** The sectors to number on the map while worlds are being compared. */
+  onPicks: (cells: number[]) => void;
 }) {
   const forces = useQuery<TaskForce[]>({ q: 'fleets' }, rev);
   const [error, setError] = useState('');
-  const [mode, setMode] = useState<'orders' | 'redeploy' | 'scrap' | 'terraform'>('orders');
+  const [mode, setMode] = useState<'orders' | 'redeploy' | 'scrap' | 'terraform' | 'worlds'>('orders');
+  const [all, setAll] = useState(false);
   const [picked, setPicked] = useState<number[]>([]);
   const [small, setSmall] = useState(false);
   const [attacking, setAttacking] = useState(false);
@@ -96,7 +121,9 @@ export function ForcePanel({ force, rev, aim, onAim, onClose, onSelect, onEndTur
           <h2>Terraform which planet?</h2>
           {f.terraform.map(t => <button className="btn" key={t.k} onClick={() => void act({ a: 'order', fleet: f.id, order: 'terraform', cell: f.cell, arg: t.k }).then(() => setMode('orders'))}>{cap(t.label)}</button>)}
           <button className="btn" onClick={() => setMode('orders')}>Back</button>
-        </> : mode === 'redeploy' ? <>
+        </> : mode === 'worlds' ? <Worlds fleet={f.id} rev={rev} onPicks={onPicks} onBack={() => setMode('orders')}
+          onChoose={c => { onPicks([]); setMode('orders'); void act({ a: 'order', fleet: f.id, order: 'colonize', cell: c }); }} />
+        : mode === 'redeploy' ? <>
           <h2>Redeploy <em>{picked.length} chosen</em></h2>
           <div className="orders">
             {f.canSplit ? <button className="btn" disabled={!picked.length || picked.length === f.ships.length} onClick={() => redeploy(null)}>Form new task force</button> : null}
@@ -107,7 +134,8 @@ export function ForcePanel({ force, rev, aim, onAim, onClose, onSelect, onEndTur
           {f.others.length || f.canSplit ? null : <p className="note">There is no other task force here, and only one ship.</p>}
           {f.others.length ? <div className="row switcher">{f.others.map(o => <button className="btn" key={o.id} onClick={() => { setPicked([]); onSelect(o.id); }}>Open {o.name}</button>)}</div> : null}
         </> : mode === 'scrap' ? <button className="btn" onClick={() => setMode('orders')}>Back</button> : <>
-          <div className="orders">
+          {f.choices.some(c => c.order === 'colonize' && c.why !== 'No colony ship') ? <button className="btn pri" data-testid="worlds" onClick={() => setMode('worlds')}>Choose a world to colonize</button> : null}
+          <div className={`orders ${all ? 'all' : ''}`}>
             {f.canAttack && !f.choices.some(c => c.order === 'attack' && c.here) ? <button className="btn" data-testid="attack-outlook-open" onClick={() => setAttacking(true)}>Attack outlook</button> : null}
             {f.choices.filter(c => c.order !== 'move').map(c => <button key={c.order} data-order={c.order} className={`btn ${f.order === c.order ? 'on' : aim === c.order ? 'on' : ''} ${c.why ? 'off' : ''}`} disabled={!!c.why} onClick={() => order(c)}>{f.order === c.order ? '✓ ' : ''}<span>{c.label}{c.why ? <small>{c.why}</small> : null}</span></button>)}
             <button className={`btn ${f.avoid ? 'on' : ''}`} aria-pressed={f.avoid} onClick={() => void act({ a: 'order', fleet: f.id, order: f.avoid ? 'engage' : 'avoid', cell: f.cell })}>{f.avoid ? '✓ Avoid' : 'Avoid'}</button>
@@ -115,6 +143,7 @@ export function ForcePanel({ force, rev, aim, onAim, onClose, onSelect, onEndTur
             <button className="btn" onClick={() => setMode('scrap')}>Scrap</button>
             <button className={`btn ${f.cloak ? 'on' : ''} ${f.canCloak ? '' : 'off'}`} aria-pressed={f.cloak} disabled={!f.canCloak} onClick={() => void act({ a: 'cloak', fleet: f.id, on: !f.cloak })}><span>{f.cloak ? '✓ Cloaked' : 'Cloak'}{f.canCloak ? '' : <small>Cannot cloak</small>}</span></button>
             <button className="btn" onClick={() => setMode('redeploy')}>Redeploy</button>
+            {f.choices.some(c => c.why) ? <button className="btn" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Fewer orders' : `More orders (${f.choices.filter(c => c.why).length} not possible)`}</button> : null}
             {f.order ? <button className="btn" onClick={() => void act({ a: 'halt', fleet: f.id })}>Cancel order</button>
               : <button className={`btn ${f.held ? 'on' : ''}`} aria-pressed={f.held} onClick={() => void act({ a: 'hold', fleet: f.id, on: !f.held })}>{f.held ? '✓ Holding' : 'Hold here'}</button>}
           </div>

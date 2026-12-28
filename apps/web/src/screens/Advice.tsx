@@ -1,0 +1,112 @@
+// What the game tells the player and offers to do about it: the briefing's cards, the standing against the
+// victory condition, the first steps of a new game and the best uses of credits.
+import { useState } from 'react';
+import { client, useQuery } from '../client.ts';
+import { insigniaUrl } from '../art.ts';
+import { Screen, Confirm } from './common.tsx';
+import type { Brief, BriefAct, FirstSteps, Spend, Standing } from '../../../../packages/worker/src/protocol.ts';
+
+/** A briefing line's buttons. Those that change the game are done here; the rest are the map screen's to do. */
+export type OnAct = (act: BriefAct) => void;
+
+export function BriefCards({ items, onAct }: { items: Brief[]; onAct: OnAct }) {
+  const [ask, setAsk] = useState<BriefAct | null>(null);
+  const [error, setError] = useState('');
+  const run = (a: BriefAct) => {
+    if (a.do !== 'action') { onAct(a); return; }
+    setError('');
+    void client.act(a.action).then(e => setError(e ?? ''));
+  };
+  return (
+    <>
+      {error ? <p className="alert bad" role="alert">{error}</p> : null}
+      {items.map(b => (
+        <article className={`panel brief ${b.level}`} key={`${b.cat}${b.title}`} data-testid="brief" data-cat={b.cat}>
+          <div className="kicker">{b.level === 'urgent' ? '! ' : ''}{b.cat}</div>
+          <h3>{b.title}</h3>
+          <p className="small">{b.detail}</p>
+          {b.acts.length ? <div className="acts">{b.acts.map(a => <button key={a.label} className={`btn ${a.do === 'action' ? 'pri' : ''}`} onClick={() => a.do === 'action' && a.confirm ? setAsk(a) : run(a)}>{a.label}</button>)}</div> : null}
+        </article>
+      ))}
+      {ask && ask.do === 'action' ? <Confirm text={ask.confirm!} yes="Buy" onNo={() => setAsk(null)} onYes={() => { run(ask); setAsk(null); }} /> : null}
+    </>
+  );
+}
+
+export function StandingSheet({ rev, onClose }: { rev: number; onClose: () => void }) {
+  const s = useQuery<Standing>({ q: 'standing' }, rev);
+  return (
+    <Screen id="standing" title="Standing" sub={s?.headline ?? ''} onClose={onClose}>
+      {s ? <div className="standing">
+        <div className="panel">
+          <h2>How to win</h2>
+          <p>{s.how}</p>
+          {s.bars.map(b => (
+            <div key={b.label}>
+              <div className="row between"><span>{b.label}</span><b>{b.now}% of {b.goal}%</b></div>
+              <div className="bar gold"><i style={{ width: `${Math.min(100, Math.floor(b.now * 100 / b.goal))}%` }} /></div>
+            </div>
+          ))}
+          <p className="note">{s.next}</p>
+        </div>
+        <div className="panel">
+          <h2>Rivals <em>{s.met} met{s.unmet ? `, ${s.unmet} not yet` : ''}</em></h2>
+          <div className="kv"><span>You</span><b>{s.systems} system{s.systems === 1 ? '' : 's'}</b></div>
+          {s.rivals.map(r => <div className="kv" key={r.name}><span><img className="ins" src={insigniaUrl(r.insignia)} alt="" width={20} height={20} /> {r.name}<small className="dim block">{r.relation}{r.mortal ? ' · mortal enemy' : ''}</small></span><b>{r.systems} known</b></div>)}
+          {s.rivals.length ? <p className="note">Only the systems your people have seen are counted.</p> : <p className="dim">You have met no other empire. Send scouts.</p>}
+        </div>
+        {s.history.length > 1 ? <div className="panel">
+          <h2>Your share of the galaxy</h2>
+          <table className="trend"><thead><tr><th>Turn</th><th>People</th><th>Systems</th></tr></thead>
+            <tbody>{s.history.map(([t, p, n]) => <tr key={t}><td>{t}</td><td>{p}%</td><td>{n}%</td></tr>)}</tbody></table>
+        </div> : null}
+      </div> : <p className="dim">Loading…</p>}
+    </Screen>
+  );
+}
+
+export function StepsSheet({ rev, welcome, onAct, onClose }: { rev: number; welcome: boolean; onAct: OnAct; onClose: () => void }) {
+  const s = useQuery<FirstSteps>({ q: 'steps' }, rev);
+  const standing = useQuery<Standing>({ q: 'standing' }, rev);
+  return (
+    <div className="sheet steps" role="dialog" aria-label="First steps" data-testid="steps">
+      <button className="btn" aria-label="Close" onClick={onClose}>&#10005;</button>
+      <h2>{welcome ? 'Welcome, Commander' : 'First steps'}</h2>
+      {s ? <>
+        <p>{s.intro}</p>
+        <p>{standing?.how}</p>
+        {s.steps.map(x => (
+          <div className={`panel step ${x.done ? 'done' : ''}`} key={x.key}>
+            <div className="grow"><b>{x.done ? '✓ ' : ''}{x.label}</b><span className="note block">{x.hint}</span></div>
+            {x.act && !x.done ? <button className="btn" aria-label={`${x.act.label}: ${x.label}`} onClick={() => onAct(x.act!)}>Show me</button> : null}
+          </div>
+        ))}
+        <button className="btn pri big" data-testid="steps-close" onClick={onClose}>{welcome ? 'Start playing' : 'Back to the map'}</button>
+        <button className="btn" onClick={() => { void client.act({ a: 'stepsOff' }); onClose(); }}>Don&apos;t show the first steps again</button>
+      </> : <p className="dim">Loading…</p>}
+    </div>
+  );
+}
+
+export function Treasury({ rev, onClose, onOpen }: { rev: number; onClose: () => void; onOpen: (cell: number) => void }) {
+  const t = useQuery<{ credits: number; spends: Spend[] }>({ q: 'treasury' }, rev);
+  const [ask, setAsk] = useState<Spend | null>(null);
+  const [error, setError] = useState('');
+  return (
+    <Screen id="treasury" title="Treasury" sub={t ? `${t.credits.toLocaleString('en-US')} credits` : ''} onClose={onClose}>
+      {error ? <p className="alert bad" role="alert">{error}</p> : null}
+      <p className="note">The most useful first. Buying finishes something when the turn ends, and leaves a governor on.</p>
+      <div className="rows">
+        {t?.spends.map(s => (
+          <div className="panel spend" key={`${s.cell}${s.title}`} data-testid="spend">
+            <div className="grow"><b className="block">{s.title}</b><span className="note block">{s.detail}</span></div>
+            <button className="btn" onClick={() => onOpen(s.cell)} aria-label={`Open ${s.system}`}>Open</button>
+            <button className="btn pri" disabled={!s.can} onClick={() => setAsk(s)}>Buy · {s.cost.toLocaleString('en-US')} cr</button>
+          </div>
+        ))}
+        {t && !t.spends.length ? <p className="dim">Nothing is waiting to be bought. Give your systems something to build.</p> : null}
+      </div>
+      {ask ? <Confirm text={`${ask.title} for ${ask.cost} credits? It is finished when the turn ends.`} yes="Buy" onNo={() => setAsk(null)} onYes={() => { setError(''); void client.act(ask.action).then(e => setError(e ?? '')); setAsk(null); }} /> : null}
+    </Screen>
+  );
+}

@@ -112,6 +112,12 @@ The 1999 game slowed down from AI path searches per fleet across every sector (t
 - **Task force numbers** are given once and never reused. They, the last turn's completions and the systems already reported are kept in the save beside the game state, which is unchanged.
 - **Phones:** New Game folds the rarer choices under More options, research shows one short row per field, your own system shows its figures and build queue before its planets, the map view is a bottom sheet, and pinch replaces the zoom buttons.
 - **Back** closes what is open before it leaves the game.
+- **Advice** (`packages/worker/src/advice.ts`): it only reads the state and tells only what the player's empire knows. The one exception is the player's own share of all people and inhabited systems, which is the victory measure itself.
+  - **Briefing:** the turn report ranks what is urgent (hunger, unrest, an empty treasury, war), then news with what it means and a button to act, then what waits for a decision. Routine news is folded away.
+  - **Standing:** a line on the map shows progress to victory and opens how to win, known rivals and the trend.
+  - **Choices:** a colony ship lists and numbers the best worlds it knows of. The Treasury (tap Credits) lists the best uses of credits. Buying leaves a governor on. Research can be chosen as a goal, and the sliders follow it until it is reached or moved by hand.
+  - **First steps:** a new game opens on who you are, how to win and five goals, which can be put away for good.
+- **Orders that cannot be given** are folded under More orders.
 - **Accessibility:**
   - Touch targets are at least 44 points, with no hover dependence.
   - The layout respects safe areas.
@@ -123,7 +129,7 @@ The 1999 game slowed down from AI path searches per fleet across every sector (t
 
 ## Saves
 
-- **Format:** `{ format, version, rulesHash, state, player, pending, holds, locks, war, attacks, practice }` (and, when present, the screen's `numbers`, `notices` and `toldIdle`) as JSON, gzipped with CompressionStream: the start of the turn, the orders given in it, task forces told to hold, locked research sliders, and a battle under way. The exported file is JSON wrapping those bytes as base64.
+- **Format:** `{ format, version, rulesHash, state, player, pending, holds, locks, war, attacks, practice }` (and, when present, the screen's `numbers`, `notices`, `toldIdle`, `news`, `history`, `goal` and `steps`) as JSON, gzipped with CompressionStream: the start of the turn, the orders given in it, task forces told to hold, locked research sliders, and a battle under way. The exported file is JSON wrapping those bytes as base64.
 - **Versions:** migrations run on load, one per version step, and are tested with stored old saves.
 - **Autosave:** every turn, to 3 rotating IndexedDB slots. 12 named save slots are separate. When another game takes over those three, the newest autosave of the old one is kept in one of three "earlier game" slots.
 - **A battle under way** (`war`, save version 3): once End Turn finds a battle, the turn's orders are fixed. The save holds the start of the turn, those orders, the computer's orders and the orders given in each battle turn. A battle's dice come from the game seed, turn, sector and powers, so replaying the logged orders gives the same battle. It is written before each result is shown, so closing the app loses nothing and reopening cannot reroll it. Loading an older save from before the turn ended does allow it to be fought again, with the same dice.

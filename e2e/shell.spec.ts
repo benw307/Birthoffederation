@@ -1,6 +1,6 @@
 // The three layouts, the setup screen's options, touch target sizes and offline play.
 import { test, expect, devices } from '@playwright/test';
-import { start, endTurn, allOptions } from './helpers.ts';
+import { start, endTurn, allOptions, closeSteps } from './helpers.ts';
 import type { Page } from '@playwright/test';
 
 /** Every button a finger can reach is at least 44 points both ways. */
@@ -37,6 +37,8 @@ for (const [name, all] of views) {
       await page.getByTestId('seed').fill('7');
       await page.getByTestId('start').click();
       await expect(page.getByTestId('game')).toHaveClass(/skin-kli/);
+      expect(await small(page)).toEqual([]);
+      await closeSteps(page);
       expect(await small(page)).toEqual([]);
       await endTurn(page);
       for (const mode of ['Military', 'Events', 'Economic', 'Overlay', 'Map']) {

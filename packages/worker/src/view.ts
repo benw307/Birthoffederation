@@ -177,6 +177,12 @@ const KIND_WORDS: Record<string, string> = {
   nonAggression: 'a non-aggression treaty', friendship: 'a friendship treaty', affiliation: 'an affiliation', alliance: 'an alliance',
   ceaseFire: 'a cease fire', warPact: 'a war pact', request: 'a demand', membership: 'membership'
 };
+/** What taking an offer would mean, in a line. */
+const MEANS: Record<string, string> = {
+  nonAggression: 'Neither side’s ships enter the other’s systems.', friendship: 'Closer than non-aggression: trade can flow, and their systems stay closed to your ships.',
+  affiliation: 'Trusted partners, who may use each other’s shipyards.', alliance: 'You fight together and may win together.', ceaseFire: 'The fighting stops.',
+  warPact: 'You both declare war on the named power.', request: 'Refusing may sour things; accepting costs what is asked.', membership: 'They join your empire.'
+};
 const shipCount = (n: number) => `${n} ship${n === 1 ? '' : 's'}`;
 
 /** What still needs the player: battles about to happen, offers, task forces with nothing to do and empty build queues. */
@@ -197,7 +203,7 @@ export function decisions(S: State, player: number, holds: Holds = new Map(), nu
   for (const p of S.proposals) if (p.to === player) {
     const who = CIVS[civIndex(S, p.from)].short;
     const terms = [p.turns ? `${p.turns} turns` : '', p.credits ? `${p.credits} credits${p.perTurn ? ' a turn' : ''}` : '', p.third !== undefined ? `against the ${CIVS[civIndex(S, p.third)].short}` : '', p.system !== undefined ? `the system ${S.systems[p.system].name}` : ''].filter(Boolean).join(', ');
-    list.push({ kind: 'proposal', id: p.id, cell: null, title: p.kind === 'request' ? `The ${who} demand something of you` : `The ${who} offer ${KIND_WORDS[p.kind] ?? p.kind}`, sub: terms || 'No other terms', insignia: insignia(p.from) });
+    list.push({ kind: 'proposal', id: p.id, cell: null, title: p.kind === 'request' ? `The ${who} demand something of you` : `The ${who} offer ${KIND_WORDS[p.kind] ?? p.kind}`, sub: [terms, MEANS[p.kind]].filter(Boolean).join('. '), insignia: insignia(p.from) });
   }
   for (const f of mine) if (!f.order && !isHeld(S, f, holds)) {
     const lead = f.ships.reduce((a, s) => ITEMS[s.d].cost > ITEMS[a.d].cost ? s : a), c = cell(S, f.x, f.y);

@@ -13,9 +13,11 @@ import { Technology } from './screens/Technology.tsx';
 import { ForceList, ForcePanel, TerraformPick } from './screens/TaskForces.tsx';
 import { Decide, TurnReport } from './screens/Turn.tsx';
 import { AttackResults } from './battle/Attack.tsx';
+import { StandingSheet, StepsSheet, Treasury } from './screens/Advice.tsx';
+import { useQuery } from './client.ts';
 import { Saves, STORAGE_NOTE, exportGame } from './screens/Saves.tsx';
 import * as storage from './storage.ts';
-import type { Decision } from '../../../packages/worker/src/protocol.ts';
+import type { BriefAct, FirstSteps, Standing, Decision } from '../../../packages/worker/src/protocol.ts';
 import type { Snapshot, Game } from './client.ts';
 
 type Layout = 'phone' | 'tablet' | 'desk';
@@ -33,7 +35,7 @@ const MODE_LAYERS: Record<Mode, LayerName[]> = {
   Events: ['territory', 'names'], Economic: ['territory', 'names', 'routes'], Overlay: []
 };
 const OVERLAYS: [LayerName, string][] = [['build', 'Build Tasks'], ['defence', 'Defence'], ['population', 'Population'], ['range', 'Range'], ['paths', 'Ship Paths'], ['bonus', 'System Bonus'], ['names', 'System Names'], ['territory', 'Territory'], ['routes', 'Trade Routes']];
-type ScreenName = 'overview' | 'technology' | 'forces' | 'saves';
+type ScreenName = 'overview' | 'technology' | 'forces' | 'saves' | 'treasury' | 'standing';
 const SCREENS: [ScreenName, string, string][] = [['overview', 'Systems', 'Systems'], ['technology', 'Technology', 'Research'], ['forces', 'Task forces', 'Forces'], ['saves', 'Saves', 'Saves']];
 /** Screens of later phases, shown so the player knows where they will be. */
 const LATER = ['Diplomacy', 'Intelligence'];
@@ -66,6 +68,12 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
   const [toast, setToast] = useState('');
   const [backup, setBackup] = useState(false);
   const [hidden, setHidden] = useState(false);
+  // a new game opens on what to do first; a loaded one does not
+  const [steps, setSteps] = useState<'welcome' | 'open' | null>(() => game.empire.turn === 1 && snap.fresh && !snap.practice && !autoplay() ? 'welcome' : null);
+  /** Numbers on the map for the worlds a colony ship is choosing between. */
+  const [picks, setPicks] = useState<number[]>([]);
+  const standing = useQuery<Standing>({ q: 'standing' }, snap.rev);
+  const first = useQuery<FirstSteps>({ q: 'steps' }, snap.rev);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const me = game.powers.get(game.player)!;
   const events = snap.events;
@@ -100,8 +108,8 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
     const layers = new Set(mode === 'Overlay' ? overlays : MODE_LAYERS[mode]);
     // a task force on the move shows how far its ships can go
     if (force !== null) { layers.add('range'); layers.add('paths'); }
-    map.current?.setData(game, { layers, selected, unclaimed: meta.unclaimedColor, marks: shownMarks, current: shownMarks.findIndex(m => m.i === at) });
-  }, [game, mode, overlays, selected, at, events, force]);
+    map.current?.setData(game, { layers, selected, unclaimed: meta.unclaimedColor, marks: picks.length ? picks.map((cell, i) => ({ cell, n: i + 1 })) : shownMarks, current: picks.length ? -1 : shownMarks.findIndex(m => m.i === at) });
+  }, [game, mode, overlays, selected, at, events, force, picks]);
 
   const goTo = (i: number) => {
     setAt(i);
@@ -114,7 +122,7 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
     return () => clearTimeout(timer);
   }, [playing, at]);
 
-  const closeAll = () => { setScreen(null); setSystem(null); setForce(null); setAim(null); setSheet('none'); setDeciding(false); setReport(false); };
+  const closeAll = () => { setScreen(null); setSystem(null); setForce(null); setAim(null); setSheet('none'); setDeciding(false); setReport(false); setSteps(null); setPicks([]); };
   const endNow = () => { setPlaying(false); setToast(''); closeAll(); void client.endTurn(); };
   /** Ending the turn first shows what still needs a decision, if anything does. */
   const endTurn = () => {
@@ -129,7 +137,7 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
   const openSystem = (cell: number) => { setSystem(cell); setSheet('none'); setSelected(cell); };
 
   // the browser's Back gesture closes what is open instead of leaving the game
-  const open = screen !== null || system !== null || force !== null || sheet !== 'none' || report || deciding;
+  const open = screen !== null || system !== null || force !== null || sheet !== 'none' || report || deciding || steps !== null;
   const pushed = useRef(false);
   const back = useRef(() => {});
   back.current = () => {
@@ -153,8 +161,16 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
     else if (d.cell !== null) { closeAll(); setSelected(d.cell); map.current?.center(d.cell); openSystem(d.cell); }
   };
 
+  /** What a button on a briefing line or a first step does. */
+  const onAct = (a: BriefAct) => {
+    if (a.do === 'open') { closeAll(); map.current?.center(a.cell); openSystem(a.cell); }
+    else if (a.do === 'show') { closeAll(); setSelected(a.cell); map.current?.center(a.cell); }
+    else if (a.do === 'force') openForce(a.id, a.cell);
+    else if (a.do === 'screen') { closeAll(); setScreen(a.screen); }
+  };
+
   useEffect(() => {
-    if (snap.turnsPlayed && events.length && autoReport && !autoplay()) setReport(true);
+    if (snap.turnsPlayed && (events.length || snap.summary?.urgent) && autoReport && !autoplay()) setReport(true);
   }, [snap.turnsPlayed]);
 
   useEffect(() => {
@@ -165,7 +181,7 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
   }, [game.empire.turn, screen]);
 
   const keysNow = useRef({ end: () => {}, close: () => {}, open: (_: ScreenName) => {}, covered: false });
-  keysNow.current = { end: endTurn, close: closeAll, open: s => { closeAll(); setScreen(s); }, covered: screen !== null || system !== null || report || deciding || snap.attacks.length > 0 };
+  keysNow.current = { end: endTurn, close: closeAll, open: s => { closeAll(); setScreen(s); }, covered: screen !== null || system !== null || report || deciding || steps !== null || snap.attacks.length > 0 };
   useEffect(() => {
     const keys = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).closest('input, select, textarea')) return;
@@ -222,7 +238,7 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
       <header className="top">
         <img className="ins" src={insigniaUrl(me.insignia)} alt={me.name} width={phone ? 36 : 44} height={phone ? 36 : 44} />
         {phone ? stat('Turn', e.turn) : <div className="brand"><h1>{me.short}</h1><span className="note">Turn {e.turn}</span></div>}
-        {stat('Credits', <>{e.credits.toLocaleString('en-US')} <small className={e.perTurn < 0 ? 'bad' : 'ok'}>{e.perTurn >= 0 ? '+' : ''}{e.perTurn}</small></>)}
+        <button className="stat money" aria-label={`Treasury: ${e.credits} credits`} onClick={() => { closeAll(); setScreen('treasury'); }}>Credits<b>{e.credits.toLocaleString('en-US')} <small className={e.perTurn < 0 ? 'bad' : 'ok'}>{e.perTurn >= 0 ? '+' : ''}{e.perTurn}</small></b></button>
         {stat('Research', <>{e.research}<small>/turn</small></>)}
         <span className="grow" />
         {layout === 'desk' ? <nav aria-label="Screens"><button className="btn on" aria-current="page">Map</button>{switcher(false)}</nav> : null}
@@ -234,6 +250,10 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
           <div className="tools">
             {phone ? <button className="btn" aria-expanded={sheet === 'view'} onClick={() => setSheet(sheet === 'view' ? 'none' : 'view')}>View: {mode} &#9662;</button> : views}
             {!phone ? layers : null}
+            {force === null && standing && !snap.practice ? <div className="goals">
+              <button className="btn goal" data-testid="goal" onClick={() => { closeAll(); setScreen('standing'); }}>&#9678; {standing.headline}</button>
+              {first && !first.off && first.steps.some(s => !s.done) ? <button className="btn goal" data-testid="first-steps" onClick={() => { closeAll(); setSteps('open'); }}>First steps {first.steps.filter(s => s.done).length} of {first.steps.length}</button> : null}
+            </div> : null}
             {legend}
           </div>
           <div className="zoom">
@@ -265,11 +285,11 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
             </> : null}
           </div>
         </div>
-        {phone ? (force === null ? null : <ForcePanel key={force} force={force} rev={snap.rev} aim={aim} onAim={setAim} onClose={() => { setForce(null); setAim(null); }} onSelect={id => openForce(id, game.fleets.get(id)?.cell ?? selected!)} onEndTurn={endTurn} />) : (
+        {phone ? (force === null ? null : <ForcePanel key={force} force={force} rev={snap.rev} aim={aim} onAim={setAim} onClose={() => { setForce(null); setAim(null); setPicks([]); }} onSelect={id => openForce(id, game.fleets.get(id)?.cell ?? selected!)} onEndTurn={endTurn} onPicks={setPicks} />) : (
           <aside className="rail">
             {layout === 'tablet' ? <nav className="switch" aria-label="Screens">{switcher(true)}</nav> : null}
             <div className="scroll">
-              {force !== null ? <ForcePanel key={force} force={force} rev={snap.rev} aim={aim} onAim={setAim} onClose={() => { setForce(null); setAim(null); }} onSelect={id => openForce(id, game.fleets.get(id)?.cell ?? selected!)} />
+              {force !== null ? <ForcePanel key={force} force={force} rev={snap.rev} aim={aim} onAim={setAim} onClose={() => { setForce(null); setAim(null); setPicks([]); }} onSelect={id => openForce(id, game.fleets.get(id)?.cell ?? selected!)} onPicks={setPicks} />
                 : <><SectorPanel game={game} cell={selected} onSystem={openSystem} onForce={openForce} /><EmpirePanel game={game} /><FleetsPanel game={game} onPick={openForce} /></>}
             </div>
             {endButton}
@@ -295,6 +315,8 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
           {phone ? <nav className="goto" aria-label="Go to">{switcher(true)}</nav> : null}
           <button className="btn" onClick={() => { closeAll(); setScreen('saves'); }}>Save, load and export</button>
           <button className="btn" onClick={() => { closeAll(); setReport(true); }}>Turn report</button>
+          <button className="btn" onClick={() => { closeAll(); setScreen('treasury'); }}>Spend credits</button>
+          <button className="btn" onClick={() => { closeAll(); setScreen('standing'); }}>Standing</button>
           <Report events={events} />
           <InstallHint title={meta.title} />
           <div className="panel">
@@ -314,10 +336,13 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
       {screen === 'technology' ? <Technology rev={snap.rev} onClose={() => setScreen(null)} /> : null}
       {screen === 'forces' ? <ForceList rev={snap.rev} onClose={() => setScreen(null)} onOpen={openForce} /> : null}
       {screen === 'saves' ? <Saves inGame onClose={() => setScreen(null)} /> : null}
+      {screen === 'treasury' ? <Treasury rev={snap.rev} onClose={() => setScreen(null)} onOpen={openSystem} /> : null}
+      {screen === 'standing' ? <StandingSheet rev={snap.rev} onClose={() => setScreen(null)} /> : null}
+      {steps ? <StepsSheet rev={snap.rev} welcome={steps === 'welcome'} onAct={onAct} onClose={() => setSteps(null)} /> : null}
       {system !== null ? <SystemScreen key={system} cell={system} rev={snap.rev} onClose={() => setSystem(null)} /> : null}
       {terraformAt !== null && force !== null ? <TerraformPick force={force} cell={terraformAt} rev={snap.rev} onDone={error => { setTerraformAt(null); setAim(null); if (error) setToast(error); }} /> : null}
-      {deciding ? <Decide turn={e.turn} list={snap.decisions} onGo={go} onEnd={endNow} onClose={() => setDeciding(false)} /> : null}
-      {report && !snap.attacks.length ? <TurnReport game={game} turn={e.turn} events={events} summary={snap.summary} auto={autoReport}
+      {deciding ? <Decide turn={e.turn} list={snap.decisions} rev={snap.rev} onAct={onAct} onGo={go} onEnd={endNow} onClose={() => setDeciding(false)} /> : null}
+      {report && !snap.attacks.length ? <TurnReport game={game} turn={e.turn} events={events} summary={snap.summary} decisions={snap.decisions} rev={snap.rev} onAct={onAct} onGo={d => { setReport(false); go(d); }} auto={autoReport}
         onAuto={on => { setAutoReport(on); try { localStorage.setItem(REPORT_KEY, on ? 'on' : 'off'); } catch { /* private browsing */ } }}
         onShow={cell => { setReport(false); setSelected(cell); map.current?.center(cell); }} onOpen={cell => { setReport(false); openSystem(cell); }} onClose={() => setReport(false)} /> : null}
       {snap.attacks.length ? <AttackResults list={snap.attacks} onClose={client.clearAttacks} closeLabel="Continue" /> : null}

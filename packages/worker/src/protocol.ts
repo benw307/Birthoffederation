@@ -137,7 +137,7 @@ export type OutpostView = { id: number; cell: number; owner: number; type: strin
 export type RouteView = { from: number; to: number; own: boolean };
 export type EventView = { cat: string; title: string; cell: number | null; /** The report offers to open the system. */ open?: boolean };
 /** How the last turn changed the empire, for the turn report. */
-export type TurnSummary = { turn: number; credits: number; population: number; systems: number; ships: number };
+export type TurnSummary = { turn: number; credits: number; population: number; systems: number; ships: number; /** Briefing lines the player should see. */ urgent?: number };
 export type EmpireView = {
   turn: number; credits: number; perTurn: number; research: number;
   dilithium: { supply: number; used: number };
@@ -152,12 +152,34 @@ export type Decision = {
   art?: string; insignia?: string;
 };
 /** A choice the worker turns into orders, so two quick taps never act on a stale picture. */
+/** Something a line of advice offers to do. */
+export type BriefAct =
+  | { label: string; do: 'open' | 'show'; cell: number }
+  | { label: string; do: 'force'; id: number; cell: number }
+  | { label: string; do: 'screen'; screen: 'technology' }
+  | { label: string; do: 'action'; action: Action; confirm?: string };
+export type Brief = { level: 'urgent' | 'news'; cat: string; title: string; detail: string; cell: number | null; acts: BriefAct[] };
+export type Standing = {
+  headline: string; how: string; next: string; bars: { label: string; now: number; goal: number }[];
+  systems: number; met: number; unmet: number; credits: number;
+  rivals: { name: string; insignia: string; relation: string; systems: number; mortal: boolean }[];
+  history: [turn: number, pop: number, systems: number][];
+};
+export type ColonyChoice = { cell: number; name: string; max: number; best: string; bonuses: string[]; turns: number | null; inRange: boolean; rank?: number; unexplored?: number };
+export type Spend = { cell: number; system: string; title: string; detail: string; cost: number; can: boolean; action: Action };
+export type ResearchGoal = { key: string; category: string; what: string; needs: string; turns: number | null; active: boolean; sliders: number[] };
+export type FirstSteps = { intro: string; off: boolean; steps: { key: string; label: string; hint: string; done: boolean; act?: BriefAct }[] };
+
 export type Action =
   | { a: 'worker'; cell: number; facility: number; delta: number }
   | { a: 'queueAdd'; cell: number; item: QueueKey }
   | { a: 'queueMove'; cell: number; from: number; to: number }
   | { a: 'queueRemove'; cell: number; at: number }
   | { a: 'buy'; cell: number }
+  /** A farm ahead of everything else, bought if asked. A governor stays on. */
+  | { a: 'feed'; cell: number; buy: boolean }
+  | { a: 'goal'; key: string | null }
+  | { a: 'stepsOff' }
   | { a: 'focus'; cell: number; focus: string | null }
   | { a: 'switch'; cell: number; item: number; on: boolean }
   | { a: 'order'; fleet: number; order: string; cell: number; arg?: number; liberate?: boolean }
@@ -177,7 +199,13 @@ export type Query =
   | { q: 'fieldDb' }
   | { q: 'objectDb' }
   | { q: 'fleets' }
-  | { q: 'attack'; fleet: number };
+  | { q: 'attack'; fleet: number }
+  | { q: 'brief' }
+  | { q: 'standing' }
+  | { q: 'colonies'; fleet: number }
+  | { q: 'treasury' }
+  | { q: 'goals' }
+  | { q: 'steps' };
 
 export type PlanetView = { type: string; size: string; moons: number; rating: string; terraformable: boolean; terraformed: number };
 export type BuildOption = { key: QueueKey; name: string; group: string; cost: number; turns: number | null; detail: string; art?: string };

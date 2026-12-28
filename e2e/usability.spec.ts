@@ -75,3 +75,86 @@ test.describe('phone on its side', () => {
     }
   });
 });
+
+test.describe('what the game tells and offers', () => {
+  test.use(phone);
+  const targets = (page: Page) => page.evaluate(() => [...document.querySelectorAll('[data-testid=steps] button, .goals button, .screen button, .sheet button, .force button')]
+    .map(e => ({ text: (e.getAttribute('aria-label') || e.textContent || '').trim(), box: e.getBoundingClientRect() }))
+    .filter(e => e.box.width > 0 && (e.box.width < 44 || e.box.height < 44)).map(e => `${e.text} ${Math.round(e.box.width)}x${Math.round(e.box.height)}`));
+  const shot = (page: Page, name: string) => page.screenshot({ path: `test-results/advice-${name}.png` });
+
+  test('a new game opens on how to win and what to do first', async ({ page }) => {
+    await page.goto('./');
+    await page.getByRole('button', { name: 'More options' }).tap();
+    await page.getByTestId('seed').fill('1');
+    await page.getByTestId('start').tap();
+    const steps = page.getByTestId('steps');
+    await expect(steps).toContainText('To win, hold 60%');
+    await expect(steps.locator('.step')).toHaveCount(5);
+    expect(await targets(page)).toEqual([]);
+    await shot(page, 'welcome');
+    await steps.getByRole('button', { name: /Send a scout out/ }).tap();
+    await expect(panel(page)).toBeVisible();
+    await panel(page).getByRole('button', { name: 'Close task force' }).tap();
+    await page.getByTestId('goal').tap();
+    await expect(page.getByTestId('screen-standing')).toContainText('People');
+    expect(await targets(page)).toEqual([]);
+    await shot(page, 'standing');
+    await page.getByTestId('screen-standing').getByRole('button', { name: 'Close', exact: true }).tap();
+    await expect(page.getByTestId('first-steps')).toContainText('of 5');
+    await shot(page, 'map');
+  });
+
+  test('a colony ship lists worlds, a research goal sets the shares and credits have their uses', async ({ page }) => {
+    await start(page, { seed: 1 });
+    await page.getByRole('button', { name: /^Empire and task forces|pop / }).tap();
+    await page.getByTestId('fleet-row').filter({ hasText: /Edward|Colony/ }).first().tap();
+    await page.getByTestId('worlds').tap();
+    const list = page.getByTestId('world-list');
+    await expect(list.locator('.option').first()).toContainText('room for');
+    expect(await targets(page)).toEqual([]);
+    await shot(page, 'worlds');
+    await list.locator('.option:enabled').first().tap();
+    // out of sight, nothing has been chosen for the player: the order is one of the listed worlds
+    await expect(panel(page)).toHaveAttribute('data-order', 'colonize');
+    await panel(page).getByRole('button', { name: 'Close task force' }).tap();
+
+    await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Research' }).tap();
+    const goals = page.getByTestId('research-goals');
+    await goals.getByRole('button', { name: 'Choose a goal' }).tap();
+    await shot(page, 'goals');
+    expect(await targets(page)).toEqual([]);
+    await goals.locator('[data-goal]').first().tap();
+    await expect(goals).toContainText('about');
+    await page.getByTestId('screen-technology').getByRole('button', { name: 'Close', exact: true }).tap();
+
+    // a system that builds by hand has something to hurry
+    await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Systems' }).tap();
+    await page.getByTestId('system-row').first().getByRole('button').first().tap();
+    await page.getByTestId('queue').getByRole('button', { name: '+ Add item' }).tap();
+    await page.getByTestId('options').locator('.option').filter({ hasText: 'Colony' }).first().tap();
+    await page.goBack();
+    await page.waitForTimeout(300);
+    await page.goBack();
+    await page.waitForTimeout(300);
+    await page.getByRole('button', { name: /^Treasury/ }).tap();
+    const spend = page.getByTestId('spend').first();
+    await expect(spend).toBeVisible();
+    expect(await targets(page)).toEqual([]);
+    await shot(page, 'treasury');
+    await spend.getByRole('button', { name: /^Buy/ }).tap();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Buy' }).tap();
+    await expect(page.getByTestId('spend')).toHaveCount(0);
+  });
+
+  test('the briefing after a turn leads with what needs the player', async ({ page }) => {
+    await start(page, { seed: 1 });
+    for (let i = 0; i < 2; i++) await endTurn(page);
+    await page.getByRole('button', { name: 'Menu' }).tap();
+    await page.getByRole('button', { name: 'Turn report' }).tap();
+    const report = page.getByTestId('turn-report');
+    await expect(report).toContainText('Waiting for you');
+    expect(await targets(page)).toEqual([]);
+    await shot(page, 'briefing');
+  });
+});
