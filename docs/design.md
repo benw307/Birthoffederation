@@ -67,7 +67,9 @@ The 1999 game slowed down from AI path searches per fleet across every sector (t
 - **Capped AI work:** at most 6 fronts per empire and 12 targets per fleet, and at most 2,000 evaluations per empire per turn. The AI is never capped by elapsed time, which would break determinism.
 - **Slow decisions run rarely:** strategic posture every 10 turns, influence map every 5, settlement plans only on change or every 15 turns.
 - **Fixed limits** on fleet size and event history, and a forced ending (`docs/rules.md` section 12), so work stops growing.
-- **The speed gate** runs on every change after phase 3: at full caps on the Large map, turn-300 p95 must be at most 2× turn-50 p95. If it fails, fix the cause; never raise the limit.
+- **The speed gate** runs on every change after phase 3, in two parts. If either part fails, fix the cause; never raise the limit.
+  - **Full caps:** a scenario that starts the Large map at full caps (every habitable system colonized near max population, every empire at its fleet limit, all at war). Turn-300 p95 must be at most 2× turn-50 p95. This measures slowdown from game history, which was the 1999 game's problem, separately from empire growth.
+  - **Normal games:** AI-only Large games must meet the absolute targets at turns 50 and 300.
 
 ## Worker and messages
 

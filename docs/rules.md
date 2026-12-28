@@ -129,8 +129,10 @@ Support and Stations groups can only Evade, Retreat (support only) or Hail. Stat
 |---|---|
 | Equal fleets, equal orders | 45–55% |
 | 12 against 10 identical ships | 65–85% |
-| No fixed order beats random orders | more than 60% *(tune)* |
+| Every fixed combat order (Engage, Strafe, Harry, Assault, Evade) has a fixed counter order | counter wins at least 55% |
 | Order-reading policy beats a fixed order | at least 55% |
+
+- **Fortune:** each side gets one per-battle damage swing of plus or minus 45%, from the combat generator (`battle.fortunePct`). Without it, 12 identical ships beat 10 in every battle. This is an addition to the 1999 rules, pending the owner's approval.
 
 ### Invasion and bombardment
 
