@@ -1,17 +1,21 @@
 // The game as the worker holds it: messages in, messages out. No DOM, so it also runs in the tests.
 import ui from '../../data/ui.json' with { type: 'json' };
-import { newGame, resolveTurn, allAiOrders, hash, SETUP, check } from '../../sim/src/index.ts';
+import { newGame, resolveTurn, allAiOrders, hash, SETUP, check, previewBattles, nextBattle, replayBattle, stepBattle, hailBattle, forecast, battleResult, attackOutlook } from '../../sim/src/index.ts';
+import type { BattleState, BEvent, AttackReport } from '../../sim/src/index.ts';
+import { sight } from '../../sim/src/movement.ts';
 import { apply, legal } from '../../sim/src/orders.ts';
 import { CIVS, ITEMS, NE, R, NC } from '../../sim/src/data.ts';
 import { rng } from '../../sim/src/rng.ts';
-import { buyCost, cheb, itemCost } from '../../sim/src/state.ts';
+import { buyCost, cheb, civIndex, itemCost, raiding, status, sysAt, WAR } from '../../sim/src/state.ts';
 import type { State, Order, System, QItem } from '../../sim/src/types.ts';
 import { buildView, diffView, decisions, eventViews, holdKey, mapHash, powerView } from './view.ts';
 import type { Holds, View } from './view.ts';
 import { fieldDb, objectDb, overview, systemDetail, taskForces, techView } from './screens.ts';
 import { SAVE_FORMAT, SAVE_VERSION, rulesHash } from './save.ts';
-import type { SaveFile } from './save.ts';
-import type { Action, FromWorker, Meta, NewGameOptions, Query, SaveInfo, ToWorker, TurnSummary } from './protocol.ts';
+import type { SaveFile, War, BattleRecord } from './save.ts';
+import { frameOf, numbering } from './battleView.ts';
+import { practiceGame } from './practice.ts';
+import type { Action, AttackResult, AttackView, BattleAct, BattleFrame, BattleInfo, BattleOrders, Forecast, FromWorker, Meta, NewGameOptions, PowerView, PracticeKind, Query, SaveInfo, ToWorker, TurnSummary } from './protocol.ts';
 
 export function meta(): Meta {
   return {
@@ -45,7 +49,11 @@ function crowd(S: State, fleets: number) {
   S.supplyVer++;
 }
 
+const WAITING = 'Finish the battle first.';
 const sameQueue = (a: QItem | undefined, b: QItem | undefined) => JSON.stringify(a) === JSON.stringify(b);
+
+/** The battle now on the screen. */
+type Fight = { battle: BattleState; record: BattleRecord; side: number; numbers: Map<number, number>; powers: PowerView[]; frames: BattleFrame[]; hailRefused: boolean };
 
 export class Host {
   /** The game at the start of this turn: what is saved and resolved. */
@@ -58,6 +66,15 @@ export class Host {
   private pending: Order[] = [];
   private holds: Holds = new Map();
   private locks: boolean[] = Array(6).fill(false);
+  /** Set while a turn waits on its battles. Then `state` is still the start of that turn. */
+  private war: War | null = null;
+  /** The state after that turn's movement, from which each battle is found. */
+  private after: State | null = null;
+  private fight: Fight | null = null;
+  private attacks: AttackResult[] = [];
+  private practice: PracticeKind | null = null;
+  /** Rises with each change to a battle, so the worker knows to write a save. */
+  battleSteps = 0;
 
   handle(m: ToWorker, now: () => number = () => 0): FromWorker[] {
     try {
@@ -68,6 +85,8 @@ export class Host {
         case 'act': return this.act(m.action);
         case 'query': return [{ type: 'reply', id: m.id, data: this.query(m.query) }];
         case 'endTurn': return this.endTurn(now);
+        case 'battle': return this.battle(m.act);
+        case 'forecast': return [{ type: 'reply', id: m.id, data: this.forecast(m.orders) }];
         default: return [{ type: 'error', message: `${m.type} is not built yet` }];
       }
     } catch (error) {
@@ -76,14 +95,26 @@ export class Host {
   }
 
   private start(options: NewGameOptions): FromWorker[] {
-    const { autoplay, bench, ...setup } = options;
+    const { autoplay, bench, practice, ...setup } = options;
+    this.war = null; this.after = null; this.fight = null; this.attacks = []; this.practice = practice ?? null;
+    if (practice) return this.startPractice(practice, setup.seed ?? 1);
     this.player = setup.empire ?? 0;
     const S = newGame(autoplay ? { ...setup, empire: undefined, humans: [] } : { ...setup, empire: this.player });
     const made = mapHash(S), start = hash(S);
     this.reveal = !!bench;
     if (bench) crowd(S, bench.fleets);
     this.state = S; this.preview = null; this.view = null; this.pending = []; this.holds = new Map(); this.locks = Array(6).fill(false);
-    return [{ type: 'started', seed: S.seed, mapHash: made, stateHash: start }, ...this.publish(null)];
+    return [{ type: 'started', seed: S.seed, mapHash: made, stateHash: start, practice: false }, ...this.publish(null)];
+  }
+
+  private startPractice(kind: PracticeKind, seed: number): FromWorker[] {
+    const { S, player, pending } = practiceGame(kind, seed);
+    this.player = player; this.reveal = false; this.state = S; this.preview = null; this.view = null;
+    this.pending = pending; this.holds = new Map(); this.locks = Array(6).fill(false);
+    if (pending.length) this.replay();
+    const started: FromWorker = { type: 'started', seed: S.seed, mapHash: mapHash(S), stateHash: hash(S), practice: true };
+    // an attack starts at its own screen; the other battles start at once
+    return [started, ...this.publish(null), ...kind === 'attack' ? [] : this.endTurn(() => 0).filter(m => m.type === 'battle')];
   }
 
   info(): SaveInfo {
@@ -92,18 +123,22 @@ export class Host {
   }
 
   saveFile(): SaveFile {
-    return { format: SAVE_FORMAT, version: SAVE_VERSION, rulesHash: rulesHash(), state: this.game(), player: this.player, pending: this.pending, holds: [...this.holds], locks: this.locks };
+    return { format: SAVE_FORMAT, version: SAVE_VERSION, rulesHash: rulesHash(), state: this.game(), player: this.player, pending: this.pending, holds: [...this.holds], locks: this.locks, war: this.war, attacks: this.attacks, practice: this.practice };
   }
 
   load(save: SaveFile): FromWorker[] {
     this.state = save.state; this.player = save.player; this.reveal = false; this.view = null; this.preview = null;
     this.pending = save.pending; this.holds = new Map(save.holds); this.locks = save.locks;
+    this.war = save.war; this.attacks = save.attacks; this.practice = save.practice; this.after = null; this.fight = null;
     if (this.pending.length) this.replay();
     const stateHash = hash(save.state);
     return [
-      { type: 'started', seed: save.state.seed, mapHash: mapHash(save.state), stateHash },
+      { type: 'started', seed: save.state.seed, mapHash: mapHash(save.state), stateHash, practice: !!save.practice },
       ...this.publish(null),
-      { type: 'loaded', info: this.info(), stateHash, ...save.rulesHash !== rulesHash() && { warning: 'This game was saved with different game data. It may not play as before.' } }
+      { type: 'attacks', list: this.attacks },
+      { type: 'loaded', info: this.info(), stateHash, ...save.rulesHash !== rulesHash() && { warning: 'This game was saved with different game data. It may not play as before.' } },
+      // a game closed during a battle comes back to it, on the round it had reached
+      ...this.war ? this.openNext() : []
     ];
   }
 
@@ -133,11 +168,14 @@ export class Host {
   }
 
   private orders(list: Order[]): FromWorker[] {
+    if (this.war) return [{ type: 'error', message: WAITING }];
     const refused = list.filter(o => !this.take(o)).length;
     return [...refused ? [{ type: 'error' as const, message: `${refused} order(s) refused` }] : [], ...this.publish(undefined)];
   }
 
   private act(a: Action): FromWorker[] {
+    // once movement has been shown, the turn's orders stand
+    if (this.war) return [{ type: 'acted', error: WAITING }, ...this.publish(undefined)];
     const error = this.perform(a);
     return [{ type: 'acted', ...error && { error } }, ...this.publish(undefined)];
   }
@@ -196,7 +234,7 @@ export class Host {
       case 'order': {
         const x = a.cell % S.w, y = Math.floor(a.cell / S.w);
         force(a.fleet);
-        const ok = this.take({ t: 'fleet', fleet: a.fleet, order: a.order, x, y, arg: a.arg });
+        const ok = this.take({ t: 'fleet', fleet: a.fleet, order: a.order, x, y, arg: a.arg, ...a.liberate !== undefined && { liberate: a.liberate } });
         if (ok) this.holds.delete(a.fleet);
         return ok ? undefined : a.order === 'move' ? 'Out of supply range, or closed by a treaty.' : 'That order cannot be given there.';
       }
@@ -239,7 +277,26 @@ export class Host {
       case 'fieldDb': return fieldDb(S, p);
       case 'objectDb': return objectDb(S, p);
       case 'fleets': return taskForces(S, p, this.holds);
+      case 'attack': return this.attackView(S, q.fleet);
     }
+  }
+
+  /** What an attack by this task force faces, at its target or where it stands. Only for a system in sight. */
+  private attackView(S: State, fleet: number): AttackView | null {
+    const p = this.player, f = S.fleets.find(g => g.id === fleet && g.owner === p && g.ships.length);
+    if (!f) return null;
+    const o = f.order?.t === 'attack' ? f.order : null;
+    const sys = sysAt(S, o?.x ?? f.x, o?.y ?? f.y);
+    if (!sys || !sys.pop || sys.owner === p || (sys.owner >= 0 && status(S, p, sys.owner) !== WAR)) return null;
+    const at = sys.y * S.w + sys.x;
+    if (!sight(S, p).seen[at]) return null;
+    // the odds are those of the task force standing at the system
+    const there = { ...f, x: sys.x, y: sys.y };
+    const { fire, ...rest } = attackOutlook(S, there, sys, !!o?.liberate);
+    return {
+      fleet, cell: at, system: sys.name, owner: CIVS[sys.owner >= 0 ? civIndex(S, sys.owner) : sys.civ]?.short ?? 'no one', here: f.x === sys.x && f.y === sys.y,
+      ordered: !!o, liberate: !!o?.liberate, population: sys.pop, fire, ...rest
+    };
   }
 
   private totals(S: State): TurnSummary {
@@ -251,16 +308,148 @@ export class Host {
   }
 
   private endTurn(now: () => number): FromWorker[] {
-    const S = this.game(), t0 = now(), before = this.totals(S);
-    const orders = allAiOrders(S);
+    if (this.war) return [{ type: 'error', message: WAITING }];
+    const S = this.game();
+    // a practice turn is only its battle: the computer gives no orders
+    const orders: Order[][] = this.practice ? Array.from({ length: NE }, () => []) : allAiOrders(S);
     if (S.humans.includes(this.player)) orders[this.player] = this.pending;
     // with the computer playing every side, it also plays on past a win
     else if (S.winner && !S.playOn) orders[S.empires.findIndex(E => E.alive)].push({ t: 'continue' });
+    if (S.setup.combat !== 'Automatic' && S.humans.includes(this.player)) {
+      const { state, battles } = previewBattles(S, orders);
+      if (battles.length) {
+        this.war = { orders, records: [] }; this.after = state;
+        const out = this.openNext();
+        // a battle found beforehand can be gone once earlier ones are fought
+        return this.war ? out : [...out];
+      }
+    }
+    return this.resolve(orders, [], now);
+  }
+
+  private resolve(orders: Order[][], records: BattleRecord[], now: () => number): FromWorker[] {
+    const S = this.game(), t0 = now(), before = this.totals(S), reports: AttackReport[] = [];
+    this.war = null; this.after = null; this.fight = null;
     this.pending = []; this.preview = null;
-    resolveTurn(S, orders);
-    const ms = now() - t0, after = this.totals(S);
+    resolveTurn(S, orders, { battles: records, reports });
+    const ms = now() - t0, after = this.totals(S), p = this.player;
+    const name = (e: number) => e < 0 ? 'no one' : CIVS[civIndex(S, e)].short;
+    this.attacks = reports.filter(r => r.attacker === p || r.defender === p).map(({ sys, attacker, defender, ...r }) => ({
+      ...r, cell: S.systems[sys].y * S.w + S.systems[sys].x, system: S.systems[sys].name, attacker: name(attacker), defender: name(defender), mine: attacker === p
+    }));
     const summary = { turn: after.turn, credits: after.credits - before.credits, population: after.population - before.population, systems: after.systems - before.systems, ships: after.ships - before.ships };
-    return [...this.publish(summary), { type: 'turnDone', turn: S.turn, ms, stateHash: hash(S) }];
+    return [...this.publish(summary), { type: 'attacks', list: this.attacks }, { type: 'turnDone', turn: S.turn, ms, stateHash: hash(S) }];
+  }
+
+  /** Brings up the next battle, or, with none left, resolves the turn with those the player fought. */
+  private openNext(): FromWorker[] {
+    const war = this.war!, S = this.game();
+    this.after ??= previewBattles(S, war.orders).state;
+    const next = nextBattle(this.after, war.records.filter(r => r.done));
+    if (!next) {
+      const done = this.resolve(war.orders, war.records, () => 0);
+      return [{ type: 'battle', info: null, frames: [], from: 0 }, ...done];
+    }
+    const battle = next.battle, side = next.watch ? -1 : battle.powers.findIndex(p => p === this.player);
+    const same = (r: BattleRecord) => r.turn === battle.turn && r.sector === battle.sector && r.powers[0] === battle.powers[0] && r.powers[1] === battle.powers[1] && r.start === battle.start;
+    let record = war.records.find(r => !r.done && same(r));
+    if (!record) {
+      // an unfinished record that no longer matches anything, after a change to the game's data, is dropped
+      war.records = war.records.filter(r => r.done);
+      record = { sector: battle.sector, turn: battle.turn, powers: battle.powers, start: battle.start, hailed: null, log: [], auto: false, fought: false, done: false };
+      war.records.push(record);
+    }
+    const powers = battle.powers.map(p => powerView(this.after, p)), numbers = numbering(battle);
+    const fight: Fight = { battle, record, side, numbers, powers, hailRefused: false, frames: [frameOf(battle, side, numbers, powers, [])] };
+    fight.battle = replayBattle(this.after, battle, record, (b, seen) => fight.frames.push(frameOf(b, side, numbers, powers, seen)));
+    this.fight = fight;
+    this.battleSteps++;
+    return [this.battleMessage(0)];
+  }
+
+  private battleMessage(from: number): FromWorker {
+    const f = this.fight!;
+    return { type: 'battle', info: this.battleInfo(f), frames: f.frames.slice(from), from };
+  }
+
+  private battleInfo(f: Fight): BattleInfo {
+    const S = this.after!, b = f.battle, x = b.sector % S.w, y = Math.floor(b.sector / S.w), sys = sysAt(S, x, y);
+    const known = sys && S.empires[this.player].known[sys.id] !== -2;
+    const place = known ? sys.name : `sector ${x + 1}-${y + 1}`;
+    const names = f.powers.map(p => p.short), foe = f.side < 0 ? -1 : 1 - f.side;
+    let contact: string;
+    if (f.side < 0) contact = `The ${names[0]} and the ${names[1]} are fighting in your system. You may watch, but give no orders.`;
+    else {
+      const mine = b.powers[f.side], them = b.powers[foe];
+      const why = status(S, mine, them) === WAR ? 'You are at war.' : raiding(S, them, mine, b.sector) ? 'They are raiding you.' : 'You are raiding them.';
+      contact = `Your forces meet the ${names[foe]} at ${place}. ${why}`;
+    }
+    const planet = sys?.planets.find(p => !['UNINHABITABLE', 'HOSTILE'].includes(p.type))?.type ?? sys?.planets[0]?.type;
+    return {
+      key: `${b.turn}:${b.sector}:${b.powers.join('-')}`, side: f.side, stage: f.record.fought ? 'fight' : 'initiate', auto: f.record.auto,
+      place, contact, planet: planet ? planet.toLowerCase().replace(/[ _]/g, '') : null, hailRefused: f.hailRefused,
+      result: b.done ? this.battleOutcome(f, place) : null, forecastRuns: R.battle.forecastRuns
+    };
+  }
+
+  private battleOutcome(f: Fight, place: string): { title: string; text: string } {
+    const r = battleResult(f.battle), names = f.powers.map(p => p.short);
+    const lost = (s: number) => `${s === f.side ? 'you' : `the ${names[s]}`} lost ${r.lost[s]}`;
+    const fled = [0, 1].filter(s => r.gone[s].length).map(s => ` ${r.gone[s].length} of ${s === f.side ? 'your' : `the ${names[s]}`} ships retreated.`).join('');
+    const title = r.hail ? (r.rounds ? `The battle at ${place} is broken off` : `No battle at ${place}`)
+      : r.winner < 0 ? (fled ? `The battle at ${place} is over` : `Draw at ${place}`)
+        : f.side < 0 ? `The ${names[r.winner]} hold ${place}` : r.winner === f.side ? `Victory at ${place}` : `Defeat at ${place}`;
+    const text = r.hail && !r.rounds ? 'Every side hailed. No shot was fired.' : `After ${r.rounds} turn${r.rounds === 1 ? '' : 's'}, ${lost(0)} and ${lost(1)} ship${r.lost[1] === 1 ? '' : 's'}.${fled}`;
+    return { title, text };
+  }
+
+  private battle(act: BattleAct): FromWorker[] {
+    const f = this.fight;
+    if (!this.war || !f) return [{ type: 'error', message: 'There is no battle to fight.' }];
+    const { record } = f, from = f.frames.length;
+    const step = (orders: BattleOrders | null) => {
+      const both: (BattleOrders | null)[] = [null, null];
+      if (f.side >= 0) both[f.side] = orders;
+      const seen: BEvent[] = [];
+      f.battle = stepBattle(f.battle, both, seen);
+      record.log = f.battle.log;
+      f.frames.push(frameOf(f.battle, f.side, f.numbers, f.powers, seen));
+    };
+    if (act.a === 'end') {
+      if (!f.battle.done) return [{ type: 'error', message: 'The battle is not over.' }];
+      record.done = true;
+      this.fight = null;
+      this.battleSteps++;
+      return this.openNext();
+    }
+    if (f.battle.done) return [{ type: 'error', message: 'The battle is over.' }];
+    if (act.a === 'hail') {
+      if (record.fought || f.side < 0) return [{ type: 'error', message: 'It is too late to hail.' }];
+      const after = hailBattle(f.battle, f.side);
+      if (after.done) { f.battle = after; record.hailed = f.side; record.fought = true; f.frames.push(frameOf(after, f.side, f.numbers, f.powers, [{ k: 'hail' }])); }
+      else f.hailRefused = true;
+    } else if (act.a === 'fight') record.fought = true;
+    else if (act.a === 'auto') {
+      // only from the Initiate Combat window: the whole battle at once
+      if (record.fought) return [{ type: 'error', message: 'The battle has begun.' }];
+      record.fought = true; record.auto = true;
+      while (!f.battle.done) step(null);
+    } else {
+      record.fought = true;
+      record.auto ||= act.auto;
+      step(record.auto || f.side < 0 ? null : act.orders);
+    }
+    this.battleSteps++;
+    return [this.battleMessage(from)];
+  }
+
+  private forecast(orders: BattleOrders | null): Forecast | null {
+    const f = this.fight;
+    if (!f || f.side < 0 || f.battle.done) return null;
+    const both: (BattleOrders | null)[] = [null, null];
+    both[f.side] = orders;
+    const r = forecast(f.battle, both, R.battle.forecastRuns, f.side);
+    return { win: r.win[f.side], draw: r.draw, loss: r.win[1 - f.side], mine: r.lost[f.side] ?? 0, theirs: r.lost[1 - f.side] };
   }
 
   /** For tests: the engine's own invariants on the current game. */

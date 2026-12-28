@@ -4,7 +4,7 @@ import { apply, legal } from './orders.ts';
 import { governorOrders } from './governor.ts';
 import { movementPhase, look } from './movement.ts';
 import { battlePhase, invasionPhase, playerBattles } from './combat.ts';
-import type { BattleState } from './combat.ts';
+import type { PlayedBattle, AttackReport } from './combat.ts';
 import { foodPhase, productionPhase, tradePhase, researchPhase, upgradePhase } from './economy.ts';
 import { moralePhase, unrestPhase } from './morale.ts';
 import { diplomacyPhase } from './diplomacy.ts';
@@ -45,21 +45,26 @@ function openTurn(S: State, ordersByEmpire: (Order[] | undefined)[]) {
 export function previewBattles(S: State, ordersByEmpire: (Order[] | undefined)[]): { state: State; battles: { sector: number; powers: [number, number]; watch?: true }[] } {
   const state = structuredClone(S);
   const done = over(state, ordersByEmpire);
-  if (!done) openTurn(state, ordersByEmpire);
+  if (!done) {
+    state.blocks = state.blocks.filter(b => b.until > state.turn);
+    // copied, so nothing the preview does can reach the orders the turn is later resolved with
+    openTurn(state, structuredClone(ordersByEmpire));
+  }
   return { state, battles: done ? [] : playerBattles(state) };
 }
 
 /**
  * Advances the game one turn, in place, and returns it. Orders are indexed by empire. `battles` holds the
- * battles the players fought themselves; any other battle is auto-resolved.
+ * battles the players fought themselves; any other battle is auto-resolved. `reports` is filled with what each
+ * Attack System order did.
  */
-export function resolveTurn(S: State, ordersByEmpire: (Order[] | undefined)[], opts: { battles?: BattleState[] } = {}): State {
+export function resolveTurn(S: State, ordersByEmpire: (Order[] | undefined)[], opts: { battles?: PlayedBattle[]; reports?: AttackReport[] } = {}): State {
   if (over(S, ordersByEmpire)) return S;
   S.blocks = S.blocks.filter(b => b.until > S.turn);
   openTurn(S, ordersByEmpire);
   // 3-4. battles, invasions
   battlePhase(S, opts.battles);
-  invasionPhase(S);
+  invasionPhase(S, opts.reports);
   // 5-7. population and food, production and maintenance, trade
   foodPhase(S);
   const outs = new Map<number, Out>();

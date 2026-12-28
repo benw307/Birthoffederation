@@ -179,7 +179,7 @@ export function decisions(S: State, player: number, holds: Holds = new Map()): D
     const foes = S.fleets.filter(f => f.ships.length && cell(S, f.x, f.y) === c && status(S, player, f.owner) === WAR && f.owner !== player && visibleFleet(S, f, seen));
     if (!foes.length) continue;
     const n = foes.reduce((a, f) => a + f.ships.length, 0), own = mine.find(f => cell(S, f.x, f.y) === c);
-    list.push({ kind: 'battle', id: own?.id ?? -1, cell: c, title: `Battle at ${at(c)}`, sub: `${shipCount(n)} of the ${CIVS[civIndex(S, foes[0].owner)].short} are here. The computer fights it when the turn ends.`, insignia: insignia(foes[0].owner) });
+    list.push({ kind: 'battle', id: own?.id ?? -1, cell: c, title: `Battle at ${at(c)}`, sub: `${shipCount(n)} of the ${CIVS[civIndex(S, foes[0].owner)].short} are here. ${S.setup.combat === 'Automatic' ? 'The computer fights it' : 'You choose how to fight it'} when the turn ends.`, insignia: insignia(foes[0].owner) });
   }
   for (const p of S.proposals) if (p.to === player) {
     const who = CIVS[civIndex(S, p.from)].short;

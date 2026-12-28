@@ -20,6 +20,19 @@ export type BShip = {
 export type Choice = { order: BOrder; target?: number; ship?: number };
 /** `groups` is keyed by group number; `ships` gives one ship its own order, or null to return it to its group. */
 export type BattleOrders = { groups?: Record<number, Choice>; ships?: Record<number, Choice | null> };
+/**
+ * What happened in a round, for the screen's animation and Tactical Events log. Recording it uses no dice, so a
+ * battle goes the same way whether or not anyone is watching. `side` is the side of the ship or group named.
+ */
+export type BEvent =
+  | { k: 'uncloak'; side: number; group: number }
+  | { k: 'range'; a: number; b: number; band: number; closer: boolean }
+  | { k: 'hit'; side: number; from: number; to: number; torp: boolean; shield: number; hull: number }
+  | { k: 'ram'; side: number; from: number; to: number; shield: number; hull: number }
+  | { k: 'miss'; side: number; from: number; to: number }
+  | { k: 'kill'; side: number; ship: number }
+  | { k: 'left'; side: number; group: number }
+  | { k: 'hail' };
 export type View = { round: number; side: number; group: number; m: Melee };
 /** Undefined keeps the group's order; a cloaked group stays cloaked. */
 export type Policy = (v: View) => Choice | undefined;
@@ -194,14 +207,18 @@ function victim(m: Melee, side: number, t: number): BShip | undefined {
   return best;
 }
 
-type Shot = { s: number; t: number; dmg: number; from: BShip | null; prey: number | null };
+type Shot = { s: number; t: number; dmg: number; from: BShip | null; prey: number | null; torp?: boolean; ram?: number };
 
 /** Resolves one round in place. A group without a choice keeps its order and target. */
-export function round(m: Melee, orders: (BattleOrders | undefined)[], rand: Rand): void {
+export function round(m: Melee, orders: (BattleOrders | undefined)[], rand: Rand, seen?: BEvent[]): void {
   if (m.done) return;
   const G = m.groups, luck = m.luck;
   const n = ++m.round;
-  for (let s = 0; s < 2; s++) issue(m, s, orders[s]);
+  for (let s = 0; s < 2; s++) {
+    const hidden = seen ? new Set(G[s].flatMap(g => g.cloaked ? g.ships.map(x => x.ref) : [])) : null;
+    issue(m, s, orders[s]);
+    if (hidden?.size) G[s].forEach((g, i) => { if (!g.cloaked && g.ships.some(x => hidden.has(x.ref))) seen!.push({ k: 'uncloak', side: s, group: i }); });
+  }
   for (let s = 0; s < 2; s++) for (const g of G[s]) {
     if (!present(g) || g.cloaked) continue;
     g.streak = g.order === g.prev ? g.streak + 1 : 1;
@@ -234,6 +251,7 @@ export function round(m: Melee, orders: (BattleOrders | undefined)[], rand: Rand
     if (!present(x) || !present(y)) return;
     const band = m.band[i][j], v = band + Math.max(-1, Math.min(1, pull(x, j, band) + pull(y, i, band)));
     m.band[i][j] = v;
+    if (v !== band) seen?.push({ k: 'range', a: i, b: j, band: v, closer: v > band });
   }));
   // fire, everything computed from the state at the start of the round
   const shots: Shot[] = [];
@@ -253,7 +271,7 @@ export function round(m: Melee, orders: (BattleOrders | undefined)[], rand: Rand
       const ship = g.ships.find(x => x.hull > 0);
       if (ship && at === CLOSE) {
         rammed.push(ship);
-        shots.push({ s: 1 - s, t, dmg: ship.hull, from: null, prey: g.prey });
+        shots.push({ s: 1 - s, t, dmg: ship.hull, from: null, prey: g.prey, ram: ship.ref });
       }
       return;
     }
@@ -275,6 +293,7 @@ export function round(m: Melee, orders: (BattleOrders | undefined)[], rand: Rand
       let hit = Math.floor(ship.acc * (100 - ev) / 10); // permille
       hit = Math.max(B.hitMin * 10, Math.min(B.hitMax * 10, hit));
       hit = Math.floor(hit * fire / 100);
+      const before = shots.length;
       const nb = Math.floor((ship.beamN * ship.beamR * hit + rand(100) * 1000) / 100000);
       if (nb) {
         const dmg = Math.floor(ship.beamD * beamMod * luck[s] * bonus / 1000000);
@@ -284,15 +303,19 @@ export function round(m: Melee, orders: (BattleOrders | undefined)[], rand: Rand
         const nt = Math.floor((ship.torpN * hit + rand(100) * 10) / 1000);
         if (nt) {
           const dmg = Math.floor(ship.torpD * torpMod * luck[s] * bonus / 1000000);
-          for (let k = 0; k < nt; k++) shots.push({ s: 1 - s, t, dmg, from: ship, prey });
+          for (let k = 0; k < nt; k++) shots.push({ s: 1 - s, t, dmg, from: ship, prey, torp: true });
         }
       }
+      if (shots.length === before) seen?.push({ k: 'miss', side: 1 - s, from: ship.ref, to: lead.ref });
     }
     if (shooting) { fired.push(g); if (torps) g.torpAt = n; }
   });
   for (const g of fired) g.ambush = false;
   // damage: one ship of the target class at a time, largest hull first, shields then hull
-  for (const ship of rammed) ship.hull = 0;
+  for (const ship of rammed) {
+    ship.hull = 0;
+    seen?.push({ k: 'kill', side: G[0].some(g => g.ships.includes(ship)) ? 0 : 1, ship: ship.ref });
+  }
   for (const shot of shots) {
     let ship: BShip | undefined;
     if (shot.prey !== null) ship = G[shot.s][shot.t].ships.find(x => x.ref === shot.prey && x.hull > 0)
@@ -305,13 +328,18 @@ export function round(m: Melee, orders: (BattleOrders | undefined)[], rand: Rand
     const hurt = Math.min(ship.hull, Math.floor(d * ship.dc / 100));
     ship.hull -= hurt;
     if (shot.from) shot.from.dealt += soak + hurt;
+    if (seen) {
+      if (shot.from) seen.push({ k: 'hit', side: shot.s, from: shot.from.ref, to: ship.ref, torp: !!shot.torp, shield: soak, hull: hurt });
+      else seen.push({ k: 'ram', side: shot.s, from: shot.ram!, to: ship.ref, shield: soak, hull: hurt });
+      if (ship.hull <= 0) seen.push({ k: 'kill', side: shot.s, ship: ship.ref });
+    }
   }
   // hail: every group still in the battle holds its fire and calls, or the other side is one that accepts
   const hails = (s: number) => { const on = G[s].filter(present); return on.length > 0 && on.every(g => !g.cloaked && g.order === 'hail'); };
-  if ([0, 1].every(s => hails(s) || (m.acceptsHail[s] && hails(1 - s)))) { m.hail = true; m.done = true; return; }
+  if ([0, 1].every(s => hails(s) || (m.acceptsHail[s] && hails(1 - s)))) { m.hail = true; m.done = true; seen?.push({ k: 'hail' }); return; }
   // recharge and retreat
   const fastest = G.map(side => side.reduce((a, g) => present(g) && !isStation(g) ? Math.max(a, ...g.ships.map(x => x.hull > 0 ? x.speed : 0)) : a, 0));
-  for (let s = 0; s < 2; s++) for (const g of G[s]) {
+  for (let s = 0; s < 2; s++) for (const [i, g] of G[s].entries()) {
     if (!present(g)) continue;
     const mult = g.order === 'evade' && !isStation(g) ? 2 : 1;
     let speed = 99;
@@ -320,7 +348,7 @@ export function round(m: Melee, orders: (BattleOrders | undefined)[], rand: Rand
       speed = Math.min(speed, ship.speed);
       ship.shield = Math.min(ship.maxShield, ship.shield + Math.floor(ship.maxShield * ship.recharge * mult / 100));
     }
-    if (g.order === 'retreat' && !g.cloaked && g.streak >= (speed < fastest[1 - s] ? B.slowRetreatRounds : B.retreatRounds)) g.left = true;
+    if (g.order === 'retreat' && !g.cloaked && g.streak >= (speed < fastest[1 - s] ? B.slowRetreatRounds : B.retreatRounds)) { g.left = true; seen?.push({ k: 'left', side: s, group: i }); }
   }
   m.done = over(m);
 }

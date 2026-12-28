@@ -54,6 +54,7 @@ describe('worker host', () => {
     expect(host.handle({ type: 'endTurn' })[0].type).toBe('error');
     host.handle({ type: 'newGame', options: { seed: 1, size: 'Small' } });
     expect(host.handle({ type: 'orders', list: [{ t: 'buy', sys: 9999 }] })[0].type).toBe('error');
-    expect(host.handle({ type: 'hail', battle: 1 })[0].type).toBe('error');
+    // a battle message with no battle on
+    expect(host.handle({ type: 'battle', act: { a: 'hail' } })[0].type).toBe('error');
   });
 });

@@ -82,3 +82,7 @@ The owner attached the 1999 manual; notes are in `docs/manual-notes.md`.
 - The owner asked to run the game as a Claude artifact, to test it on an iPhone without a terminal. `npm run build:page` makes the one-page build (`apps/web/dist-page/game.html`). The artifact stays private to the owner.
 - That build has no offline service worker and no Home Screen install.
 
+
+## Phase 4 (2026-12-28)
+
+- The owner approved three.js 0.188.0 as the only new dependency.

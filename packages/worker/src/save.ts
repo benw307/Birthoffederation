@@ -2,9 +2,19 @@
 // (docs/design.md, Saves). Gzip is the platform's own CompressionStream, so there is no library.
 import { R, G } from '../../sim/src/data.ts';
 import type { State, Order } from '../../sim/src/types.ts';
+import type { PlayedBattle } from '../../sim/src/index.ts';
+import type { AttackResult, PracticeKind } from './protocol.ts';
 
 export const SAVE_FORMAT = 'birth-of-the-federation';
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
+
+/** `fought`: the Initiate Combat window has been answered. `done`: the player has left the finished battle. */
+export type BattleRecord = PlayedBattle & { auto: boolean; fought: boolean; done: boolean };
+/**
+ * A turn stopped for its battles. The computer's orders are kept with it, and each battle as the orders given in it:
+ * the dice come from the game's seed, so replaying them gives the same battle and there is nothing to roll again.
+ */
+export type War = { orders: Order[][]; records: BattleRecord[] };
 
 export type SaveFile = {
   format: typeof SAVE_FORMAT;
@@ -17,6 +27,10 @@ export type SaveFile = {
   pending: Order[];
   holds: [number, string][];
   locks: boolean[];
+  war: War | null;
+  /** What the last turn's Attack System orders did. */
+  attacks: AttackResult[];
+  practice: PracticeKind | null;
 };
 
 let fingerprint = '';
@@ -33,7 +47,9 @@ export function rulesHash(): string {
 /** One step per version: MIGRATIONS[n] turns a version n save into version n + 1. */
 export const MIGRATIONS: Record<number, (save: any) => any> = {
   // version 1 held only the state; version 2 keeps what the player was in the middle of
-  1: s => ({ ...s, version: 2, player: s.state.humans[0] ?? 0, pending: [], holds: [], locks: Array(6).fill(false) })
+  1: s => ({ ...s, version: 2, player: s.state.humans[0] ?? 0, pending: [], holds: [], locks: Array(6).fill(false) }),
+  // version 2 was saved before battles could be fought by hand
+  2: s => ({ ...s, version: 3, war: null, attacks: [], practice: null })
 };
 
 export function migrate(raw: any): SaveFile {

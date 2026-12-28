@@ -2,7 +2,7 @@
 import { ITEMS, NE, R, NC, FIELDS } from './data.ts';
 import { stream, mix } from './rng.ts';
 import { makeShip, autoPolicy, fixedPolicy, makeMelee, choose, round, result, fortune, allowed, present, targetable, isCommand, isStation, groupOf, hasScout, attackOf } from './battle.ts';
-import type { Side, BOrder, BShip, Choice, BattleOrders, Melee } from './battle.ts';
+import type { Side, BOrder, BShip, Choice, BattleOrders, Melee, BEvent } from './battle.ts';
 import { cell, empireBonus, startLevels, civOf, civIndex, cloakOf, fighting, raiding, hostile, isEmpire, neighbors, output, setOwner, supply, sysAt, trait, isWarship, status, WAR, SUBJUGATED, relMake, rel, armedShip, fleetRange, willing, barred, subjugatedAt, moraleBase, trimWorkers, NEUTRAL } from './state.ts';
 import { event, loseCapital, shift } from './morale.ts';
 import { remember } from './diplomacy.ts';
@@ -91,15 +91,15 @@ export function battleOrdersLegal(battle: BattleState, side: number, orders: Bat
 }
 
 /** One round in place. A side given null or nothing fights automatically. */
-function advance(battle: BattleState, ordersBySide: (BattleOrders | null | undefined)[], rand = stream(battle, 'rng')) {
-  round(battle, [0, 1].map(s => ordersBySide[s] ?? autoOrders(battle, s)), rand);
+function advance(battle: BattleState, ordersBySide: (BattleOrders | null | undefined)[], rand = stream(battle, 'rng'), seen?: BEvent[]) {
+  round(battle, [0, 1].map(s => ordersBySide[s] ?? autoOrders(battle, s)), rand, seen);
 }
 
 /**
  * Resolves one round and returns the new battle; the one passed in is not changed.
  * A side given no orders fights automatically. A group left out of a side's orders keeps its last order.
  */
-export function stepBattle(battle: BattleState, ordersBySide: (BattleOrders | null | undefined)[] = []): BattleState {
+export function stepBattle(battle: BattleState, ordersBySide: (BattleOrders | null | undefined)[] = [], seen?: BEvent[]): BattleState {
   for (let s = 0; s < 2; s++) {
     const o = ordersBySide[s];
     if (o && !battle.done && !battleOrdersLegal(battle, s, o)) throw new Error(`illegal battle orders for side ${s}`);
@@ -107,7 +107,7 @@ export function stepBattle(battle: BattleState, ordersBySide: (BattleOrders | nu
   const next = structuredClone(battle);
   if (next.done) return next;
   next.log.push([0, 1].map(s => ordersBySide[s] ? structuredClone(ordersBySide[s]!) : null));
-  advance(next, ordersBySide);
+  advance(next, ordersBySide, undefined, seen);
   return next;
 }
 
@@ -213,25 +213,40 @@ export function startBattle(S: State, sectorId: number, against?: Power): Battle
   return null;
 }
 
+/** What is kept of a battle the player fought: enough to find it again and to play it back exactly. */
+export type PlayedBattle = Pick<BattleState, 'sector' | 'turn' | 'powers' | 'start' | 'hailed' | 'log'>;
+const sameBattle = (a: PlayedBattle, b: PlayedBattle) =>
+  a.turn === b.turn && a.sector === b.sector && a.powers[0] === b.powers[0] && a.powers[1] === b.powers[1] && a.start === b.start;
+
+/** Plays the recorded rounds onto a battle that has just been set up. Only legal orders from human sides count. */
+export function replayBattle(S: State, battle: BattleState, played: PlayedBattle, each?: (b: BattleState, seen: BEvent[]) => void): BattleState {
+  if (played.hailed !== null && S.humans.includes(battle.powers[played.hailed])) battle = hailBattle(battle, played.hailed);
+  for (const entry of played.log) {
+    if (battle.done) break;
+    const seen: BEvent[] | undefined = each && [];
+    const orders = [0, 1].map(s => {
+      const o = entry[s];
+      return o && S.humans.includes(battle.powers[s]) && battleOrdersLegal(battle, s, o) ? o : null;
+    });
+    battle.log.push(orders);
+    advance(battle, orders, undefined, seen);
+    each?.(battle, seen!);
+  }
+  return battle;
+}
+
 /**
  * Fights a battle out. A battle the player fought is replayed from their orders, so only legal orders count and
  * only for human sides; rounds they did not play are automatic.
  */
-function resolve(S: State, battle: BattleState, played: BattleState[]) {
-  const mine = played.find(b => b.turn === battle.turn && b.sector === battle.sector && b.powers[0] === battle.powers[0] && b.powers[1] === battle.powers[1] && b.start === battle.start);
-  if (mine && mine.hailed !== null && S.humans.includes(battle.powers[mine.hailed])) battle = hailBattle(battle, mine.hailed);
-  for (const entry of mine?.log ?? []) {
-    if (battle.done) break;
-    advance(battle, [0, 1].map(s => {
-      const o = entry[s];
-      return o && S.humans.includes(battle.powers[s]) && battleOrdersLegal(battle, s, o) ? o : null;
-    }));
-  }
+function resolve(S: State, battle: BattleState, played: PlayedBattle[]) {
+  const mine = played.find(b => sameBattle(b, battle));
+  if (mine) battle = replayBattle(S, battle, mine);
   while (!battle.done) advance(battle, []);
   return result(battle);
 }
 
-function battle(S: State, p: Power, q: Power, x: number, y: number, played: BattleState[]) {
+function battle(S: State, p: Power, q: Power, x: number, y: number, played: PlayedBattle[]) {
   const bt = setupBattle(S, p, q, x, y);
   if (!bt) return;
   const start = bt.groups.map(side => side.flatMap(g => g.ships.map(s => s.ref)));
@@ -269,7 +284,26 @@ function battle(S: State, p: Power, q: Power, x: number, y: number, played: Batt
   removeEmpty(S);
 }
 
-export function battlePhase(S: State, played: BattleState[] = []) {
+/**
+ * The next battle the players are part of, or may watch, after those already played. `after` is the state once
+ * movement is done (previewBattles); it is not changed. Battles are taken in the order the turn will fight them,
+ * each on what the ones before it left, so what is shown is what will be resolved.
+ */
+export function nextBattle(after: State, played: PlayedBattle[]): { battle: BattleState; watch: boolean } | null {
+  const S = structuredClone(after);
+  for (const [c, p, q] of meetings(S)) {
+    if (!fighting(S, p, q, c)) continue;
+    const x = c % S.w, y = Math.floor(c / S.w), mine = S.humans.includes(p) || S.humans.includes(q);
+    if (mine || humanSystem(S, c)) {
+      const next = setupBattle(S, p, q, x, y);
+      if (next && !played.some(b => sameBattle(b, next))) return { battle: next, watch: !mine };
+    }
+    battle(S, p, q, x, y, played);
+  }
+  return null;
+}
+
+export function battlePhase(S: State, played: PlayedBattle[] = []) {
   // fleets that retreat during this phase do not start new battles until next turn
   for (const [c, p, q] of meetings(S)) if (fighting(S, p, q, c)) battle(S, p, q, c % S.w, Math.floor(c / S.w), played);
 }
@@ -332,28 +366,78 @@ export function conquer(S: State, sys: System, p: Power) {
   }
 }
 
+/** What an Attack System order faces as things stand. */
+export type AttackOutlook = {
+  batteries: number; shield: number; fire: number; troops: number; defence: number; transports: number;
+  /** Defending warships in the sector stop the attack. */
+  blocked: boolean;
+  defencesDown: boolean;
+  /** Whether troops would land this turn. */
+  land: boolean;
+  /** Whether freeing the system for its own race is a choice here. */
+  canLiberate: boolean;
+  /** Chance a landing takes the system, in percent. */
+  odds: number;
+  /** What a turn of bombardment would do. */
+  bombard: { pop: number; facilities: number; battery: boolean };
+};
+export function attackOutlook(S: State, f: Fleet, sys: System, liberating = false): AttackOutlook {
+  const inv = R.invasion, out = output(S, sys);
+  // shield generators grow with the owner's energy research
+  const energyTech = isEmpire(sys.owner) ? S.empires[sys.owner].level[FIELDS.indexOf('Energy')] : startLevels()[FIELDS.indexOf('Energy')];
+  const shield = Math.floor(((out.bonus.PlanetaryShielding ?? 0) * inv.shieldPerBonus + (out.bonus.ShieldPerEnergyTech ?? 0) * energyTech) * (100 + (out.bonus.PercentPlanetaryShielding ?? 0)) / 100);
+  let fire = 0;
+  for (const s of f.ships) if (armedShip(s.d)) { const d = ITEMS[s.d]; fire += Math.floor(d.beam![0] * d.beam![1] * d.beam![2] / 100) + d.torp![0] * d.torp![1]; }
+  const down = out.batteries === 0 && (shield === 0 || fire > shield);
+  const race = subjugatedAt(S, sys), canLiberate = isEmpire(f.owner) && race >= 0 && race !== f.owner;
+  const troops = troopStrength(S, f.owner, f.ships), defence = groundDefense(S, sys);
+  // only land when the odds are not hopeless; until then the guns keep working
+  const land = down && troops > 0 && troops * 2 >= defence;
+  let won = 0, all = 0;
+  for (const help of canLiberate && liberating ? [0, inv.liberationHelpPct] : [0]) {
+    const weight = !(canLiberate && liberating) ? 1 : help ? inv.liberationHelpChancePct : 100 - inv.liberationHelpChancePct;
+    const strength = Math.floor(troops * (100 + help) / 100);
+    for (let a = inv.rollMin; a <= inv.rollMax; a++) for (let d = inv.rollMin; d <= inv.rollMax; d++) { all += weight; if (strength * a > defence * d) won += weight; }
+  }
+  const net = fire ? Math.max(0, fire - shield) : 0;
+  return {
+    batteries: out.batteries, shield, fire, troops, defence, transports: f.ships.filter(s => ITEMS[s.d].role === 'Transport').length,
+    blocked: S.fleets.some(g => g.x === f.x && g.y === f.y && hostile(S, f.owner, g.owner) && g.ships.some(s => isWarship(s.d))),
+    defencesDown: down, land, canLiberate, odds: troops > 0 ? Math.round(won * 100 / all) : 0,
+    bombard: {
+      pop: Math.floor(net / inv.bombardPopDivisor), facilities: Math.floor(net / inv.bombardFacilityDivisor),
+      battery: !!sys.batteries.length && net >= ITEMS[sys.batteries[0]].hull! + ITEMS[sys.batteries[0]].shield!
+    }
+  };
+}
+
+/** What one Attack System order did in a turn, for the screens. It is not part of the state. */
+export type AttackReport = {
+  attacker: Power; defender: Power; sys: number; result: 'blocked' | 'held' | 'bombarded' | 'taken' | 'liberated' | 'repulsed';
+  shield: number; fire: number; pop: [number, number]; facilities: number; batteries: number;
+  troops: number; defence: number; transports: number; helped: boolean;
+};
+
 /** Attack System: armed ships break the batteries and shields and bombard; transports land once defences are down. */
-export function invasionPhase(S: State) {
+export function invasionPhase(S: State, reports?: AttackReport[]) {
   const rand = stream(S.rand, 'combat'), inv = R.invasion;
   for (const f of S.fleets) {
     const o = f.order;
     if (!o || o.t !== 'attack' || !f.ships.length || f.x !== o.x || f.y !== o.y) continue;
     const sys = sysAt(S, f.x, f.y);
     if (!sys || !sys.pop || sys.owner === f.owner || (sys.owner >= 0 && !hostile(S, f.owner, sys.owner))) { f.order = null; continue; }
+    const at = attackOutlook(S, f, sys, o.liberate);
+    const facilities = () => sys.fac.reduce((a, b) => a + b, 0);
+    const before = { pop: sys.pop, facilities: facilities(), batteries: sys.batteries.length, defender: sys.owner };
+    const report = (result: AttackReport['result'], troops = 0, defence = 0, transports = 0, helped = false) => reports?.push({
+      attacker: f.owner, defender: before.defender, sys: sys.id, result, shield: at.shield, fire: at.fire, pop: [before.pop, sys.pop],
+      facilities: Math.max(0, before.facilities - facilities()), batteries: Math.max(0, before.batteries - sys.batteries.length), troops, defence, transports, helped
+    });
     // defending ships block the attack
-    if (S.fleets.some(g => g.x === f.x && g.y === f.y && hostile(S, f.owner, g.owner) && g.ships.some(s => isWarship(s.d)))) continue;
-    const out = output(S, sys);
-    // shield generators grow with the owner's energy research
-    const energyTech = isEmpire(sys.owner) ? S.empires[sys.owner].level[FIELDS.indexOf('Energy')] : startLevels()[FIELDS.indexOf('Energy')];
-    const shield = Math.floor(((out.bonus.PlanetaryShielding ?? 0) * inv.shieldPerBonus + (out.bonus.ShieldPerEnergyTech ?? 0) * energyTech) * (100 + (out.bonus.PercentPlanetaryShielding ?? 0)) / 100);
-    let fire = 0;
-    for (const s of f.ships) if (armedShip(s.d)) { const d = ITEMS[s.d]; fire += Math.floor(d.beam![0] * d.beam![1] * d.beam![2] / 100) + d.torp![0] * d.torp![1]; }
-    const down = out.batteries === 0 && (shield === 0 || fire > shield);
-    const race = o.liberate ? subjugatedAt(S, sys) : -1, freeing = race >= 0 && race !== f.owner;
-    const troops = troopStrength(S, f.owner, f.ships);
-    // only land when the odds are not hopeless; until then the guns keep working
-    const land = down && troops > 0 && troops * 2 >= groundDefense(S, sys);
-    if (!land) {
+    if (at.blocked) { report('blocked'); continue; }
+    const { shield, fire, troops } = at;
+    const freeing = !!o.liberate && at.canLiberate;
+    if (!at.land) {
       if (!fire) continue;
       const net = Math.max(0, fire - shield);
       sys.pop = Math.max(1, sys.pop - Math.floor(net / inv.bombardPopDivisor));
@@ -362,16 +446,17 @@ export function invasionPhase(S: State) {
       if (sys.batteries.length && net >= ITEMS[sys.batteries[0]].hull! + ITEMS[sys.batteries[0]].shield!) sys.batteries.shift();
       event(S, sys.owner, 'bombarded');
       if (sys.owner >= 0) remember(S, sys.owner, f.owner, 'BombardedUs');
+      report(net ? 'bombarded' : 'held');
       continue;
     }
     const roll = () => inv.rollMin + rand(inv.rollMax - inv.rollMin + 1);
     // the people being freed may rise and help
     const help = freeing && rand(100) < inv.liberationHelpChancePct ? inv.liberationHelpPct : 0;
-    const attack = Math.floor(troops * (100 + help) / 100) * roll(), defence = groundDefense(S, sys) * roll();
+    const strength = Math.floor(troops * (100 + help) / 100), attack = strength * roll(), ground = at.defence, defence = ground * roll();
     f.ships = f.ships.filter(s => ITEMS[s.d].role !== 'Transport');
     f.order = null;
-    if (attack > defence) (freeing ? liberate : conquer)(S, sys, f.owner);
-    else { sys.pop = Math.max(1, sys.pop - Math.floor(troops / 2)); S.log.push({ e: f.owner, k: 'repulsed', at: sys.id }); }
+    if (attack > defence) { (freeing ? liberate : conquer)(S, sys, f.owner); report(freeing ? 'liberated' : 'taken', strength, ground, at.transports, !!help); }
+    else { sys.pop = Math.max(1, sys.pop - Math.floor(troops / 2)); S.log.push({ e: f.owner, k: 'repulsed', at: sys.id }); report('repulsed', strength, ground, at.transports, !!help); }
   }
   removeEmpty(S);
 }

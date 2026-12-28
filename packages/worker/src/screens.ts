@@ -7,7 +7,7 @@ import { sight } from '../../sim/src/movement.ts';
 import { rankOf } from '../../sim/src/battle.ts';
 import {
   aiPct, bestTier, buyCost, canQueue, canRaidShip, canTerraform, cell, civOf, cloakOf, fleetRange, fleetSpeed, fleetCount, growthRate, hasRole,
-  itemCost, maxPop, moraleLabel, output, planetMax, rating, stationDesign, sysAt, trait, unitOut, armedShip, wormholeAt, WAR
+  itemCost, maxPop, moraleLabel, output, planetMax, rating, stationDesign, sysAt, trait, unitOut, armedShip, wormholeAt, status, WAR
 } from '../../sim/src/state.ts';
 import type { State, System, Fleet, QItem, Order } from '../../sim/src/types.ts';
 import { forceName, isHeld } from './view.ts';
@@ -258,7 +258,8 @@ export function taskForces(S: State, player: number, holds: Holds): TaskForce[] 
       terraform: !sys ? [] : sys.planets.flatMap((p, k) => canTerraform(S, player, sys, k) ? [{ k, label: `${p.size.toLowerCase()} ${words(p.type)}` }] : []),
       others: own.filter(g => g !== f && g.x === f.x && g.y === f.y).map(g => ({ id: g.id, name: forceName(S, g), count: g.ships.length })),
       canSplit: f.ships.length > 1 && fleetCount(S, player) < R.fleet.maxFleets,
-      scrapCredits: !!sys && sys.owner === player
+      scrapCredits: !!sys && sys.owner === player,
+      canAttack: o?.t === 'attack' || (!!sys && !!sys.pop && sys.owner !== player && (sys.owner < 0 || status(S, player, sys.owner) === WAR))
     };
   });
 }

@@ -1,13 +1,17 @@
 // The messages between the screen and the worker (docs/design.md), and the view the screen is allowed to see.
 // Types only: the screen imports these without pulling in any rules code.
-import type { NewGame, Order } from '../../sim/src/index.ts';
+import type { NewGame, Order, BattleOrders, BOrder } from '../../sim/src/index.ts';
+export type { BattleOrders, BOrder };
 
 export type NewGameOptions = NewGame & {
   /** The computer plays every empire, the viewer's too. */
   autoplay?: boolean;
   /** Test only: reveals the whole map and fills it with this many task forces, for the frame-rate check. */
   bench?: { fleets: number };
+  /** A ready-made battle to try the battle screen with, never autosaved. */
+  practice?: PracticeKind;
 };
+export type PracticeKind = 'fleet' | 'cloak' | 'big' | 'watch' | 'attack';
 
 export type ToWorker =
   | { type: 'init' }
@@ -18,9 +22,73 @@ export type ToWorker =
   | { type: 'act'; action: Action }
   | { type: 'orders'; list: Order[] }
   | { type: 'endTurn' }
-  | { type: 'hail'; battle: number }
-  | { type: 'forecast'; battle: number; orders: unknown }
-  | { type: 'battleStep'; orders: unknown };
+  | { type: 'battle'; act: BattleAct }
+  | { type: 'forecast'; id: number; orders: BattleOrders | null };
+
+/** `turn` with `auto` hands this and every later round to the computer. `end` leaves a finished battle. */
+export type BattleAct =
+  | { a: 'hail' }
+  | { a: 'fight' }
+  | { a: 'auto' }
+  | { a: 'turn'; orders: BattleOrders; auto: boolean }
+  | { a: 'end' };
+
+export type BattleShip = {
+  ref: number; no: number;
+  /** Absent for enemy ships without a scout. */
+  hull?: number; maxHull?: number; shield?: number; maxShield?: number; beams?: [number, number, number]; torps?: [number, number]; rank?: string;
+};
+export type BattleGroup = {
+  /** The group's number in its side, which orders name it by. */
+  i: number; cls: string; type: string; art: string; station: boolean; command: boolean;
+  /** For a single ship taken from its class group, that group's number; else -1. */
+  solo: number;
+  left: boolean; cloaked: boolean; lost: number; ships: BattleShip[];
+  order?: BOrder; target?: number; aim?: number; prey?: number | null;
+  /** Own groups only. */
+  allowed?: BOrder[];
+};
+export type BattleFx = { k: 'beam' | 'torp' | 'ram' | 'kill'; from: number; to: number; shield: boolean; hull: boolean };
+/** The battle after a number of rounds, and what happened in the last of them. */
+export type BattleFrame = {
+  round: number; done: boolean; scout: boolean;
+  sides: [{ power: PowerView; groups: BattleGroup[] }, { power: PowerView; groups: BattleGroup[] }];
+  /** [group of side 0, group of side 1, band]: 0 long, 1 medium, 2 close. */
+  bands: [number, number, number][];
+  log: string[]; fx: BattleFx[];
+};
+export type BattleInfo = {
+  /** Changes with each battle, so the screen starts afresh. */
+  key: string;
+  /** The player's side, 0 or 1; -1 when only watching. */
+  side: number;
+  stage: 'initiate' | 'fight';
+  /** A round has run on Auto, so the rest run by themselves. */
+  auto: boolean;
+  place: string; contact: string;
+  /** Planet art of the system here, if there is one. */
+  planet: string | null;
+  hailRefused: boolean;
+  /** Set once the battle is over. */
+  result: { title: string; text: string } | null;
+  forecastRuns: number;
+};
+export type Forecast = { win: number; draw: number; loss: number; mine: number; theirs: number | null };
+
+export type AttackView = {
+  fleet: number; cell: number; system: string; owner: string; here: boolean;
+  /** The attack is ordered, and whether to free the system. */
+  ordered: boolean; liberate: boolean;
+  population: number; batteries: number; shield: number; fire: number; troops: number; defence: number; transports: number;
+  blocked: boolean; defencesDown: boolean; land: boolean; canLiberate: boolean; odds: number;
+  bombard: { pop: number; facilities: number; battery: boolean };
+};
+export type AttackResult = {
+  cell: number; system: string; attacker: string; defender: string; mine: boolean;
+  result: 'blocked' | 'held' | 'bombarded' | 'taken' | 'liberated' | 'repulsed';
+  shield: number; fire: number; pop: [number, number]; facilities: number; batteries: number;
+  troops: number; defence: number; transports: number; helped: boolean;
+};
 
 export type Meta = {
   title: string;
@@ -92,7 +160,7 @@ export type Action =
   | { a: 'buy'; cell: number }
   | { a: 'focus'; cell: number; focus: string | null }
   | { a: 'switch'; cell: number; item: number; on: boolean }
-  | { a: 'order'; fleet: number; order: string; cell: number; arg?: number }
+  | { a: 'order'; fleet: number; order: string; cell: number; arg?: number; liberate?: boolean }
   | { a: 'halt'; fleet: number }
   | { a: 'cloak'; fleet: number; on: boolean }
   | { a: 'hold'; fleet: number; on: boolean }
@@ -108,7 +176,8 @@ export type Query =
   | { q: 'tech' }
   | { q: 'fieldDb' }
   | { q: 'objectDb' }
-  | { q: 'fleets' };
+  | { q: 'fleets' }
+  | { q: 'attack'; fleet: number };
 
 export type PlanetView = { type: string; size: string; moons: number; rating: string; terraformable: boolean; terraformed: number };
 export type BuildOption = { key: QueueKey; name: string; group: string; cost: number; turns: number | null; detail: string; art?: string };
@@ -151,6 +220,7 @@ export type OrderChoice = {
   /** Why it is not offered; empty when it is. */
   why: string;
 };
+/** `hull` is percent left; `shield` is the strength of its shields, which are whole again by the next battle. */
 export type ShipView = { id: number; name: string; type: string; art: string; hull: number; shield: number; rank: string };
 export type TaskForce = {
   id: number; name: string; cell: number; place: string; speed: number; range: number; rangeName: string;
@@ -160,6 +230,8 @@ export type TaskForce = {
   /** Other task forces in the same sector, to redeploy into. */
   others: { id: number; name: string; count: number }[];
   canSplit: boolean; scrapCredits: boolean;
+  /** There is something for the Attack System screen to show. */
+  canAttack: boolean;
 };
 
 /** What a save is, seen from outside. */
@@ -186,11 +258,16 @@ export type Changes = {
 
 export type FromWorker =
   | { type: 'meta'; meta: Meta }
-  | { type: 'started'; seed: number; mapHash: string; stateHash: string }
+  | { type: 'started'; seed: number; mapHash: string; stateHash: string; practice: boolean }
   | { type: 'changes'; changes: Changes }
   | { type: 'events'; turn: number; events: EventView[]; summary: TurnSummary | null }
   | { type: 'decisionsNeeded'; list: Decision[] }
-  | { type: 'battle'; battle: number }
+  /**
+   * The battle waiting for the player, or null when there is none left. `frames` replace those from `from` on.
+   * `save` is the game as it now stands; the screen writes it before it shows any of this.
+   */
+  | { type: 'battle'; info: BattleInfo | null; frames: BattleFrame[]; from: number; save?: { bytes: Uint8Array; info: SaveInfo; practice: boolean }; acted?: boolean }
+  | { type: 'attacks'; list: AttackResult[] }
   /** The answer to a `query` (data) or a `save` (bytes). */
   | { type: 'reply'; id: number; data: unknown; info?: SaveInfo }
   /** An action was taken or refused; `error` says why it was refused. */

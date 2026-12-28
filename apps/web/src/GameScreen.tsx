@@ -12,6 +12,7 @@ import { Overview } from './screens/Overview.tsx';
 import { Technology } from './screens/Technology.tsx';
 import { ForceList, ForcePanel, TerraformPick } from './screens/TaskForces.tsx';
 import { Decide, TurnReport } from './screens/Turn.tsx';
+import { AttackResults } from './battle/Attack.tsx';
 import { Saves, STORAGE_NOTE, exportGame } from './screens/Saves.tsx';
 import * as storage from './storage.ts';
 import type { Decision } from '../../../packages/worker/src/protocol.ts';
@@ -141,7 +142,7 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
   }, [game.empire.turn, screen]);
 
   const keysNow = useRef({ end: () => {}, close: () => {}, open: (_: ScreenName) => {}, covered: false });
-  keysNow.current = { end: endTurn, close: closeAll, open: s => { closeAll(); setScreen(s); }, covered: screen !== null || system !== null || report || deciding };
+  keysNow.current = { end: endTurn, close: closeAll, open: s => { closeAll(); setScreen(s); }, covered: screen !== null || system !== null || report || deciding || snap.attacks.length > 0 };
   useEffect(() => {
     const keys = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).closest('input, select, textarea')) return;
@@ -286,9 +287,10 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
       {system !== null ? <SystemScreen key={system} cell={system} rev={snap.rev} onClose={() => setSystem(null)} /> : null}
       {terraformAt !== null && force !== null ? <TerraformPick force={force} cell={terraformAt} rev={snap.rev} onDone={error => { setTerraformAt(null); setAim(null); if (error) setToast(error); }} /> : null}
       {deciding ? <Decide turn={e.turn} list={snap.decisions} onGo={go} onEnd={endNow} onClose={() => setDeciding(false)} /> : null}
-      {report ? <TurnReport game={game} turn={e.turn} events={events} summary={snap.summary} auto={autoReport}
+      {report && !snap.attacks.length ? <TurnReport game={game} turn={e.turn} events={events} summary={snap.summary} auto={autoReport}
         onAuto={on => { setAutoReport(on); try { localStorage.setItem(REPORT_KEY, on ? 'on' : 'off'); } catch { /* private browsing */ } }}
         onShow={cell => { setReport(false); setSelected(cell); map.current?.center(cell); }} onClose={() => setReport(false)} /> : null}
+      {snap.attacks.length ? <AttackResults list={snap.attacks} onClose={client.clearAttacks} closeLabel="Continue" /> : null}
     </div>
   );
 }

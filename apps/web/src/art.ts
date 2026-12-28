@@ -5,6 +5,10 @@ const ships = named(import.meta.glob('../../../assets/botf2/ships/*.webp', { eag
 const planets = named(import.meta.glob('../../../assets/botf2/planets/*.webp', { eager: true, query: '?url', import: 'default' }));
 const stars = named(import.meta.glob('../../../assets/botf2/stars/{*,map/*}.webp', { eager: true, query: '?url', import: 'default' }));
 
+const stations = named(import.meta.glob(['../../../assets/botf2/stations/*.webp', '../../../assets/botf2/batteries/*.webp'], { eager: true, query: '?url', import: 'default' }));
+/** A ship, outpost, starbase or orbital battery, as a battle draws it. */
+export const unitUrl = (name: string) => shipUrl(name) ?? stations.get(name) ?? stations.get(name + '_i') ?? stations.get(name.replace(/_i+$/, ''));
+
 export const insigniaUrl = (name: string) => insignias.get(name) ?? insignias.get('__default')!;
 export const shipUrl = (name: string) => ships.get(name) ?? ships.get(name + '_i');
 export const planetUrl = (type: string) => planets.get(`${type}01`) ?? planets.get('barren01')!;

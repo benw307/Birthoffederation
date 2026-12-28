@@ -16,7 +16,15 @@ export async function endTurn(page: Page) {
   const anyway = page.getByTestId('end-anyway');
   await expect.poll(async () => await anyway.count() > 0 || Number(await game.getAttribute('data-turn')) > turn || await game.getAttribute('data-busy') === 'yes').toBe(true);
   if (await anyway.count()) await anyway.click();
-  await expect(game).toHaveAttribute('data-turn', String(turn + 1));
+  // a battle on the way is left to the computer
+  const window = page.getByTestId('initiate'), next = page.getByTestId('turn');
+  await expect.poll(async () => {
+    if (await window.count()) await page.getByTestId('auto-resolve').click();
+    else if (await next.count() && await next.textContent() === 'End' && await next.isEnabled()) await next.click();
+    const attacks = page.getByTestId('attack-done');
+    if (await attacks.count()) await attacks.click();
+    return await game.count() ? Number(await game.getAttribute('data-turn')) : 0;
+  }, { timeout: 60_000 }).toBe(turn + 1);
   await expect(game).toHaveAttribute('data-busy', 'no');
   await closeReport(page);
 }

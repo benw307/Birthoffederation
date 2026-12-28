@@ -81,6 +81,24 @@ try {
   const map = await run(`return { frames: window.__map.frames, canvas: !!document.querySelector('[data-testid=map] canvas') }`);
   console.log(`  map canvas ${map.canvas ? 'present' : 'missing'}, ${map.frames} frames drawn`);
   if (!map.canvas || !map.frames) failed++;
+  // a practice battle: the 3D view (or the 2D one without WebGL), a turn, and the battle kept over a reload
+  const open = async () => { await call('POST', `/session/${id}/url`, { url: APP }); await until(`return !!document.querySelector('[data-testid=start]')`); };
+  const press = async sel => { await until(`const b = document.querySelector(arguments[0]); return !!b && !b.disabled`, sel); await run(`document.querySelector(arguments[0]).click()`, sel); };
+  const round = n => until(`const b = document.querySelector('[data-testid=battle]'); return b && b.dataset.busy === 'no' && b.dataset.round === arguments[0] && { flat: b.dataset.flat }`, String(n));
+  await open();
+  await press('[data-practice=fleet]');
+  await press('[data-testid=fight]');
+  await until(`return !document.querySelector('[data-testid=initiate]')`);
+  await press('[data-testid=turn]');
+  const view = await round(1);
+  await sleep(1500);
+  const frames = await run(`return window.__battle ? window.__battle.frames : 0`);
+  if (process.env.BATTLE_SHOT) (await import('node:fs')).writeFileSync(process.env.BATTLE_SHOT, await call('GET', `/session/${id}/screenshot`), 'base64');
+  await open();
+  await press('[data-testid=practice-resume]');
+  await round(1);
+  console.log(`  battle: ${view.flat === 'yes' ? '2D view (no WebGL here)' : `3D view, ${frames} frames drawn`}, resumed at turn 1 after a reload`);
+  if (view.flat === 'no' && !frames) failed++;
   const shot = await call('GET', `/session/${id}/screenshot`);
   if (process.env.SHOT) (await import('node:fs')).writeFileSync(process.env.SHOT, shot, 'base64');
   await call('DELETE', `/session/${id}`);

@@ -11,14 +11,13 @@ This plan takes the proof of concept to a finished game, one phase at a time. Ea
 | Engine vs rules | The engine still has the pre-manual rules: eight combat orders, role groups and the old treaties, endgame and setup. Phase 1b closes the gap |
 | Data | BotF2 data converted to `packages/data/botf2`, with engine data in `packages/data/game.json` |
 | Art | `assets/botf2`: ships, stations, planets, stars, insignias and 3 music tracks. Portraits, building icons and sound effects still need making |
-| Screens | Only the older battle prototype (`prototype/battle`) and static mocks (`docs/mocks`) |
+| Screens | The game in `apps/web`: setup, map, system, technology, task forces, saves (Phases 2 and 3), and Tactical Combat with the Attack System screens (Phase 4, waiting for the owner's test battles) |
 
 ## Decisions the owner still needs to make
 
 | Decision | Needed before | Proposal |
 |---|---|---|
 | Per-battle luck swing of ±45% | Phase 1b | Keep it. Without it, the bigger fleet always wins |
-| three.js 0.188.0 (MIT) for the 3D battle view | Phase 4 | Approve it. The manual's battle view is 3D |
 | Dependencies for the web client (listed in `docs/design.md`) | Phase 2 | Approve the list as pinned there |
 | New art for race portraits, building icons and sound | Phase 6 | Drawn icons for now; commission or make art later |
 | Oldest iPhone and iPad to support | Phase 2 | iOS 17 or later |

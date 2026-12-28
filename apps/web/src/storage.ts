@@ -62,5 +62,9 @@ export async function latestAuto(): Promise<Record_ | undefined> {
   return (await list(AUTO_SLOTS)).filter((r): r is Record_ => !!r).sort((a, b) => b.seq - a.seq)[0];
 }
 
+/** A practice battle in progress, kept apart from the autosaves and the named slots. */
+export const PRACTICE_SLOT = 'practice';
+export const clearPractice = () => put(PRACTICE_SLOT, undefined);
+
 export const note = <T>(key: string) => get<T>(`note:${key}`);
 export const setNote = (key: string, value: unknown) => put(`note:${key}`, value);

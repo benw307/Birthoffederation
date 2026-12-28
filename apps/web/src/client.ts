@@ -2,9 +2,9 @@
 // and writes the autosave.
 import { spawnSim } from './spawn.ts';
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { autosave, latestAuto, watchStorage } from './storage.ts';
+import { autosave, latestAuto, watchStorage, read, write, clearPractice, PRACTICE_SLOT } from './storage.ts';
 import type { Record_, StorageState } from './storage.ts';
-import type { Action, Changes, Decision, EmpireView, EventView, FleetView, FromWorker, Meta, NewGameOptions, OutpostView, PowerView, Query, RouteView, SaveInfo, SystemView, ToWorker, TurnSummary, Vis, Winner } from '../../../packages/worker/src/protocol.ts';
+import type { Action, AttackResult, BattleAct, BattleFrame, BattleInfo, BattleOrders, Changes, Forecast, PracticeKind, Decision, EmpireView, EventView, FleetView, FromWorker, Meta, NewGameOptions, OutpostView, PowerView, Query, RouteView, SaveInfo, SystemView, ToWorker, TurnSummary, Vis, Winner } from '../../../packages/worker/src/protocol.ts';
 
 export type Game = {
   w: number; h: number; player: number;
@@ -27,9 +27,16 @@ export type Snapshot = {
   seed: number;
   /** The autosave to offer when the game is opened. */
   resume: Record_ | null;
+  /** The battle waiting for the player, with a picture of each round so far. */
+  battle: { info: BattleInfo; frames: BattleFrame[] } | null;
+  /** What the last turn's Attack System orders did, until the player has read it. */
+  attacks: AttackResult[];
+  /** A practice battle is on: nothing of it goes into the game's saves. `over` once it has been resolved. */
+  practice: { kind: PracticeKind | null; over: boolean } | null;
+  practiceSave: Record_ | null;
 };
 
-let snap: Snapshot = { meta: null, game: null, events: [], summary: null, decisions: [], mapHash: '', stateHash: '', busy: false, error: '', version: 0, rev: 0, turnsPlayed: 0, storage: 'opening', savedTurn: 0, seed: 0, resume: null };
+let snap: Snapshot = { meta: null, game: null, events: [], summary: null, decisions: [], mapHash: '', stateHash: '', busy: false, error: '', version: 0, rev: 0, turnsPlayed: 0, storage: 'opening', savedTurn: 0, seed: 0, resume: null, battle: null, attacks: [], practice: null, practiceSave: null };
 const listeners = new Set<() => void>();
 const set = (part: Partial<Snapshot>) => { snap = { ...snap, ...part, version: snap.version + 1 }; for (const l of listeners) l(); };
 
@@ -61,20 +68,44 @@ const worker = spawnSim();
 const waiting: ((error?: string) => void)[] = [];
 const replies = new Map<number, (data: unknown, info?: SaveInfo) => void>();
 let nextId = 1, refusal: string | undefined, benching = false;
+/** The kind of practice asked for, so it can be started again. */
+let practising: PracticeKind | null = null;
+/** Callers waiting for the battle to move on. */
+const fighting: (() => void)[] = [];
+// battle messages are taken in order, each after its save is on the device
+let battles = Promise.resolve();
 const settle = (error?: string) => { refusal = undefined; waiting.shift()?.(error); };
 
 worker.onmessage = (e: MessageEvent<FromWorker>) => {
   const m = e.data;
   if (m.type === 'meta') set({ meta: m.meta });
-  else if (m.type === 'started') set({ mapHash: m.mapHash, stateHash: m.stateHash, seed: m.seed, game: null, events: [], summary: null, decisions: [], error: '' });
+  else if (m.type === 'started') set({ mapHash: m.mapHash, stateHash: m.stateHash, seed: m.seed, game: null, events: [], summary: null, decisions: [], error: '', battle: null, attacks: [], practice: m.practice ? { kind: practising, over: false } : null });
+  else if (m.type === 'battle') {
+    battles = battles.then(async () => {
+      if (m.save) {
+        try {
+          if (m.save.practice) await write(PRACTICE_SLOT, 'Practice battle', m.save.info, m.save.bytes);
+          else { await autosave(m.save.info, m.save.bytes); set({ savedTurn: m.save.info.turn }); }
+        } catch { set({ error: 'The battle could not be saved.' }); }
+      }
+      const old = snap.battle && m.info && snap.battle.info.key === m.info.key ? snap.battle.frames.slice(0, m.from) : [];
+      set({ battle: m.info ? { info: m.info, frames: [...old, ...m.frames] } : null, busy: false });
+      fighting.shift()?.();
+    });
+  }
+  else if (m.type === 'attacks') set({ attacks: m.list });
   else if (m.type === 'changes') set({ game: apply(snap.game, m.changes) });
   else if (m.type === 'events') set({ events: m.events, summary: m.summary });
-  else if (m.type === 'turnDone') { set({ stateHash: m.stateHash ?? '', turnsPlayed: snap.turnsPlayed + 1 }); void saveNow(); }
+  else if (m.type === 'turnDone') {
+    set({ stateHash: m.stateHash ?? '', turnsPlayed: snap.turnsPlayed + 1 });
+    if (snap.practice) { set({ practice: { ...snap.practice, over: true }, practiceSave: null }); void clearPractice(); }
+    else void saveNow();
+  }
   else if (m.type === 'acted') refusal = m.error;
   else if (m.type === 'loaded') { set({ stateHash: m.stateHash, error: m.warning ?? '' }); void saveNow(); }
   else if (m.type === 'decisionsNeeded') { set({ decisions: m.list, busy: false, rev: snap.rev + 1 }); settle(refusal); }
   else if (m.type === 'reply') { replies.get(m.id)?.(m.data, m.info); replies.delete(m.id); }
-  else if (m.type === 'error') { set({ error: m.message, busy: false }); settle(m.message); }
+  else if (m.type === 'error') { set({ error: m.message, busy: false }); settle(m.message); fighting.shift()?.(); }
 };
 worker.onerror = e => { set({ error: e.message || 'The game stopped working.', busy: false }); settle(); };
 const send = (m: ToWorker) => worker.postMessage(m);
@@ -95,7 +126,8 @@ let saving = Promise.resolve();
 let soon: ReturnType<typeof setTimeout> | undefined;
 function saveNow() {
   clearTimeout(soon); soon = undefined;
-  if (benching || !snap.game) return saving;
+  // a practice game is only ever kept while its battle is on, by the battle's own saves
+  if (benching || !snap.game || snap.practice) return saving;
   const taken = saveBytes();
   return saving = saving.then(async () => {
     const s = await taken;
@@ -108,19 +140,28 @@ addEventListener('pagehide', () => { if (soon) void saveNow(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && soon) void saveNow(); });
 
 export const client = {
-  newGame: (options: NewGameOptions) => { benching = !!options.bench; set({ turnsPlayed: 0, savedTurn: 0 }); return ask({ type: 'newGame', options }).then(e => { if (!e) void saveNow(); }); },
-  load: (bytes: Uint8Array) => { benching = false; set({ turnsPlayed: 0, savedTurn: 0 }); return ask({ type: 'load', bytes }); },
+  newGame: (options: NewGameOptions) => { benching = !!options.bench; practising = options.practice ?? null; set({ turnsPlayed: 0, savedTurn: 0, practice: options.practice ? { kind: options.practice, over: false } : null }); return ask({ type: 'newGame', options }).then(e => { if (!e) void saveNow(); }); },
+  load: (bytes: Uint8Array) => { benching = false; practising = null; set({ turnsPlayed: 0, savedTurn: 0, practice: null }); return ask({ type: 'load', bytes }); },
+  /** Starts a ready-made battle. Its seed is new each time, so the dice are too. */
+  practice: (kind: PracticeKind) => client.newGame({ practice: kind, seed: crypto.getRandomValues(new Uint32Array(1))[0] >>> 1 }),
+  battle: (act: BattleAct) => new Promise<void>(done => { fighting.push(done); set({ busy: true, error: '' }); send({ type: 'battle', act }); }),
+  forecast: (orders: BattleOrders | null) => request<Forecast | null>(id => ({ type: 'forecast', id, orders })).then(r => r.data),
+  clearAttacks: () => set({ attacks: [] }),
   endTurn: () => snap.busy ? Promise.resolve(undefined) : ask({ type: 'endTurn' }),
   /** An order or a choice on a screen. Resolves with why it was refused, or nothing. */
   act: (action: Action) => ask({ type: 'act', action }, false).then(e => { if (!e) saveSoon(); return e; }),
   query: <T>(query: Query) => request<T>(id => ({ type: 'query', id, query })).then(r => r.data),
   keepPlaying: () => ask({ type: 'orders', list: [{ t: 'continue' }] }, false).then(() => saveSoon()),
-  quit: () => { void saveNow().then(() => latestAuto()).then(r => set({ resume: r ?? null })); set({ game: null, events: [], summary: null, decisions: [] }); },
+  quit: () => {
+    void saveNow().then(() => Promise.all([latestAuto(), read(PRACTICE_SLOT)])).then(([r, p]) => set({ resume: r ?? null, practiceSave: p ?? null }));
+    set({ game: null, events: [], summary: null, decisions: [], battle: null, attacks: [], practice: null });
+  },
   snapshot: () => snap
 };
 send({ type: 'init' });
 watchStorage(storage => set({ storage }));
 void latestAuto().then(r => set({ resume: r ?? null }));
+void read(PRACTICE_SLOT).then(r => set({ practiceSave: r ?? null }));
 
 export function useClient(): Snapshot {
   return useSyncExternalStore(l => { listeners.add(l); return () => listeners.delete(l); }, () => snap);

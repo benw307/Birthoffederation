@@ -27,7 +27,7 @@ Versions were checked on npm on 2026-12-28. Pin them exactly, and update them on
 | @vitejs/plugin-react | 6.4.0 | MIT | React in Vite |
 | react, react-dom | 19.3.1 | MIT | panels, sheets, dialogs |
 | pixi.js | 8.24.0 | MIT | galaxy map (WebGL) |
-| three | 0.188.0 | MIT | 3D battle view (needs the owner's approval) |
+| three | 0.188.0 | MIT | 3D battle view (approved for Phase 4; no `@types/three`, so its types are declared by hand) |
 | vitest | 5.1.2 | MIT | unit and balance tests |
 | @playwright/test | 1.66.1 | Apache-2.0 | browser tests: WebKit plus phone and tablet emulation |
 | idb | 8.0.4 | ISC | small IndexedDB wrapper |
@@ -75,8 +75,8 @@ The 1999 game slowed down from AI path searches per fleet across every sector (t
 ## Worker and messages
 
 - The simulation runs in a Web Worker, so the map stays smooth while a turn resolves.
-- **Messages from the screen:** `newGame(options)`, `load(bytes)`, `save`, `orders(list)`, `act(action)` (one choice on a screen), `query` (what one screen shows) and `endTurn()`. Phase 4 adds `hail(battle)`, `forecast(battle, orders)` and `battleStep(orders)`.
-- **Messages from the worker:** `changes` (diffs per system, fleet and empire since the last turn), `events`, `decisionsNeeded`, `acted`, `reply`, `loaded` and `turnDone`. Phase 4 adds `battle` (a battle that needs the player's orders).
+- **Messages from the screen:** `newGame(options)`, `load(bytes)`, `save`, `orders(list)`, `act(action)` (one choice on a screen), `query` (what one screen shows) `endTurn()`, `battle(act)` (hail, fight, auto, one turn, or end) and `forecast(orders)`.
+- **Messages from the worker:** `changes` (diffs per system, fleet and empire since the last turn), `events`, `decisionsNeeded`, `acted`, `reply`, `loaded`, `turnDone`, `battle` (the battle waiting, one picture per turn) and `attacks` (what the Attack System orders did). A battle picture is built field by field: it never carries the battle's dice state or fortune, and enemy statistics and orders only with a scout.
 - **Orders given during a turn:** the worker keeps the state at the start of the turn and the player's orders. Screens show a copy with the orders applied; the turn resolves from the start state. Human orders are applied before the computer's, so a task force formed on a screen keeps the same id when the turn resolves.
 - **Diffs:** the worker keeps the previous view and sends only what changed, filtered by the player's visibility. The client never sees hidden state.
 
@@ -99,9 +99,9 @@ The 1999 game slowed down from AI path searches per fleet across every sector (t
 ### Battle
 
 - **Initiate Combat** comes first, with Hail, Fight and Auto. The Tactical Combat setting (Manual or Automatic) can skip it.
-- **View:** 3D (three.js, needs approval), lazy-loaded so the map stays light. The range bands are drawn faintly. Without WebGL, a 2D top view shows the same battle.
+- **View:** 3D (three.js), lazy-loaded so the map stays light. The range bands are drawn faintly. Without WebGL, a 2D top view shows the same battle.
 - **Camera:** drag to rotate and pinch to zoom, plus Top View, Chasing View (behind the selected group), Reverse Angle (from its front), From Target, Towards Target and Reset. Keys: arrows rotate, I and O zoom, Tab cycles all ships, `<` `>` own ships, `[` `]` enemy ships.
-- **Radar:** a small mini map with the current field of view. Own ships are green circles, allied yellow triangles, enemy red squares, so shape carries the meaning too.
+- **Radar:** a small mini map with the current field of view. The left side (yours) is green circles, the other red squares, so shape carries the meaning too. A battle has two sides, so there is no separate mark for allies.
 - **Controls:** Turn (becomes End), Auto, Playback, the Tactical Events log, group cards and only the allowed orders. All at least 44 points.
 - **Reduced motion:** ships and shots jump to their places, and the camera cuts instead of flying.
 - The rules are in `docs/rules.md` section 7, and the mock is in `docs/mocks/battle3d`.
@@ -118,9 +118,11 @@ The 1999 game slowed down from AI path searches per fleet across every sector (t
 
 ## Saves
 
-- **Format:** `{ format, version, rulesHash, state, player, pending, holds, locks }` as JSON, gzipped with CompressionStream: the start of the turn, the orders given in it, task forces told to hold, and locked research sliders. The exported file is JSON wrapping those bytes as base64.
+- **Format:** `{ format, version, rulesHash, state, player, pending, holds, locks, war, attacks, practice }` as JSON, gzipped with CompressionStream: the start of the turn, the orders given in it, task forces told to hold, locked research sliders, and a battle under way. The exported file is JSON wrapping those bytes as base64.
 - **Versions:** migrations run on load, one per version step, and are tested with stored old saves.
 - **Autosave:** every turn, to 3 rotating IndexedDB slots. 12 named save slots are separate.
+- **A battle under way** (`war`, save version 3): once End Turn finds a battle, the turn's orders are fixed. The save holds the start of the turn, those orders, the computer's orders and the orders given in each battle turn. A battle's dice come from the game seed, turn, sector and powers, so replaying the logged orders gives the same battle. It is written before each result is shown, so closing the app loses nothing and reopening cannot reroll it. Loading an older save from before the turn ended does allow it to be fought again, with the same dice.
+- **Practice battles** are saved only to their own slot, never to the game's autosaves.
 - **Export and import:** a file the player can AirDrop or email to themselves. Loading the same save on another device must give the same next-turn hash; that is a test.
 - **Storage:**
   - Prompt to Add to Home Screen, since a home screen app keeps its storage much better than a Safari tab.

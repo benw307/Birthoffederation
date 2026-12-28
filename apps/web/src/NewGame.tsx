@@ -5,7 +5,7 @@ import { Saves } from './screens/Saves.tsx';
 import { insigniaUrl } from './art.ts';
 import { keepStorage, usePwa, STORAGE_TEXT } from './pwa.ts';
 import { InstallHint } from './InstallHint.tsx';
-import type { Meta } from '../../../packages/worker/src/protocol.ts';
+import type { Meta, PracticeKind } from '../../../packages/worker/src/protocol.ts';
 
 type Choice = { value: string; label: string; off?: boolean };
 function Pick({ label, choices, value, onPick }: { label: string; choices: Choice[]; value: string; onPick: (v: string) => void }) {
@@ -19,6 +19,7 @@ function Pick({ label, choices, value, onPick }: { label: string; choices: Choic
     </div>
   );
 }
+const PRACTICE: [PracticeKind, string][] = [['fleet', 'Fleet battle'], ['cloak', 'Cloaked ships'], ['big', 'Big battle'], ['watch', 'Watch others'], ['attack', 'Attack a system']];
 const same = (list: string[]): Choice[] => list.map(v => ({ value: v, label: v }));
 
 export function NewGame({ meta, busy }: { meta: Meta; busy: boolean }) {
@@ -37,7 +38,7 @@ export function NewGame({ meta, busy }: { meta: Meta; busy: boolean }) {
   const [turns, setTurns] = useState(String(meta.turnLimit));
   const [seed, setSeed] = useState('');
   const pwa = usePwa();
-  const { resume, error } = useClient();
+  const { resume, error, practiceSave } = useClient();
   const [loading, setLoading] = useState(false);
 
   const chosen = meta.empires[empire];
@@ -108,7 +109,15 @@ export function NewGame({ meta, busy }: { meta: Meta; busy: boolean }) {
             <Pick label="Random Events" choices={[{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }]} value={events ? 'on' : 'off'} onPick={v => setEvents(v === 'on')} />
             <h2 className="second">Tactical Combat</h2>
             <Pick label="Tactical Combat" choices={same(meta.combat)} value={combat} onPick={setCombat} />
-            <p className="note">Battles are resolved automatically until the battle screen is built.</p>
+            <p className="note">Manual: you are asked before each of your battles. Automatic: the computer fights them.</p>
+          </div>
+          <div className="panel" data-testid="practice-panel">
+            <h2>Test battle</h2>
+            <p className="note">A ready-made battle to try the screens. It is practice: your game and its saves are not touched.</p>
+            <div className="practice-buttons">
+              {PRACTICE.map(([kind, label]) => <button key={kind} className="btn" data-practice={kind} disabled={busy} onClick={() => void client.practice(kind)}>{label}</button>)}
+              {practiceSave ? <button className="btn pri" data-testid="practice-resume" disabled={busy} onClick={() => void client.load(practiceSave.bytes)}>Resume practice battle</button> : null}
+            </div>
           </div>
           <div className="panel">
             <h2>Galaxy seed</h2>

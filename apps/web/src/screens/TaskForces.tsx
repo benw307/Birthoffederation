@@ -4,6 +4,7 @@ import { client, useQuery } from '../client.ts';
 import { shipUrl } from '../art.ts';
 import { Screen, Confirm, cap } from './common.tsx';
 import { kind } from './SystemScreen.tsx';
+import { AttackScreen } from '../battle/Attack.tsx';
 import type { Action, OrderChoice, SystemDetail, TaskForce } from '../../../../packages/worker/src/protocol.ts';
 
 export const ORDERS: Record<string, string> = { move: 'Moving', attack: 'Attack System', avoid: 'Avoid', engage: 'Engage', buildOutpost: 'Building outpost', buildStarbase: 'Building starbase', colonize: 'Colonize', wormhole: 'Wormhole', intercept: 'Intercept', raid: 'Raid', terraform: 'Terraform', train: 'Train Crew' };
@@ -36,12 +37,14 @@ export function ForcePanel({ force, rev, aim, onAim, onClose, onSelect }: {
   const [mode, setMode] = useState<'orders' | 'redeploy' | 'scrap' | 'terraform'>('orders');
   const [picked, setPicked] = useState<number[]>([]);
   const [small, setSmall] = useState(false);
+  const [attacking, setAttacking] = useState(false);
   const [ask, setAsk] = useState<{ text: string; action: Action } | null>(null);
   const f = forces?.find(x => x.id === force);
   if (!f) return <div className="force panel"><div className="row between"><p className="dim">{forces ? 'That task force is gone.' : 'Loading…'}</p><button className="btn close" aria-label="Close task force" onClick={onClose}>&#10005;</button></div></div>;
   const act = (a: Action) => { setError(''); return client.act(a).then(e => { setError(e ?? ''); return e; }); };
   const order = (c: OrderChoice) => {
     onAim(null);
+    if (c.order === 'attack' && c.here) { setAttacking(true); return; }
     if (c.order === 'terraform' && c.here) { setMode('terraform'); return; }
     if (c.here) { void act({ a: 'order', fleet: f.id, order: c.order, cell: f.cell }); return; }
     if (c.target) { onAim(c.order); setSmall(true); }
@@ -64,7 +67,8 @@ export function ForcePanel({ force, rev, aim, onAim, onClose, onSelect }: {
             {mode === 'redeploy' ? <input type="checkbox" checked={picked.includes(s.id)} onChange={() => setPicked(picked.includes(s.id) ? picked.filter(x => x !== s.id) : [...picked, s.id])} /> : null}
             {shipUrl(s.art) ? <img src={shipUrl(s.art)} alt="" width={52} height={36} /> : null}
             <span className="grow"><b>{s.name}</b> <span className="dim">({s.type}) · {s.rank}</span>
-              <span className="row hull"><span className="small">Hull {s.hull}%</span><span className="bar grow"><i style={{ width: `${s.hull}%` }} /></span></span></span>
+              <span className="row hull"><span className="small">Hull {s.hull}%</span><span className="bar grow"><i style={{ width: `${s.hull}%` }} /></span></span>
+              <span className="row hull"><span className="small">Shields {s.shield}</span><span className="bar grow shield"><i style={{ width: '100%' }} /></span></span></span>
             {mode === 'scrap' ? <button className="btn" onClick={() => setAsk({ text: `Scrap this ${s.name}? ${f.scrapCredits ? 'You get some of its cost back.' : 'Outside your own systems you get nothing back.'}`, action: { a: 'scrap', fleet: f.id, ship: s.id } })}>Scrap</button> : null}
           </label>
         ))}
@@ -84,6 +88,7 @@ export function ForcePanel({ force, rev, aim, onAim, onClose, onSelect }: {
           {f.others.length ? <div className="row switcher">{f.others.map(o => <button className="btn" key={o.id} onClick={() => { setPicked([]); onSelect(o.id); }}>Open {o.name}</button>)}</div> : null}
         </> : mode === 'scrap' ? <button className="btn" onClick={() => setMode('orders')}>Back</button> : <>
           <div className="orders">
+            {f.canAttack && !f.choices.some(c => c.order === 'attack' && c.here) ? <button className="btn" data-testid="attack-outlook-open" onClick={() => setAttacking(true)}>Attack outlook</button> : null}
             {f.choices.filter(c => c.order !== 'move').map(c => <button key={c.order} data-order={c.order} className={`btn ${f.order === c.order ? 'on' : aim === c.order ? 'on' : ''} ${c.why ? 'off' : ''}`} disabled={!!c.why} onClick={() => order(c)}>{f.order === c.order ? '✓ ' : ''}<span>{c.label}{c.why ? <small>{c.why}</small> : null}</span></button>)}
             <button className={`btn ${f.avoid ? 'on' : ''}`} aria-pressed={f.avoid} onClick={() => void act({ a: 'order', fleet: f.id, order: f.avoid ? 'engage' : 'avoid', cell: f.cell })}>{f.avoid ? '✓ Avoid' : 'Avoid'}</button>
             <button className={`btn ${f.avoid ? '' : 'on'}`} aria-pressed={!f.avoid} onClick={() => void act({ a: 'order', fleet: f.id, order: 'engage', cell: f.cell })}>{f.avoid ? 'Engage' : '✓ Engage'}</button>
@@ -95,6 +100,7 @@ export function ForcePanel({ force, rev, aim, onAim, onClose, onSelect }: {
           </div>
         </>}
       </div>}
+      {attacking ? <AttackScreen fleet={f.id} rev={rev} onClose={() => setAttacking(false)} /> : null}
       {ask ? <Confirm text={ask.text} yes="Scrap" onNo={() => setAsk(null)} onYes={() => { void act(ask.action); setAsk(null); }} /> : null}
     </div>
   );
