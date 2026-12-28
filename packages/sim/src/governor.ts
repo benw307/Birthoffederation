@@ -1,6 +1,6 @@
 // Colony automation. It only ever produces orders a player could give.
 import { CIVS, ITEMS, NE, R, NC } from './data.ts';
-import { available, canQueue, civOf, hasYard, pickYard, itemCost, output, unitOut, canBuildItem, isWarship, moraleLabel, refineries } from './state.ts';
+import { available, canQueue, civOf, hasYard, pickYard, itemCost, output, unitOut, canBuildItem, isWarship, moraleLabel, maxPop, refineries } from './state.ts';
 import type { Out } from './state.ts';
 import type { State, System, Order, QItem } from './types.ts';
 
@@ -85,13 +85,46 @@ function minorShip(S: State, s: System, out: Out): QItem | null {
   return i === undefined ? null : { k: 'item', i };
 }
 
+const FARM: QItem = { k: 'fac', c: F };
+const isFarm = (q: QItem) => q.k === 'fac' && q.c === F;
+/** Food the system would grow with every farm it has staffed, and what its people eat. */
+function farming(S: State, s: System, out: Out) {
+  const full = Math.min(s.fac[F], Math.floor(s.pop / R.economy.popPerWorker)) * unitOut(S, s, F);
+  return { most: Math.floor((full + (out.bonus.Food ?? 0)) * (100 + (out.bonus.PercentFood ?? 0)) / 100), need: Math.ceil(s.pop * R.economy.foodPer10Pop / 10) };
+}
+
+/**
+ * A governor keeps its people fed (rules section 3), even with something else under construction. A farm goes to the
+ * front of the queue when the farms there are cannot feed everyone and little work would be thrown away by it: the
+ * item in front was hardly started, or the shortage is bad and the item is not half built.
+ */
+function farmFirst(S: State, s: System, out: Out): Order | null {
+  const head = s.queue[0];
+  if (!head || isFarm(head) || !canQueue(S, s, FARM)) return null;
+  const { most, need } = farming(S, s, out);
+  if (most >= need) return null;
+  const cost = itemCost(S, s, head), bad = most * 10 < need * 9;
+  if (s.prog >= cost || !(s.prog <= out.industry * 2 || (bad && s.prog * 2 < cost))) return null;
+  const queue = [FARM, ...s.queue.filter(q => !isFarm(q))].slice(0, R.economy.queueMax);
+  return { t: 'queue', sys: s.id, queue: queue.map(q => ({ ...q })) };
+}
+
 export function governorOrders(S: State, s: System): Order[] {
   if (!s.focus || s.owner < 0 || s.pop <= 0) return [];
   const orders: Order[] = [];
   let out = output(S, s);
   if (!s.queue.length) {
-    const q = minorShip(S, s, out) ?? pickBuild(S, s, out);
+    let q = minorShip(S, s, out) ?? pickBuild(S, s, out);
+    // nothing long is started that the people would outgrow their farms during
+    if (q && !isFarm(q) && canQueue(S, s, FARM)) {
+      const turns = Math.ceil(itemCost(S, s, q) / Math.max(1, out.industry)), { most, need } = farming(S, s, out);
+      const growth = Math.min(Math.ceil(need * Math.min(turns, 20) * 2 / 100), Math.max(0, Math.ceil(maxPop(S, s) * R.economy.foodPer10Pop / 10) - need));
+      if (turns > 3 && most < need + growth) q = FARM;
+    }
     if (q) orders.push({ t: 'queue', sys: s.id, queue: [q] });
+  } else {
+    const o = farmFirst(S, s, out);
+    if (o) orders.push(o);
   }
   const queued = s.queue.length || orders.length;
   const work = workerPlan(S, queued && !s.queue.length ? { ...s, queue: [{ k: 'fac', c: 0 }] } : s, out);

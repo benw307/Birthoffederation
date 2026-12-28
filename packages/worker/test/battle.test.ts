@@ -169,9 +169,10 @@ describe('a game saved in Phase 3', () => {
     expect(save).toMatchObject({ version: SAVE_VERSION, war: null, practice: null, attacks: [] });
     const host = new Host();
     expect(of(host.load(save), 'loaded')!.warning).toBeUndefined();
-    // this hash was taken with the Phase 3 code, one turn on from the save
+    // one turn on from the save. With the Phase 3 code it was c31d4ac4; governors that keep people fed choose
+    // differently in that turn, so the value was taken again when they changed
     const done = of(host.handle({ type: 'endTurn' }), 'turnDone');
-    expect(done!.stateHash).toBe('c31d4ac4');
+    expect(done!.stateHash).toBe('77b0618c');
     expect(host.problems()).toEqual([]);
   });
 });
