@@ -1,6 +1,6 @@
 # Phase 0: reuse trial
 
-Status: **waiting for the owner's OK and the port's source code.**
+Status: **stopped at step 1. The port's source is not available, so its license cannot be confirmed.** See `phase-0-report.md`.
 
 Question: can the libGDX port supply the rules engine in a browser?
 
@@ -25,12 +25,7 @@ Whichever engine wins, the game design, look, speed targets and closing act in t
 
 ## Checked before starting (2026-12-28)
 
-- **Port source: not available from here.** Git access to `bitbucket.org/sarkanyi/bote-libgdx` is refused, and its pages return "410 Gone" or a CAPTCHA. Another public Bitbucket repo works, so Bitbucket itself is not blocked. The repo may have been deleted or made private; this is not confirmed. No mirror found.
+- **Port source: not available from here.** Git access to `bitbucket.org/sarkanyi/bote-libgdx` is refused, and its pages return "410 Gone" or a CAPTCHA. Another public Bitbucket repo works, so Bitbucket itself is not blocked. The repo may have been deleted or made private; this is not confirmed. No mirror found. The owner could not open the link either.
 - **Port license: not confirmed.** A search result says its itch.io page lists MPL 2.0. The license file has not been read.
 - **gdx-teavm: available.** 1.7.1 is on Maven Central. Its README lists libGDX 1.14.2 and TeaVM 0.17.1.
 - **Tools here:** Java 21, Gradle 8.14.9, Node 22, a virtual display, 4 cores, 15 GB memory. An older project may need an older Java or Gradle.
-
-## Output
-
-`docs/phase-0-report.md`, with results, timings, what was not tested and the recommendation.
-After the owner accepts it, the design and implementation plan for Sonnet follow.

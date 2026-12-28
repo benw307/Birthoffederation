@@ -145,4 +145,12 @@ LATER PHASES (adapt to the engine chosen)
 4. First playable: 50 turns by touch on iPhone, resumed after closing.
 5. Combat: forecasts within 5 points of real win rates over 10,000 battles.
 6. Factions and diplomacy: each faction wins 12-28% of 500 AI-only games.
-7. Endgame:
+7. Endgame: 90% of AI-only games end before turn 240; no victory path above 45% of wins.
+8. Finish: tutorial, accessibility, sound, offline install. A save moves from iPhone to computer with identical results.
+9. Later: cloud sync and turn-by-turn multiplayer.
+Always keep: replay tests with a final state hash, invariant checks, a 500-turn soak test at full caps, and a test that every AI order is legal for a player.
+
+OPEN QUESTIONS FOR ME (ask when they matter)
+Game length, how hands-on battles should be, automatic sync versus file transfer, oldest supported iPhone and iPad, and whether to include multiplayer.
+
+Start now with First Steps
