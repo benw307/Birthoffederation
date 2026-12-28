@@ -8,7 +8,7 @@ import { eventsPhase } from '../src/events.ts';
 import { invasionPhase, troopStrength } from '../src/combat.ts';
 import { movementPhase } from '../src/movement.ts';
 import { CIVS, ITEMS, NE, R, TAB } from '../src/data.ts';
-import { relMake, status, setOwner, output, basePop, subjugatedAt, ALLIANCE, NEUTRAL, SUBJUGATED, WAR } from '../src/state.ts';
+import { available, relMake, status, setOwner, output, basePop, subjugatedAt, ALLIANCE, NEUTRAL, SUBJUGATED, WAR } from '../src/state.ts';
 
 const owned = (S: State, e: number) => S.systems.filter(s => s.owner === e);
 const small = (opts: Parameters<typeof newGame>[0] = {}) => newGame({ seed: 1, size: 'Small', ...opts });
@@ -47,11 +47,24 @@ test('each civilization level gives its tech level and start', () => {
   assert.deepStrictEqual(S.empires.map(E => E.level[0]), [1, 2, 3, 5, 8]);
   assert.deepStrictEqual(S.empires.map(E => owned(S, E.id).length), [1, 1, 1, 2, 3]);
   assert.deepStrictEqual(S.empires.map(E => E.credits), [1000, 1000, 1000, 5000, 5000]);
-  assert.deepStrictEqual(S.empires.map(E => S.fleets.filter(f => f.owner === E.id).length), [3, 3, 3, 3, 4]);
+  assert.deepStrictEqual(S.empires.map(E => S.fleets.filter(f => f.owner === E.id).length), [4, 4, 4, 4, 5]);
   const homeOf = (e: number) => owned(S, e)[0], developed = homeOf(1), plain = homeOf(2);
   assert.ok(developed.fac.reduce((a, b) => a + b, 0) >= Math.floor(developed.pop / R.economy.popPerWorker));
   assert.ok(developed.pop * 100 / basePop(CIVS[1], developed) > plain.pop * 100 / basePop(CIVS[2], plain));
   assert.deepStrictEqual(check(S), []);
+});
+
+test('each era has its own ships, and every start flies them', () => {
+  const names = (S: State, e: number) => S.fleets.filter(f => f.owner === e).flatMap(f => f.ships.map(s => ITEMS[s.d].cls![CIVS[e].key]));
+  const S = small({ level: ['Beginning', 'Early', 'Developed', 'Expanded', 'Advanced'] });
+  assert.deepStrictEqual(names(S, 0), ['Hermes', 'Hermes', 'Conestoga', 'NX']);
+  assert.deepStrictEqual(names(S, 1), ["R'Kuf", "R'Kuf", "Qo'taj", 'D7']);
+  assert.deepStrictEqual(names(S, 4), ['Gint', 'Gint', 'Marab', "D'Kora", 'Tokorn']);
+  for (const E of S.empires) {
+    const built = [...available(S, E.id)].filter(i => ITEMS[i].kind === 'ship');
+    // whatever a power starts with, it can also build
+    for (const f of S.fleets.filter(f => f.owner === E.id)) for (const s of f.ships) assert.ok(built.includes(s.d), `${CIVS[E.id].key} ${ITEMS[s.d].key}`);
+  }
 });
 
 test('difficulty changes the computer credits, population and morale', () => {

@@ -1,4 +1,5 @@
 // The advice given to the player: it must tell the truth, offer only what can be done, and survive a save.
+import { available } from '../../sim/src/state.ts';
 import { describe, it, expect } from 'vitest';
 import { Host } from '../src/host.ts';
 import { ITEMS } from '../../sim/src/data.ts';
@@ -92,7 +93,7 @@ describe('cheats', () => {
       const host = fresh();
       const home = () => host.state!.systems.find(s => s.home === 0)!;
       // a colony ship takes many turns
-      const ship = ITEMS.findIndex(i => i.key === 'FED_COLONY_SHIP_I');
+      const ship = [...available(host.state!, 0)].find(i => ITEMS[i].role === 'Colony')!;
       expect(host.handle({ type: 'act', action: { a: 'queueAdd', cell: home().y * host.state!.w + home().x, item: { k: 'item', i: ship } } }).find(m => m.type === 'acted')).not.toHaveProperty('error');
       const items = home().queue.length + 1, level = [...host.state!.empires[0].level], built = () => JSON.stringify([home().fac, home().built, home().batteries, host.state!.fleets.filter(f => f.owner === 0).flatMap(f => f.ships).length]);
       const was = built();

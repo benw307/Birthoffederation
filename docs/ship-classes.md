@@ -1,6 +1,6 @@
 # Ship class names by era: research and proposal
 
-Status: the owner approved the three rule changes and asked for this detail. Nothing in the game has changed yet.
+Status: built. `rules.md` section 6 has the lineup in the game; this file records the research behind it. Where the build differs: Ulat, B'Rel raider, Scorpion and Qang reuse models that the plan below would have left without a place, and the Romulan D'Renedex is a new model while R'Derex became the D'Deridex.
 
 The owner wants each era to bring new ships, to start with them, and to name each for its era.
 

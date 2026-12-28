@@ -9,7 +9,7 @@ import { eventsPhase } from '../src/events.ts';
 import { productionPhase } from '../src/economy.ts';
 import { look } from '../src/movement.ts';
 import { CIVS, ITEMS, NE, R, G, TAB } from '../src/data.ts';
-import { relMake, status, cell, cheb, canBuildItem, output, pickYard, itemCost, bestTier, setOwner, maxPop, WAR, NEUTRAL, NONAGGRESSION, ALLIANCE } from '../src/state.ts';
+import { available, relMake, status, cell, cheb, canBuildItem, output, pickYard, itemCost, bestTier, setOwner, maxPop, WAR, NEUTRAL, NONAGGRESSION, ALLIANCE } from '../src/state.ts';
 
 const home = (S: State, e: number) => S.systems.find(s => s.owner === e)!;
 const play = (S: State, turns: number) => { for (let t = 0; t < turns && !S.winner; t++) resolveTurn(S, allAiOrders(S)); return S; };
@@ -138,7 +138,7 @@ test('a shipyard builds one ship in each powered slot, up to the slot output', (
   s.built = [two, refinery];
   grant(S, 0, 1)[0].built = [refinery];
   s.pop = 1000; s.morale = 110; s.fac = [20, 40, 40, 0, 0]; s.work = [20, 40, 40, 0, 0]; s.tier = [3, 3, 3, 0, 0];
-  const d = CIVS[0].tree.ships.find(i => ITEMS[i].role === 'Scout')!;
+  const d = [...available(S, 0)].find(i => ITEMS[i].role === 'Scout')!;
   s.queue = [{ k: 'item', i: d }, { k: 'item', i: d }, { k: 'item', i: d }];
   const out = output(S, s), cap = ITEMS[two].slotOut!;
   assert.strictEqual(out.slots, 2);
@@ -193,7 +193,7 @@ test('random events start at turn 20 and use only their own generator', () => {
 
 test('the AI scraps ships it can no longer pay for', () => {
   const S = newGame({ seed: 1, size: 'Small' }), s = home(S, 0), E = S.empires[0];
-  const d = CIVS[0].tree.ships.find(i => ITEMS[i].role === 'Scout')!;
+  const d = [...available(S, 0)].find(i => ITEMS[i].role === 'Scout')!;
   for (let n = 0; n < 12; n++) S.fleets.push({ id: S.nextId++, owner: 0, x: s.x, y: s.y, ships: Array.from({ length: 12 }, () => ({ id: S.nextId++, d, hull: ITEMS[d].hull!, xp: 0 })), order: null, cloak: false });
   E.credits = 0; E.income = 50; look(S);
   const orders = aiOrders(S, 0);

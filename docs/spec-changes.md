@@ -86,3 +86,4 @@ The owner attached the 1999 manual; notes are in `docs/manual-notes.md`.
 ## Phase 4 (2026-12-28)
 
 - The owner approved three.js 0.188.0 as the only new dependency.
+- Ship lines: the owner approved a class name per model in place of the manual's one per type, a starting fleet of the era's newest ships with a warship at every level, and new and re-levelled models so that every era has its own.

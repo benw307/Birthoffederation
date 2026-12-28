@@ -108,7 +108,7 @@ test.describe('what the game tells and offers', () => {
   test('a colony ship lists worlds, a research goal sets the shares and credits have their uses', async ({ page }) => {
     await start(page, { seed: 1 });
     await page.getByRole('button', { name: /^Empire and task forces|pop / }).tap();
-    await page.getByTestId('fleet-row').filter({ hasText: /Edward|Colony/ }).first().tap();
+    await page.getByTestId('fleet-row').filter({ hasText: /DY-500|Colony/ }).first().tap();
     await page.getByTestId('worlds').tap();
     const list = page.getByTestId('world-list');
     await expect(list.locator('.option').first()).toContainText('room for');
@@ -132,7 +132,7 @@ test.describe('what the game tells and offers', () => {
     await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Systems' }).tap();
     await page.getByTestId('system-row').first().getByRole('button').first().tap();
     await page.getByTestId('queue').getByRole('button', { name: '+ Add item' }).tap();
-    await page.getByTestId('options').locator('.option').filter({ hasText: 'Colony' }).first().tap();
+    await page.getByTestId('options').locator('.option').filter({ hasText: 'Scout' }).first().tap();
     await page.goBack();
     await page.waitForTimeout(300);
     await page.goBack();

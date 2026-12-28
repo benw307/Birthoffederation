@@ -42,7 +42,7 @@ export function frameOf(battle: BattleState, viewer: number, numbers: Map<number
       }));
       const d = g.ships[0].d;
       return [{
-        i, cls: g.cls, type: g.ships[0].type, art: ITEMS[d].key.toLowerCase(), station: isStation(g), command: isCommand(g), solo: g.parent,
+        i, cls: g.cls, type: g.ships[0].type, art: ITEMS[d].art ?? ITEMS[d].key.toLowerCase(), station: isStation(g), command: isCommand(g), solo: g.parent,
         left: g.left, cloaked: g.cloaked, lost: g.ships.length - living.length, ships,
         ...open(s) && { order: g.order, target: g.target, aim: g.aim, prey: g.prey },
         ...s === viewer && { allowed: allowed(g) }

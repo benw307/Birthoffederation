@@ -168,11 +168,12 @@ describe('a game saved in Phase 3', () => {
     const save = await decode(new Uint8Array(readFileSync(new URL('./fixtures/save-v2.gz', import.meta.url))));
     expect(save).toMatchObject({ version: SAVE_VERSION, war: null, practice: null, attacks: [] });
     const host = new Host();
-    expect(of(host.load(save), 'loaded')!.warning).toBeUndefined();
+    // the ship lines changed the game data, so the player is told
+    expect(of(host.load(save), 'loaded')!.warning).toMatch('different game data');
     // one turn on from the save. With the Phase 3 code it was c31d4ac4; governors that keep people fed choose
-    // differently in that turn, so the value was taken again when they changed
+    // differently in that turn, and the ship lines changed what can be built, so the value was taken again each time
     const done = of(host.handle({ type: 'endTurn' }), 'turnDone');
-    expect(done!.stateHash).toBe('77b0618c');
+    expect(done!.stateHash).toBe('77a7df49');
     expect(host.problems()).toEqual([]);
   });
 });

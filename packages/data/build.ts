@@ -124,23 +124,60 @@ const civOut = civKeys.map(c => {
   };
 }).filter(c => c.home.planets.length);
 
-// ---- ship types and class names (rules section 6). A design shared by two civilizations keeps a name for each.
-for (const c of civKeys) {
-  if (!civOut.some(x => x.key === c)) continue;
-  const seen: Record<string, number> = {};
-  const ships = civOut.find(x => x.key === c)!.tree.ships.map(i => items[i]);
-  // weakest first, so the names follow the line's progression
-  ships.sort((a, b) => a.cost - b.cost || (a.key < b.key ? -1 : 1));
-  for (const it of ships) {
-    const type = R.shipTypes[it.role];
-    if (!type) continue;
-    it.type = type;
-    const names: string[] | undefined = R.classNames[c]?.[type];
-    if (!names) continue;
-    const k = seen[type] ?? 0;
-    seen[type] = k + 1;
-    (it.cls ??= {})[c] = names[Math.min(k, names.length - 1)];
+// ---- ship types
+for (const c of civOut) for (const i of c.tree.ships) { const type = R.shipTypes[items[i].role]; if (type) items[i].type = type; }
+
+// ---- ship lines (rules section 6): each empire's models era by era, with its own name for each.
+// A model the source data lacks takes figures between its neighbours in the line and uses a neighbour's picture.
+const ERAS: string[] = Object.keys(R.setup.levels);
+const BETWEEN = ['cost', 'hull', 'shield', 'recharge', 'beam', 'torp', 'maint', 'scan', 'sensor', 'speed', 'man', 'sci', 'cloak', 'work'];
+const scaled = (a: any, b: any, f: number): any => Array.isArray(a) ? a.map((v, k) => scaled(v, b[k], f)) : Math.round(a + (b - a) * f);
+const times = (a: any, f: number): any => Array.isArray(a) ? a.map(v => times(v, f)) : Math.round(a * f);
+/** A model's tech needs, moved so that it first appears in the given era. */
+const inEra = (tech: number[], era: number): number[] => {
+  const cap = R.setup.levels[ERAS[era]].tech, below = era ? R.setup.levels[ERAS[era - 1]].tech : 0, top = Math.max(...tech);
+  if (top > below && top <= cap) return tech;
+  return top > cap ? tech.map(v => Math.min(v, cap)) : tech.map(v => v === top ? cap : v);
+};
+for (const [civ, lines] of Object.entries<Record<string, [string, string, string][]>>(R.shipLines)) {
+  const tree = civOut.find(x => x.key === civ)!.tree.ships;
+  for (const cells of Object.values(lines)) {
+    cells.forEach(([era, key, name], n) => {
+      if (!(key in id)) {
+        const before = cells.slice(0, n).map((c, k) => [c, k] as const).filter(([c]) => c[1] in RAW).pop();
+        const after = cells.map((c, k) => [c, k] as const).find(([c, k]) => k > n && c[1] in RAW);
+        const from = items[id[(before ?? after)![0][1]]], to = after && items[id[after[0][1]]];
+        const it: any = { ...from, key, name, art: from.art ?? from.key.toLowerCase() };
+        delete it.ups; delete it.cls; delete it.obs;
+        for (const f of BETWEEN) it[f] = before && after ? scaled(from[f], to[f], (n - before[1]) / (after[1] - before[1])) : times(from[f], before ? 1.15 : 0.85);
+        it.tech = inEra(from.tech, ERAS.indexOf(era));
+        id[key] = items.push(it) - 1;
+      } else if (era !== 'Later') items[id[key]].tech = inEra(items[id[key]].tech, ERAS.indexOf(era));
+      if (!tree.includes(id[key])) tree.push(id[key]);
+      (items[id[key]].cls ??= {})[civ] = name;
+    });
   }
+  const listed = new Set(Object.values(lines).flat().map(c => id[c[1]]));
+  const missed = tree.filter(i => !listed.has(i));
+  if (missed.length) throw new Error(`${civ}: no ship line holds ${missed.map(i => items[i].key).join(', ')}`);
+}
+// every model gives way to the later ones of its type in the same line
+const later = new Map<number, Set<number>>();
+for (const lines of Object.values<Record<string, [string, string, string][]>>(R.shipLines)) for (const cells of Object.values(lines)) {
+  const line = cells.map(c => id[c[1]]);
+  line.forEach((i, n) => { const set = later.get(i) ?? new Set<number>(); line.slice(n + 1).filter(u => items[u].type === items[i].type).forEach(u => set.add(u)); later.set(i, set); });
+}
+for (const [i, set] of later) { delete items[i].obs; if (set.size) items[i].ups = [...set]; else delete items[i].ups; }
+// the ships each empire starts with, era by era
+for (const c of civOut.filter(x => x.empire)) {
+  const lines: Record<string, [string, string, string][]> = R.shipLines[c.key];
+  const cell = (line: string, era: string) => { const found = lines[line]?.find(x => x[0] === era); return found && id[found[1]]; };
+  (c as any).start = Object.fromEntries(ERAS.map((era, n) => {
+    const ships = R.fleet.startShips.map((line: string) => cell(line, era));
+    // an empire with no escort line takes the warship before its newest
+    if (R.setup.levels[era].extraShip) ships.push(cell(R.fleet.extraShipLine, era) ?? cell('Warship', ERAS[n - 1]));
+    return [era, ships.filter((i: number | undefined) => i !== undefined)];
+  }));
 }
 
 // ---- tables

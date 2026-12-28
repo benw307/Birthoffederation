@@ -1,8 +1,9 @@
+import { available } from '../src/state.ts';
 import { test, assert } from 'vitest';
 import { newGame, resolveTurn, allAiOrders, check, hash, legal } from '../src/index.ts';
 import { apply, FOCUS } from '../src/orders.ts';
 import { governorOrders } from '../src/governor.ts';
-import { NE, R, ITEMS, CIVS } from '../src/data.ts';
+import { NE, R, ITEMS } from '../src/data.ts';
 import type { State } from '../src/index.ts';
 
 const play = (S: State, turns: number) => { for (let t = 0; t < turns; t++) resolveTurn(S, allAiOrders(S)); return S; };
@@ -85,7 +86,7 @@ test('every governor order passes legal()', () => {
 
 test('the fleet limit refuses new fleets and ships', () => {
   const S = newGame({ seed: 1, size: 'Small' }), home = S.systems.find(s => s.owner === 0)!;
-  const d = CIVS[0].tree.ships.find(i => ITEMS[i].role === 'Scout')!;
+  const d = [...available(S, 0)].find(i => ITEMS[i].role === 'Scout')!;
   const ship = () => ({ id: S.nextId++, d, hull: ITEMS[d].hull!, xp: 0 });
   while (S.fleets.filter(f => f.owner === 0).length < R.fleet.maxFleets) S.fleets.push({ id: S.nextId++, owner: 0, x: home.x, y: home.y, ships: [ship(), ship()], order: null, cloak: false });
   const f = S.fleets.findLast(x => x.owner === 0)!;

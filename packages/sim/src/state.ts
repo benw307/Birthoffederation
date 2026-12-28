@@ -155,7 +155,8 @@ export function available(S: State, p: Power): Set<number> {
   const met = all.filter(i => ITEMS[i].tech.every((v, f) => level[f] >= v));
   set = new Set(met);
   for (const i of met) { for (const o of ITEMS[i].obs ?? []) set.delete(o); }
-  for (const i of met) if ((ITEMS[i].ups ?? []).some(u => set!.has(u))) set.delete(i);
+  const open = new Set(set);
+  for (const i of met) if ((ITEMS[i].ups ?? []).some(u => open.has(u))) set.delete(i);
   if (availCache.size > 4000) availCache.clear();
   availCache.set(key, set);
   return set;

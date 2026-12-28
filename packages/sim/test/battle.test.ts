@@ -99,10 +99,10 @@ test('battles end by round 50 and stations stay', () => {
 
 test('ships are grouped by class, and each kind may use only its orders', () => {
   const m = makeMelee(side([[DESTROYER, 3], [CRUISER, 2], [COLONY, 1]]), side([[DESTROYER, 1]], autoPolicy, false, 100), rng(1));
-  assert.deepStrictEqual(m.groups[0].map(g => [g.cls, g.ships.length]).sort(), [['Constellation', 2], ['Edward', 1], ['Miranda', 3]]);
-  const colony = m.groups[0].find(g => g.cls === 'Edward')!;
+  assert.deepStrictEqual(m.groups[0].map(g => [g.cls, g.ships.length]).sort(), [['Conestoga', 1], ['NX', 2], ['Saladin', 3]]);
+  const colony = m.groups[0].find(g => g.cls === 'Conestoga')!;
   assert.deepStrictEqual(allowed(colony), ['evade', 'retreat', 'hail']);
-  assert.strictEqual(allowed(m.groups[0].find(g => g.cls === 'Miranda')!).length, 10);
+  assert.strictEqual(allowed(m.groups[0].find(g => g.cls === 'Saladin')!).length, 10);
   const station = makeMelee(side([[CIVS[0].tree.stations[0], 1]]), side([[DESTROYER, 1]]), rng(1)).groups[0][0];
   assert.deepStrictEqual(allowed(station), ['evade', 'hail']);
 });
@@ -121,7 +121,7 @@ test('a cloaked group neither fires nor is fired on until given a tactic, then s
 
 test('only command ships may single out a ship, and a ship may be given its own order', () => {
   const b = battleOf(side([[COMMAND, 1], [DESTROYER, 3]]), side([[DESTROYER, 3]], autoPolicy, false, 100));
-  const command = b.groups[0].findIndex(g => g.cls === 'Galaxy'), raiders = b.groups[0].findIndex(g => g.cls === 'Miranda');
+  const command = b.groups[0].findIndex(g => g.cls === 'Galaxy'), raiders = b.groups[0].findIndex(g => g.cls === 'Saladin');
   assert.ok(battleOrdersLegal(b, 0, { groups: { [command]: { order: 'charge', ship: 101 } } }));
   assert.ok(!battleOrdersLegal(b, 0, { groups: { [raiders]: { order: 'charge', ship: 101 } } }));
   // the named ship takes the damage, not the largest of its class

@@ -2,7 +2,7 @@ import { CIVS, G, NE, R, TAB, NC } from './data.ts';
 import type { Planet } from './data.ts';
 import { rng, mix } from './rng.ts';
 import type { Rand } from './rng.ts';
-import { cheb, planetMax, basePop, relMake, startLevels, bestTier, moraleBase, aiPct, isWarship, NEUTRAL } from './state.ts';
+import { cheb, planetMax, basePop, relMake, startLevels, bestTier, moraleBase, aiPct, NEUTRAL } from './state.ts';
 import type { State, System, Setup } from './types.ts';
 
 function weighted(r: Rand, names: string[], weights: number[]): string {
@@ -237,16 +237,14 @@ export function newGame(opts: NewGame = {}): State {
     s.focus = 'industry';
   }
   for (let e = 0; e < NE; e++) {
-    const L = R.setup.levels[setup.levels[e]], home = S.systems[g.homes[e]], level = S.empires[e].level;
+    const L = R.setup.levels[setup.levels[e]], home = S.systems[g.homes[e]];
     // further systems: the nearest good ones that are closer to this home than to any other
     const near = (s: System, k: number) => cheb(s.x, s.y, S.systems[g.homes[k]].x, S.systems[g.homes[k]].y);
     const more = S.systems.filter(s => s.civ < 0 && s.owner < 0 && s.star !== 'Wormhole' && g.homes.every((_, k) => k === e || near(s, k) > near(s, e)))
       .sort((a, b) => Number(!basePop(CIVS[e], a)) - Number(!basePop(CIVS[e], b)) || near(a, e) - near(b, e) || basePop(CIVS[e], b) - basePop(CIVS[e], a) || a.id - b.id);
     for (const s of more.slice(0, L.systems - 1)) { populate(s, e, e, eco.startPopPct); s.focus = 'industry'; }
-    const tree = CIVS[e].tree.ships.filter(i => G.items[i].tech.every((v: number, f: number) => level[f] >= v));
-    const starting = R.fleet.startShips.map((role: string) => tree.find(i => G.items[i].role === role));
-    if (L.extraShip) starting.push(tree.filter(i => isWarship(i)).sort((a, b) => G.items[a].cost - G.items[b].cost || a - b)[0]);
-    for (const d of starting) if (d !== undefined) S.fleets.push({ id: S.nextId++, owner: e, x: home.x, y: home.y, ships: [{ id: S.nextId++, d, hull: G.items[d].hull, xp: 0 }], order: null, cloak: false });
+    const starting = CIVS[e].start![setup.levels[e]];
+    for (const d of starting) S.fleets.push({ id: S.nextId++, owner: e, x: home.x, y: home.y, ships: [{ id: S.nextId++, d, hull: G.items[d].hull, xp: 0 }], order: null, cloak: false });
   }
   S.minors.forEach((m, i) => { populate(S.systems[m.sys], NE + i, m.civ, eco.minorPopPct); S.systems[m.sys].focus = 'defense'; });
   for (let a = 0; a < NE; a++) relMake(S, a, a).s = NEUTRAL;

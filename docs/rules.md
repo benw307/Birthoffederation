@@ -91,17 +91,54 @@ This is the 1999 model with BotF2's numbers.
 | Starbase (repairs, long-range scanners, extends range, strong defense; costs one troop transport, needs an outpost in the sector) | station | - | - |
 
 - BotF2's Construction, Science and Medical ships have no type in the manual and are not built.
-- **Class names** follow the manual:
+- **Ship lines** (approved in place of the manual's one name per type; data in `shipLines` of rules.json, research in `ship-classes.md`): every Civilization Level has its own models, and a newer model of the same type in a line replaces the older one. "Later" models come only from research. A model BotF2 lacks takes figures between its neighbours and uses a neighbour's picture.
 
-| Type | Federation | Klingon | Romulan | Cardassian | Ferengi |
-|---|---|---|---|---|---|
-| Colony | Edward | LI'wI | D'retex | Ranol | Tomax |
-| Command | Galaxy, Dreadnought | Vor'cha | D'Deridex | Galor | D'Kora Marauder |
-| Raider | Miranda | May'Duj | D'ridren | Netel | Ngort, Tokorn |
-| Scout | Oberth | B'rel | D'renet | Nerok | Bronta |
-| Strike Cruiser | Nebula | Negh'Var | R'tan | Keldon | Ooron |
-| Troop Transport | London | ChorghwI' | D'retex | Ranol | Tomax |
-| Warship | Ambassador, Constellation, Galaxy-X | K'Vort, K't'inga | D'dredar, R'derex | Neterok, Telok | Goront |
+| Federation | Beginning | Early | Developed | Expanded | Advanced | Later |
+|---|---|---|---|---|---|---|
+| Scout | Hermes | Antares | Oberth | Soyuz | Nova | Sabre |
+| Escort | - | Saladin | Miranda | Constellation | New Orleans | Steamrunner, Defiant |
+| Warship | NX | Constitution | Excelsior | Ambassador | Intrepid | Prometheus |
+| Strike | - | - | - | - | Nebula | Niagara, Akira |
+| Command | - | - | - | - | Galaxy | Galaxy-X, Sovereign |
+| Colony | Conestoga | DY-500 | Deneva | Edwards | Olympic | Quebec |
+| Transport | Y-class | Antares freighter | Ptolemy | London | Sydney | Yorkshire |
+
+| Klingons | Beginning | Early | Developed | Expanded | Advanced | Later |
+|---|---|---|---|---|---|---|
+| Scout | Raptor | R'Kuf | K3 | K3 refit | B'Rel | - |
+| Escort | - | Scorpion | B'Rel raider | Fek'lhr | K'Vort | Fireblade |
+| Warship | D5 | D7 | K't'inga | K't'inga refit | Vor'cha | - |
+| Strike | - | - | - | - | D12 | Qang |
+| Command | - | - | - | - | Vor'cha flagship | Negh'Var, Negh'Var II |
+| Colony | M'Char | Qo'taj | LI'wI' | toDuj | ghobchuq | - |
+| Transport | Vor'Chang | Toron | Gavroh | CharghwI' | ChorghwI' | K'Toch |
+
+| Romulans | Beginning | Early | Developed | Expanded | Advanced | Later |
+|---|---|---|---|---|---|---|
+| Scout | R'Mor | Vas Hatham | R'Mor II | D'Kor | Science | R'Kovar |
+| Escort | - | D'Lokra | D'Raniden | T'Varo | D'Rutura | D'Xokra |
+| Warship | T'Liss | Bird-of-Prey | D7 (Romulan) | D'Renedex | D'Deridex | D'Bora |
+| Strike | - | - | - | - | R'Tan | D'Drexon, D'Idricon |
+| Command | - | - | - | - | D'Deridex flagship | Norexan, Valdore |
+| Colony | D'Trexor | D'Vaen | D'Saren | D'Retex | D'Lirus | D'Vetor |
+| Transport | R'Deminor | R'Kaveth | R'Tovan | R'Daran | R'Selan | R'Jol |
+
+| Cardassians | Beginning | Early | Developed | Expanded | Advanced | Later |
+|---|---|---|---|---|---|---|
+| Scout | Drexoran | Selek | Vetar | Komax | Hideki | Tra'Kor |
+| Escort | - | Trager | Akril | Ulat | Konar | Jurdek |
+| Warship | Kraxon | Tekoran | Kirol | Rakal | Galor | - |
+| Strike | - | - | - | - | Irkon | Keldon |
+| Command | - | - | - | - | Monak | Koronak, Ranor |
+| Colony | Kureal | Orias | Athra | Ranol | Dorvan | Kornal |
+| Transport | Ravinok | Groumall | Lakar | Toran | Vetta | Bok'Nor |
+
+| Ferengi | Beginning | Early | Developed | Expanded | Advanced | Later |
+|---|---|---|---|---|---|---|
+| Scout | Bront | Nagus | Latinum | Zek | Gint | Gint II |
+| Warship | Ngort | Goront | Ooron | Tokorn | D'Kora | - |
+| Colony | Tomax | Lek | Sluggo | Vessel of Acquisition | Marab | Marab II |
+| Transport | Frin | Daimon | Krax | Gral | Prax | Prax II |
 
 - **Task forces:** ships in the same sector can join a task force (the manual's word for a fleet). **Redeploy** moves ships between task forces in one sector. A task force moves at its slowest ship's speed, in sectors per turn, 8-way on the grid, and only inside supply range. Up to 12 ships per task force and 24 task forces per power *(tune)*. At the cap, a new ship joins a task force in its system or waits at the yard.
 - **Orders** persist until done, failed or needing a decision. Moving is a click on the destination.
@@ -361,7 +398,9 @@ The AI follows the same rules and visibility as the player. Any difficulty bonus
 | Early | 2 | one system, homeworld fully developed |
 | Developed | 3 | one system |
 | Expanded | 5 | two systems, many credits |
-| Advanced | 8 | three systems, an extra starship, many credits |
+| Advanced | 8 | three systems, an extra starship (an escort), many credits |
+
+Every empire starts with two scouts, a colony ship and a warship of its level's row in the ship lines (section 6).
 
 - "Many credits" is 5,000 *(tune)*. One control sets all empires at once.
 - **Difficulty** changes the AI's credits, population and morale, and how often and hard random events strike. Starting values *(tune)*: AI bonus −30%, −15%, 0, +15%, +30%; event chance per turn 10%, 18%, 25%, 35%, 45%. Any AI bonus is shown at setup.

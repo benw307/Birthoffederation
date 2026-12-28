@@ -67,12 +67,49 @@
   "train": { "xp": 150 },
   "shipTypes": { "Command": "Command", "Cruiser": "Warship", "HeavyCruiser": "Warship", "StrikeCruiser": "Strike", "FastAttack": "Raider", "Scout": "Scout", "Colony": "Colony", "Transport": "Transport" },
   "armedTransportsFor": ["KLINGONS"],
-  "classNames": {
-    "FEDERATION": {"Command": ["Galaxy", "Galaxy", "Dreadnought"], "Warship": ["Constellation", "Constellation", "Ambassador", "Ambassador", "Galaxy-X"], "Strike": ["Nebula"], "Raider": ["Miranda"], "Scout": ["Oberth"], "Colony": ["Edward"], "Transport": ["London"]},
-    "KLINGONS": {"Command": ["Vor'cha"], "Warship": ["K't'inga", "K't'inga", "K't'inga", "K'Vort"], "Strike": ["Negh'Var"], "Raider": ["May'Duj"], "Scout": ["B'rel"], "Colony": ["LI'wI"], "Transport": ["ChorghwI'"]},
-    "ROMULANS": {"Command": ["D'Deridex"], "Warship": ["D'dredar", "D'dredar", "R'derex"], "Strike": ["R'tan"], "Raider": ["D'ridren"], "Scout": ["D'renet"], "Colony": ["D'retex"], "Transport": ["D'retex"]},
-    "CARDASSIANS": {"Command": ["Galor"], "Warship": ["Neterok", "Neterok", "Telok"], "Strike": ["Keldon"], "Raider": ["Netel"], "Scout": ["Nerok"], "Colony": ["Ranol"], "Transport": ["Ranol"]},
-    "FERENGI": {"Command": ["D'Kora Marauder"], "Warship": ["Goront"], "Strike": ["Ooron"], "Raider": ["Ngort", "Tokorn"], "Scout": ["Bronta"], "Colony": ["Tomax"], "Transport": ["Tomax"]}
+  "shipLines": {
+    "FEDERATION": {
+      "Scout": [["Beginning","FED_SCOUT_I","Hermes"],["Early","FED_SCOUT_EARLY","Antares"],["Developed","FED_SCOUT_DEVELOPED","Oberth"],["Expanded","FED_SCOUT_II","Soyuz"],["Advanced","FED_SCOUT_ADVANCED","Nova"],["Later","FED_SCOUT_III","Sabre"]],
+      "Escort": [["Early","FED_FRIGATE_I","Saladin"],["Developed","FED_FRIGATE_II","Miranda"],["Expanded","FED_DESTROYER_I","Constellation"],["Advanced","FED_FRIGATE_III","New Orleans"],["Later","FED_DESTROYER_II","Steamrunner"],["Later","FED_DESTROYER_III","Defiant"]],
+      "Warship": [["Beginning","FED_CRUISER_I","NX"],["Early","FED_CRUISER_II","Constitution"],["Developed","FED_CRUISER_III","Excelsior"],["Expanded","FED_CRUISER_IV","Ambassador"],["Advanced","FED_CRUISER_V","Intrepid"],["Later","FED_TACTICAL_CRUISER","Prometheus"]],
+      "Strike": [["Advanced","FED_STRIKE_CRUISER_I","Nebula"],["Later","FED_STRIKE_CRUISER_II","Niagara"],["Later","FED_STRIKE_CRUISER_III","Akira"]],
+      "Command": [["Advanced","FED_COMMAND_SHIP_I","Galaxy"],["Later","FED_COMMAND_SHIP_II","Galaxy-X"],["Later","FED_COMMAND_SHIP_III","Sovereign"]],
+      "Colony": [["Beginning","FED_COLONY_SHIP_I","Conestoga"],["Early","FED_COLONY_EARLY","DY-500"],["Developed","FED_COLONY_DEVELOPED","Deneva"],["Expanded","FED_COLONY_SHIP_II","Edwards"],["Advanced","FED_COLONY_ADVANCED","Olympic"],["Later","FED_COLONY_SHIP_III","Quebec"]],
+      "Transport": [["Beginning","FED_TRANSPORT_I","Y-class"],["Early","FED_TRANSPORT_EARLY","Antares freighter"],["Developed","FED_TRANSPORT_DEVELOPED","Ptolemy"],["Expanded","FED_TRANSPORT_II","London"],["Advanced","FED_TRANSPORT_ADVANCED","Sydney"],["Later","FED_TRANSPORT_III","Yorkshire"]]
+    },
+    "KLINGONS": {
+      "Scout": [["Beginning","KLING_SCOUT_I","Raptor"],["Early","KLING_SCOUT_EARLY","R'Kuf"],["Developed","KLING_SCOUT_II","K3"],["Expanded","KLING_SCOUT_EXPANDED","K3 refit"],["Advanced","KLING_SCOUT_III","B'Rel"]],
+      "Escort": [["Early","KLING_DESTROYER_I","Scorpion"],["Developed","KLING_DESTROYER_II","B'Rel raider"],["Expanded","KLING_DESTROYER_III","Fek'lhr"],["Advanced","KLING_ESCORT_ADVANCED","K'Vort"],["Later","KLING_DESTROYER_IV","Fireblade"]],
+      "Warship": [["Beginning","KLING_CRUISER_I","D5"],["Early","KLING_CRUISER_II","D7"],["Developed","KLING_CRUISER_III","K't'inga"],["Expanded","KLING_CRUISER_IV","K't'inga refit"],["Advanced","KLING_WARSHIP_ADVANCED","Vor'cha"]],
+      "Strike": [["Advanced","KLING_STRIKE_CRUISER_I","D12"],["Later","KLING_STRIKE_CRUISER_II","Qang"]],
+      "Command": [["Advanced","KLING_COMMAND_SHIP_I","Vor'cha flagship"],["Later","KLING_COMMAND_SHIP_II","Negh'Var"],["Later","KLING_COMMAND_SHIP_III","Negh'Var II"]],
+      "Colony": [["Beginning","KLING_COLONY_SHIP_I","M'Char"],["Early","KLING_COLONY_EARLY","Qo'taj"],["Developed","KLING_COLONY_SHIP_II","LI'wI'"],["Expanded","KLING_COLONY_EXPANDED","toDuj"],["Advanced","KLING_COLONY_ADVANCED","ghobchuq"]],
+      "Transport": [["Beginning","KLING_TRANSPORT_I","Vor'Chang"],["Early","KLING_TRANSPORT_EARLY","Toron"],["Developed","KLING_TRANSPORT_DEVELOPED","Gavroh"],["Expanded","KLING_TRANSPORT_II","CharghwI'"],["Advanced","KLING_TRANSPORT_ADVANCED","ChorghwI'"],["Later","KLING_TRANSPORT_III","K'Toch"]]
+    },
+    "ROMULANS": {
+      "Scout": [["Beginning","ROM_SCOUT_I","R'Mor"],["Early","ROM_SCOUT_EARLY","Vas Hatham"],["Developed","ROM_SCOUT_DEVELOPED","R'Mor II"],["Expanded","ROM_SCOUT_II","D'Kor"],["Advanced","ROM_SCOUT_ADVANCED","Science"],["Later","ROM_SCOUT_III","R'Kovar"]],
+      "Escort": [["Early","ROM_DESTROYER_I","D'Lokra"],["Developed","ROM_DESTROYER_II","D'Raniden"],["Expanded","ROM_ESCORT_EXPANDED","T'Varo"],["Advanced","ROM_DESTROYER_III","D'Rutura"],["Later","ROM_DESTROYER_IV","D'Xokra"]],
+      "Warship": [["Beginning","ROM_CRUISER_I","T'Liss"],["Early","ROM_CRUISER_II","Bird-of-Prey"],["Developed","ROM_WARSHIP_DEVELOPED","D7 (Romulan)"],["Expanded","ROM_WARSHIP_EXPANDED","D'Renedex"],["Advanced","ROM_CRUISER_III","D'Deridex"],["Later","ROM_CRUISER_IV","D'Bora"]],
+      "Strike": [["Advanced","ROM_STRIKE_CRUISER_I","R'Tan"],["Later","ROM_STRIKE_CRUISER_II","D'Drexon"],["Later","ROM_STRIKE_CRUISER_III","D'Idricon"]],
+      "Command": [["Advanced","ROM_COMMAND_SHIP_I","D'Deridex flagship"],["Later","ROM_COMMAND_SHIP_II","Norexan"],["Later","ROM_COMMAND_SHIP_III","Valdore"]],
+      "Colony": [["Beginning","ROM_COLONY_SHIP_I","D'Trexor"],["Early","ROM_COLONY_EARLY","D'Vaen"],["Developed","ROM_COLONY_DEVELOPED","D'Saren"],["Expanded","ROM_COLONY_SHIP_II","D'Retex"],["Advanced","ROM_COLONY_ADVANCED","D'Lirus"],["Later","ROM_COLONY_SHIP_III","D'Vetor"]],
+      "Transport": [["Beginning","ROM_TRANSPORT_I","R'Deminor"],["Early","ROM_TRANSPORT_EARLY","R'Kaveth"],["Developed","ROM_TRANSPORT_DEVELOPED","R'Tovan"],["Expanded","ROM_TRANSPORT_II","R'Daran"],["Advanced","ROM_TRANSPORT_ADVANCED","R'Selan"],["Later","ROM_TRANSPORT_III","R'Jol"]]
+    },
+    "CARDASSIANS": {
+      "Scout": [["Beginning","CARD_SCOUT_I","Drexoran"],["Early","CARD_SCOUT_EARLY","Selek"],["Developed","CARD_SCOUT_DEVELOPED","Vetar"],["Expanded","CARD_SCOUT_II","Komax"],["Advanced","CARD_SCOUT_ADVANCED","Hideki"],["Later","CARD_SCOUT_III","Tra'Kor"]],
+      "Escort": [["Early","CARD_DESTROYER_I","Trager"],["Developed","CARD_ESCORT_DEVELOPED","Akril"],["Expanded","CARD_DESTROYER_II","Ulat"],["Advanced","CARD_DESTROYER_III","Konar"],["Later","CARD_DESTROYER_IV","Jurdek"]],
+      "Warship": [["Beginning","CARD_CRUISER_I","Kraxon"],["Early","CARD_CRUISER_II","Tekoran"],["Developed","CARD_CRUISER_III","Kirol"],["Expanded","CARD_WARSHIP_EXPANDED","Rakal"],["Advanced","CARD_CRUISER_IV","Galor"]],
+      "Strike": [["Advanced","CARD_STRIKE_CRUISER_I","Irkon"],["Later","CARD_STRIKE_CRUISER_II","Keldon"]],
+      "Command": [["Advanced","CARD_COMMAND_SHIP_I","Monak"],["Later","CARD_COMMAND_SHIP_II","Koronak"],["Later","CARD_COMMAND_SHIP_III","Ranor"]],
+      "Colony": [["Beginning","CARD_COLONY_SHIP_I","Kureal"],["Early","CARD_COLONY_EARLY","Orias"],["Developed","CARD_COLONY_DEVELOPED","Athra"],["Expanded","CARD_COLONY_SHIP_II","Ranol"],["Advanced","CARD_COLONY_ADVANCED","Dorvan"],["Later","CARD_COLONY_SHIP_III","Kornal"]],
+      "Transport": [["Beginning","CARD_TRANSPORT_I","Ravinok"],["Early","CARD_TRANSPORT_EARLY","Groumall"],["Developed","CARD_TRANSPORT_DEVELOPED","Lakar"],["Expanded","CARD_TRANSPORT_II","Toran"],["Advanced","CARD_TRANSPORT_ADVANCED","Vetta"],["Later","CARD_TRANSPORT_III","Bok'Nor"]]
+    },
+    "FERENGI": {
+      "Scout": [["Beginning","CARD_SCOUT_I","Bront"],["Early","CARD_SCOUT_EARLY","Nagus"],["Developed","CARD_SCOUT_DEVELOPED","Latinum"],["Expanded","CARD_SCOUT_II","Zek"],["Advanced","CARD_SCOUT_ADVANCED","Gint"],["Later","CARD_SCOUT_III","Gint II"]],
+      "Warship": [["Beginning","FERENGI_DESTROYER_I","Ngort"],["Early","FERENGI_WARSHIP_EARLY","Goront"],["Developed","FERENGI_WARSHIP_DEVELOPED","Ooron"],["Expanded","FERENGI_DESTROYER_II","Tokorn"],["Advanced","FERENGI_MARAUDER","D'Kora"]],
+      "Colony": [["Beginning","CARD_COLONY_SHIP_I","Tomax"],["Early","CARD_COLONY_EARLY","Lek"],["Developed","CARD_COLONY_DEVELOPED","Sluggo"],["Expanded","CARD_COLONY_SHIP_II","Vessel of Acquisition"],["Advanced","CARD_COLONY_ADVANCED","Marab"],["Later","CARD_COLONY_SHIP_III","Marab II"]],
+      "Transport": [["Beginning","CARD_TRANSPORT_I","Frin"],["Early","CARD_TRANSPORT_EARLY","Daimon"],["Developed","CARD_TRANSPORT_DEVELOPED","Krax"],["Expanded","CARD_TRANSPORT_II","Gral"],["Advanced","CARD_TRANSPORT_ADVANCED","Prax"],["Later","CARD_TRANSPORT_III","Prax II"]]
+    }
   },
   "roleGroups": { "Command": 0, "HeavyCruiser": 0, "Cruiser": 1, "StrikeCruiser": 1, "FastAttack": 2, "Scout": 3, "Colony": 3, "Transport": 3 },
   "economy": {
@@ -83,7 +120,7 @@
     "colonyFacilities": [2, 1, 1, 0, 0],
     "startCredits": 1000, "maxBatteries": 4, "minorShips": 3, "energyMargin": 0
   },
-  "fleet": { "cap": 12, "maxFleets": 24, "startShips": ["Scout", "Scout", "Colony"] },
+  "fleet": { "cap": 12, "maxFleets": 24, "startShips": ["Scout", "Scout", "Colony", "Warship"], "extraShipLine": "Escort" },
   "morale": {
     "min": 0, "max": 220,
     "effects": { "Rebellious": -50, "Defiant": -30, "Disgruntled": -15, "Apathetic": -5, "Content": 0, "Pleased": 5, "Loyal": 15, "Fanatic": 20 },

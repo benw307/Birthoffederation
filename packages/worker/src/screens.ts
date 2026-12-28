@@ -10,14 +10,14 @@ import {
   itemCost, maxPop, moraleLabel, output, planetMax, rating, stationDesign, sysAt, trait, unitOut, armedShip, wormholeAt, status, WAR
 } from '../../sim/src/state.ts';
 import type { State, System, Fleet, QItem, Order } from '../../sim/src/types.ts';
-import { className, forceName, isHeld, placeName } from './view.ts';
+import { className, forceName, isHeld, picture, placeName } from './view.ts';
 import type { Holds, Numbers } from './view.ts';
 import type { BuildOption, FieldDb, ObjectDb, OrderChoice, Overview, PlanetView, QueueKey, SystemDetail, TaskForce, TechView, Vis } from './protocol.ts';
 
 export const FACILITY_LABELS = ['Food', 'Industry', 'Energy', 'Research', 'Intel'];
 export const FOCUSES = ['industry', 'research', 'credits', 'intel', 'defense'];
 const words = (s: string) => s.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
-const art = (i: number) => ITEMS[i].kind === 'ship' || ITEMS[i].kind === 'station' ? ITEMS[i].key.toLowerCase() : undefined;
+const art = (i: number) => ITEMS[i].kind === 'ship' || ITEMS[i].kind === 'station' ? picture(i) : undefined;
 
 function bonusText(i: number): string {
   return (ITEMS[i].bonus ?? []).map(([t, v]) => {
@@ -257,7 +257,7 @@ export function taskForces(S: State, player: number, holds: Holds, numbers?: Num
     const sys = sysAt(S, f.x, f.y);
     return {
       id: f.id, name: forceName(S, f, numbers), eta: eta(S, f, dest), cell: at, place: place(at), speed: fleetSpeed(f), range, rangeName: RANGE_NAMES(range),
-      ships: f.ships.map(s => ({ id: s.id, name: className(player, s.d), type: ITEMS[s.d].type!, art: ITEMS[s.d].key.toLowerCase(), hull: Math.round(s.hull * 100 / ITEMS[s.d].hull!), shield: ITEMS[s.d].shield!, rank: rank(s.xp) })),
+      ships: f.ships.map(s => ({ id: s.id, name: className(player, s.d), type: ITEMS[s.d].type!, art: picture(s.d), hull: Math.round(s.hull * 100 / ITEMS[s.d].hull!), shield: ITEMS[s.d].shield!, rank: rank(s.xp) })),
       order: o?.t ?? null, dest, destName: dest === null ? null : place(dest), held: isHeld(S, f, holds), avoid: !!f.avoid,
       cloak: f.cloak, canCloak: f.ships.every(s => cloakOf(S, player, s.d) > 0),
       choices: choices(S, player, f),

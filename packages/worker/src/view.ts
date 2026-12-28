@@ -27,6 +27,8 @@ export function numberForces(S: State, player: number, numbers: Numbers) {
 export const forceName = (S: State, f: Fleet, numbers?: Numbers) =>
   `Task Force ${numbers?.get(f.id) ?? S.fleets.filter(g => g.owner === f.owner && g.ships.length && g.id <= f.id).length}`;
 export const className = (p: Power, i: number) => ITEMS[i].cls?.[R.empires[p]?.key] ?? ITEMS[i].className ?? ITEMS[i].name;
+/** A model added by the ship lines borrows another's picture. */
+export const picture = (i: number) => ITEMS[i].art ?? ITEMS[i].key.toLowerCase();
 export const classes = (f: Fleet) => [...new Set(f.ships.map(s => className(f.owner, s.d)))].join(', ');
 /** A system is named once the player knows of it or has it in sight. */
 export const placeName = (S: State, player: number, c: number, seen: Uint8Array) => {
@@ -89,7 +91,7 @@ export function buildView(S: State, player: number, reveal = false, holds: Holds
   for (const f of S.fleets) {
     if (!f.ships.length || !(reveal || f.owner === player || visibleFleet(S, f, seen))) continue;
     const lead = f.ships.reduce((a, s) => ITEMS[s.d].cost > ITEMS[a.d].cost ? s : a);
-    const v: FleetView = { id: f.id, cell: cell(S, f.x, f.y), owner: power(f.owner), count: f.ships.length, cloak: f.cloak, art: ITEMS[lead.d].key.toLowerCase() };
+    const v: FleetView = { id: f.id, cell: cell(S, f.x, f.y), owner: power(f.owner), count: f.ships.length, cloak: f.cloak, art: picture(lead.d) };
     if (f.owner === player) {
       const key = R.empires[player].key;
       v.mine = {
@@ -208,7 +210,7 @@ export function decisions(S: State, player: number, holds: Holds = new Map(), nu
   }
   for (const f of mine) if (!f.order && !isHeld(S, f, holds)) {
     const lead = f.ships.reduce((a, s) => ITEMS[s.d].cost > ITEMS[a.d].cost ? s : a), c = cell(S, f.x, f.y);
-    list.push({ kind: 'fleet', id: f.id, cell: c, title: `${forceName(S, f, numbers)} is idle`, sub: `${classes(f)} · at ${at(c)} · ${shipCount(f.ships.length)}`, art: ITEMS[lead.d].key.toLowerCase() });
+    list.push({ kind: 'fleet', id: f.id, cell: c, title: `${forceName(S, f, numbers)} is idle`, sub: `${classes(f)} · at ${at(c)} · ${shipCount(f.ships.length)}`, art: picture(lead.d) });
   }
   for (const s of S.systems) if (s.owner === player && !s.queue.length && !s.focus) {
     const c = cell(S, s.x, s.y);

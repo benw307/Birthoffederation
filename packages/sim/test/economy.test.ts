@@ -6,7 +6,7 @@ import { productionPhase, tradePhase } from '../src/economy.ts';
 import type { Gains } from '../src/economy.ts';
 import { unrestPhase } from '../src/morale.ts';
 import { CIVS, ITEMS, NE, R, TAB } from '../src/data.ts';
-import { buyCost, canBuildItem, itemCost, moraleLabel, output, refineries, relMake, setOwner, upkeep, NEUTRAL } from '../src/state.ts';
+import { available, buyCost, canBuildItem, itemCost, moraleLabel, output, refineries, relMake, setOwner, upkeep, NEUTRAL } from '../src/state.ts';
 
 const REFINERY = ITEMS.findIndex(it => it.key === R.homeRefinery), GUARD = ITEMS.findIndex(it => it.key === R.countermeasures);
 const home = (S: State, e: number) => S.systems.find(s => s.owner === e)!;
@@ -41,7 +41,7 @@ test('one refinery lets one ship be under construction, and a bought ship takes 
   const S = newGame({ seed: 1, size: 'Small' }), a = home(S, 0), b = colony(S, 0), E = S.empires[0];
   b.built = a.built.filter(i => i !== REFINERY);
   b.fac = [0, 5, 5, 0, 0]; b.work = [0, 5, 5, 0, 0];
-  const d = CIVS[0].tree.ships.find(i => ITEMS[i].role === 'Command' || ITEMS[i].role === 'Scout')!;
+  const d = [...available(S, 0)].find(i => ITEMS[i].role === 'Scout')!;
   a.queue = [{ k: 'item', i: d }]; b.queue = [{ k: 'item', i: d }];
   assert.strictEqual(refineries(S, 0), 1);
   assert.ok(output(S, b).yard >= 0 && output(S, b).industry > 0);
