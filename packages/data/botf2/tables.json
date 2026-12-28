@@ -1,0 +1,3456 @@
+{
+ "BonusDescriptions": {
+  "BonusDescriptions": {
+   "columns": [
+    "Description",
+    "IsPercent"
+   ],
+   "rows": {
+    "AntiShipDefense": [
+     "Anti-Ship Defense",
+     "FALSE"
+    ],
+    "BribeResistance": [
+     "Bribe Resistance",
+     "FALSE"
+    ],
+    "Credits": [
+     "Credits",
+     "FALSE"
+    ],
+    "Deuterium": [
+     "Deuterium",
+     "FALSE"
+    ],
+    "Dilithium": [
+     "Dilithium",
+     "FALSE"
+    ],
+    "Energy": [
+     "Energy",
+     "FALSE"
+    ],
+    "ExternalAffairs": [
+     "External Affairs",
+     "FALSE"
+    ],
+    "Food": [
+     "Food",
+     "FALSE"
+    ],
+    "GrowthRate": [
+     "Growth Rate",
+     "FALSE"
+    ],
+    "Industry": [
+     "Industry",
+     "FALSE"
+    ],
+    "Intelligence": [
+     "Intelligence",
+     "FALSE"
+    ],
+    "Intercept": [
+     "Intercept Ability",
+     "FALSE"
+    ],
+    "InternalAffairs": [
+     "Internal Affairs",
+     "FALSE"
+    ],
+    "JammingRange": [
+     "Jamming Range",
+     "FALSE"
+    ],
+    "MaxPopulationPerMoonSize": [
+     "Max Population Per Moon Size",
+     "FALSE"
+    ],
+    "Morale": [
+     "Morale",
+     "FALSE"
+    ],
+    "MoraleEmpireWide": [
+     "Morale Empire-Wide",
+     "FALSE"
+    ],
+    "PercentAntiCloak": [
+     "Anti-Cloak",
+     "TRUE"
+    ],
+    "PercentAntiShipDefense": [
+     "Anti-Ship Defense",
+     "TRUE"
+    ],
+    "PercentBioTechResearch": [
+     "Biotech Research",
+     "TRUE"
+    ],
+    "PercentBribeResistanceEmpireWide": [
+     "Bribe Resistance Empire-Wide",
+     "TRUE"
+    ],
+    "PercentComputerResearch": [
+     "Computers Research",
+     "TRUE"
+    ],
+    "PercentConstructionResearch": [
+     "Construction Research",
+     "TRUE"
+    ],
+    "PercentCredits": [
+     "Credits",
+     "TRUE"
+    ],
+    "PercentDeuterium": [
+     "Deuterium",
+     "TRUE"
+    ],
+    "PercentEconomicSabotage": [
+     "Economic Sabotage",
+     "TRUE"
+    ],
+    "PercentEconomicSecurity": [
+     "Economic Security",
+     "TRUE"
+    ],
+    "PercentEnergy": [
+     "Energy",
+     "TRUE"
+    ],
+    "PercentEnergyResearch": [
+     "Energy Research",
+     "TRUE"
+    ],
+    "PercentExternalAffairs": [
+     "External Affairs",
+     "TRUE"
+    ],
+    "PercentFood": [
+     "Food",
+     "TRUE"
+    ],
+    "PercentGeneralIntelligence": [
+     "General Intelligence",
+     "TRUE"
+    ],
+    "PercentGroundCombat": [
+     "Ground Combat",
+     "TRUE"
+    ],
+    "PercentGroundDefense": [
+     "Ground Defense",
+     "TRUE"
+    ],
+    "PercentGrowthRate": [
+     "Growth Rate",
+     "TRUE"
+    ],
+    "PercentIndustry": [
+     "Industry",
+     "TRUE"
+    ],
+    "PercentIntelligence": [
+     "Intelligence",
+     "TRUE"
+    ],
+    "PercentIntercept": [
+     "Intercept Ability",
+     "TRUE"
+    ],
+    "PercentInternalAffairs": [
+     "Internal Affairs",
+     "TRUE"
+    ],
+    "PercentInternalSecurity": [
+     "Internal Security",
+     "TRUE"
+    ],
+    "PercentMilitarySabotage": [
+     "Military Sabotage",
+     "TRUE"
+    ],
+    "PercentPersonnelLoyalty": [
+     "Personnel Loyalty",
+     "TRUE"
+    ],
+    "PercentPersonnelTraining": [
+     "Personnel Training",
+     "TRUE"
+    ],
+    "PercentPlanetaryShielding": [
+     "Planetary Shielding",
+     "TRUE"
+    ],
+    "PercentPoliticalSabotage": [
+     "Political Sabotage",
+     "TRUE"
+    ],
+    "PercentPopulationHealth": [
+     "Population Health",
+     "TRUE"
+    ],
+    "PercentPropulsionResearch": [
+     "Propulsion Research",
+     "TRUE"
+    ],
+    "PercentRaiding": [
+     "Percent Raiding",
+     "TRUE"
+    ],
+    "PercentRawMaterials": [
+     "Duranium",
+     "TRUE"
+    ],
+    "PercentResearchEmpireWide": [
+     "Research Empire-Wide",
+     "TRUE"
+    ],
+    "PercentSabotage": [
+     "Sabotage",
+     "TRUE"
+    ],
+    "PercentScrapping": [
+     "Scrapping",
+     "TRUE"
+    ],
+    "PercentShipBuilding": [
+     "Shipbuilding",
+     "TRUE"
+    ],
+    "PercentShipExperience": [
+     "Ship Experience",
+     "TRUE"
+    ],
+    "PercentTotalCredits": [
+     "Total Credits",
+     "TRUE"
+    ],
+    "PercentTotalIntelligence": [
+     "Total Intelligence",
+     "TRUE"
+    ],
+    "PercentTradeIncome": [
+     "Trade Income",
+     "TRUE"
+    ],
+    "PercentWeaponsResearch": [
+     "Weapons Research",
+     "TRUE"
+    ],
+    "Personnel": [
+     "Personnel",
+     "FALSE"
+    ],
+    "PlanetaryShielding": [
+     "Planetary Shielding",
+     "FALSE"
+    ],
+    "Raiding": [
+     "Raiding",
+     "FALSE"
+    ],
+    "RawMaterials": [
+     "Duranium",
+     "FALSE"
+    ],
+    "Research": [
+     "Research",
+     "FALSE"
+    ],
+    "ScanRange": [
+     "Scan Range",
+     "FALSE"
+    ],
+    "ShieldPerEnergyTech": [
+     "Shield per Energy Tech",
+     "FALSE"
+    ],
+    "TradeRoutes": [
+     "Trade Routes",
+     "FALSE"
+    ]
+   }
+  },
+  "RestrictionDescriptions": {
+   "columns": [
+    "Description"
+   ],
+   "rows": {
+    "ArcticPlanet": [
+     "Arctic Planet"
+    ],
+    "Asteroids": [
+     "Asteroids"
+    ],
+    "BarrenPlanet": [
+     "Barren Planet"
+    ],
+    "BlueStar": [
+     "Blue Star"
+    ],
+    "ConqueredSystem": [
+     "Conquered System"
+    ],
+    "CrystallinePlanet": [
+     "Crystalline Giant"
+    ],
+    "DemonPlanet": [
+     "Demon Planet"
+    ],
+    "DesertPlanet": [
+     "Desert Planet"
+    ],
+    "DilithiumBonus": [
+     "Dilithium"
+    ],
+    "GasGiant": [
+     "Gas Giant"
+    ],
+    "GreenStar": [
+     "Green Star"
+    ],
+    "HomeSystem": [
+     "Home System"
+    ],
+    "JunglePlanet": [
+     "Jungle Planet"
+    ],
+    "MemberSystem": [
+     "Member System"
+    ],
+    "Moons": [
+     "Moons"
+    ],
+    "NativeSystem": [
+     "Native System"
+    ],
+    "NonNativeSystem": [
+     "Non-Native System"
+    ],
+    "None": [
+     "None"
+    ],
+    "OceanicPlanet": [
+     "Oceanic Planet"
+    ],
+    "OnePer100MaxPopUnits": [
+     "One Per 100 Max Population"
+    ],
+    "OnePerEmpire": [
+     "One Per Empire"
+    ],
+    "OrangeStar": [
+     "Orange Star"
+    ],
+    "RawMaterialsBonus": [
+     "Duranium"
+    ],
+    "RedStar": [
+     "Red Star"
+    ],
+    "RoguePlanet": [
+     "Rogue Planet"
+    ],
+    "TerranPlanet": [
+     "Terran Planet"
+    ],
+    "VolcanicPlanet": [
+     "Volcanic Planet"
+    ],
+    "WhiteStar": [
+     "White Star"
+    ],
+    "YellowStar": [
+     "Yellow Star"
+    ]
+   }
+  }
+ },
+ "DiplomacyTables": {
+  "RegardLevels": {
+   "columns": [
+    "MinValue"
+   ],
+   "rows": {
+    "Allied": [
+     900
+    ],
+    "ColdWar": [
+     300
+    ],
+    "Friend": [
+     700
+    ],
+    "Neutral": [
+     500
+    ],
+    "TotalWar": [
+     100
+    ],
+    "Unified": [
+     1000
+    ]
+   }
+  },
+  "RelationshipMemoryWeights": {
+   "columns": [
+    "Weight",
+    "MaxConcurrent"
+   ],
+   "rows": {
+    "AcceptedDemand": [
+     20,
+     5
+    ],
+    "AcceptedStopTrading": [
+     15,
+     5
+    ],
+    "AcceptedTreaty": [
+     30,
+     5
+    ],
+    "AcceptedWarPact": [
+     20,
+     5
+    ],
+    "AttackedFriend": [
+     -5,
+     5
+    ],
+    "AttackedUs": [
+     -10,
+     5
+    ],
+    "BombardedEnemy": [
+     -1,
+     5
+    ],
+    "BombardedFriend": [
+     -10,
+     5
+    ],
+    "BombardedNeutral": [
+     -2,
+     5
+    ],
+    "BombardedUs": [
+     -20,
+     10
+    ],
+    "CancelledOpenBorders": [
+     -20,
+     5
+    ],
+    "DeclaredWarOnFriend": [
+     -10,
+     5
+    ],
+    "DeclaredWarOnUs": [
+     -30,
+     5
+    ],
+    "GaveGift": [
+     20,
+     5
+    ],
+    "GaveHelp": [
+     15,
+     5
+    ],
+    "HiredTradeEmbargo": [
+     -20,
+     5
+    ],
+    "HiredWarAlly": [
+     -20,
+     5
+    ],
+    "InvadedFriend": [
+     -15,
+     5
+    ],
+    "InvadedUs": [
+     -30,
+     5
+    ],
+    "MadeDemand": [
+     -20,
+     5
+    ],
+    "ReceivedTechFromAny": [
+     0,
+     0
+    ],
+    "RefusedHelp": [
+     -10,
+     5
+    ],
+    "RejectedDemand": [
+     -10,
+     5
+    ],
+    "RejectedStopTrading": [
+     -5,
+     5
+    ],
+    "RejectedTreaty": [
+     -15,
+     5
+    ],
+    "RejectedWarPact": [
+     -20,
+     5
+    ],
+    "SabotagedUs": [
+     -20,
+     5
+    ],
+    "SpiedOnUs": [
+     -10,
+     5
+    ],
+    "StoppedTrading": [
+     -30,
+     5
+    ],
+    "TradedTechToUs": [
+     20,
+     5
+    ]
+   }
+  }
+ },
+ "EnumStrings": {
+  "BuildRestriction": {
+   "columns": [
+    "en"
+   ],
+   "rows": {
+    "ArcticPlanet": [
+     "Arctic Planet"
+    ],
+    "Asteroids": [
+     "Asteroids"
+    ],
+    "BarrenPlanet": [
+     "Barren Planet"
+    ],
+    "BlueStar": [
+     "Blue Star"
+    ],
+    "ConqueredSystem": [
+     "Conquered System"
+    ],
+    "CrystallinePlanet": [
+     "Crystalline Giant"
+    ],
+    "DemonPlanet": [
+     "Demon Planet"
+    ],
+    "DesertPlanet": [
+     "Desert Planet"
+    ],
+    "DilithiumBonus": [
+     "Dilithium"
+    ],
+    "GasGiant": [
+     "Gas Giant"
+    ],
+    "GreenStar": [
+     "Green Star"
+    ],
+    "HomeSystem": [
+     "Home System"
+    ],
+    "JunglePlanet": [
+     "Jungle Planet"
+    ],
+    "MemberSystem": [
+     "Member System"
+    ],
+    "Moons": [
+     "Moons"
+    ],
+    "NativeSystem": [
+     "Native System"
+    ],
+    "NonNativeSystem": [
+     "Non-Native System"
+    ],
+    "OceanicPlanet": [
+     "Oceanic Planet"
+    ],
+    "OnePer100MaxPopUnits": [
+     "One Per 100 Max Population"
+    ],
+    "OnePerEmpire": [
+     "One Per Empire"
+    ],
+    "OnePerSystem": [
+     "One Per System"
+    ],
+    "OrangeStar": [
+     "Orange Star"
+    ],
+    "RawMaterialsBonus": [
+     "Duranium"
+    ],
+    "RedStar": [
+     "Red Star"
+    ],
+    "RoguePlanet": [
+     "Rogue Planet"
+    ],
+    "TerranPlanet": [
+     "Terran Planet"
+    ],
+    "VolcanicPlanet": [
+     "Volcanic Planet"
+    ],
+    "WhiteStar": [
+     "White Star"
+    ],
+    "YellowStar": [
+     "Yellow Star"
+    ]
+   }
+  },
+  "ExperienceRank": {
+   "columns": [
+    "en"
+   ],
+   "rows": {
+    "Elite": [
+     "Elite"
+    ],
+    "Green": [
+     "Green"
+    ],
+    "Legendary": [
+     "Legendary"
+    ],
+    "Regular": [
+     "Regular"
+    ],
+    "Veteran": [
+     "Veteran"
+    ]
+   }
+  },
+  "MessageDialogButtons": {
+   "columns": [
+    "en"
+   ],
+   "rows": {
+    "Cancel": [
+     "&Cancel"
+    ],
+    "Close": [
+     "&Close"
+    ],
+    "No": [
+     "&No"
+    ],
+    "Ok": [
+     "&Ok"
+    ],
+    "Yes": [
+     "&Yes"
+    ]
+   }
+  },
+  "PlanetBonus": {
+   "columns": [
+    "en"
+   ],
+   "rows": {
+    "Energy": [
+     "+15% Energy"
+    ],
+    "Food": [
+     "+15% Food"
+    ],
+    "NoBonus": [
+     "None"
+    ],
+    "Random": [
+     "Random"
+    ]
+   }
+  },
+  "RelationshipStatus": {
+   "columns": [
+    "en"
+   ],
+   "rows": {
+    "Affiliated": [
+     "Affiliated"
+    ],
+    "Allied": [
+     "Allied"
+    ],
+    "AtWar": [
+     "At War"
+    ],
+    "Friendly": [
+     "Friendly"
+    ],
+    "Neutral": [
+     "Neutral"
+    ],
+    "OtherIsMember": [
+     "Member"
+    ],
+    "OtherIsProtectorate": [
+     "Protectorate"
+    ],
+    "OtherIsSubjugated": [
+     "Subjugated"
+    ],
+    "OwnerIsMember": [
+     "Member"
+    ],
+    "OwnerIsProtectorate": [
+     "Protectorate"
+    ],
+    "OwnerIsSubjugated": [
+     "Subjugated"
+    ],
+    "Peace": [
+     "Peaceful"
+    ],
+    "Unknown": [
+     "Unknown"
+    ]
+   }
+  },
+  "ResourceType": {
+   "columns": [
+    "en"
+   ],
+   "rows": {
+    "Deuterium": [
+     "Deuterium"
+    ],
+    "Dilithium": [
+     "Dilithium"
+    ],
+    "Personnel": [
+     "Personnel"
+    ],
+    "RawMaterials": [
+     "Duranium"
+    ]
+   }
+  },
+  "ShipType": {
+   "columns": [
+    "en"
+   ],
+   "rows": {
+    "Colony": [
+     "Colony"
+    ],
+    "Command": [
+     "Command"
+    ],
+    "Construction": [
+     "Construction"
+    ],
+    "Cruiser": [
+     "Cruiser"
+    ],
+    "FastAttack": [
+     "Fast Attack"
+    ],
+    "HeavyCruiser": [
+     "Heavy Cruiser"
+    ],
+    "Medical": [
+     "Medical"
+    ],
+    "Science": [
+     "Science"
+    ],
+    "Scout": [
+     "Scout"
+    ],
+    "StrikeCruiser": [
+     "Strike Cruiser"
+    ],
+    "Transport": [
+     "Troop Transport"
+    ]
+   }
+  },
+  "SitRepCategory": {
+   "columns": [
+    "en"
+   ],
+   "rows": {
+    "ColonyStatus": [
+     "Colony Alerts"
+    ],
+    "Construction": [
+     "New Construction"
+    ],
+    "Diplomacy": [
+     "Diplomacy"
+    ],
+    "FirstContact": [
+     "First Contact"
+    ],
+    "General": [
+     "General"
+    ],
+    "Intelligence": [
+     "Intelligence"
+    ],
+    "Military": [
+     "Military"
+    ],
+    "NewColony": [
+     "New Colony"
+    ],
+    "Personnel": [
+     "Personnel"
+    ],
+    "Research": [
+     "Research"
+    ],
+    "Resources": [
+     "Resources"
+    ],
+    "SpecialEvent": [
+     "Special Events"
+    ]
+   }
+  },
+  "SystemBonus": {
+   "columns": [
+    "en"
+   ],
+   "rows": {
+    "Dilithium": [
+     "Dilithium"
+    ],
+    "NoBonus": [
+     "None"
+    ],
+    "Random": [
+     "Random"
+    ],
+    "RawMaterials": [
+     "Duranium"
+    ]
+   }
+  },
+  "TechCategory": {
+   "columns": [
+    "en"
+   ],
+   "rows": {
+    "BioTech": [
+     "BioTech"
+    ],
+    "Computers": [
+     "Computers"
+    ],
+    "Construction": [
+     "Construction"
+    ],
+    "Energy": [
+     "Energy"
+    ],
+    "Propulsion": [
+     "Propulsion"
+    ],
+    "Weapons": [
+     "Weapons"
+    ]
+   }
+  },
+  "TurnPhase": {
+   "columns": [
+    "en"
+   ],
+   "rows": {
+    "Cleanup": [
+     "Performing Clean-Up"
+    ],
+    "Combat": [
+     "Resolving Combat"
+    ],
+    "Diplomacy": [
+     "Processing Diplomatic Exchanges"
+    ],
+    "FleetMovement": [
+     "Processing Fleet Movement"
+    ],
+    "Maintenance": [
+     "Performing Maintenance on Universe Objects"
+    ],
+    "MapUpdates": [
+     "Generating Player Map Updates"
+    ],
+    "Morale": [
+     "Processing Morale"
+    ],
+    "PopulationGrowth": [
+     "Processing Population Growth"
+    ],
+    "PostTurnOperations": [
+     "Performing Post-Turn Operations"
+    ],
+    "PreTurnOperations": [
+     "Performing Pre-Turn Operations"
+    ],
+    "Production": [
+     "Processing Planetary Production"
+    ],
+    "Research": [
+     "Advancing Research"
+    ],
+    "ResetObjects": [
+     "Resetting Universe Objects"
+    ],
+    "Scrapping": [
+     "Processing Scrap Orders"
+    ],
+    "SendUpdates": [
+     "Updating the Game Universe"
+    ],
+    "ShipProduction": [
+     "Processing Ship Production"
+    ],
+    "Trade": [
+     "Processing Trade"
+    ],
+    "WaitOnPlayers": [
+     "Waiting on other players to finish their turn"
+    ]
+   }
+  }
+ },
+ "GameOptionTables": {
+  "StartingTechLevels": {
+   "columns": [
+    "BioTech",
+    "Energy",
+    "Computers",
+    "Propulsion",
+    "Construction",
+    "Weapons"
+   ],
+   "rows": {
+    "Advanced": [
+     7,
+     7,
+     7,
+     7,
+     7,
+     7
+    ],
+    "Developed": [
+     2,
+     2,
+     2,
+     2,
+     2,
+     2
+    ],
+    "Early": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "Sophisticated": [
+     4,
+     4,
+     4,
+     4,
+     4,
+     4
+    ],
+    "Supreme": [
+     10,
+     10,
+     10,
+     10,
+     10,
+     10
+    ]
+   }
+  }
+ },
+ "LeaderTables": {
+  "AttitudeModifiers": {
+   "columns": [
+    "(Max)",
+    "(Min)"
+   ],
+   "rows": {
+    "AssaultSystemProb": [
+     75,
+     0
+    ],
+    "AtPeaceAttitudeChangeLimit": [
+     1,
+     11
+    ],
+    "AtPeaceAttitudeDivisor": [
+     60,
+     60
+    ],
+    "AtWarAttitudeChangeLimit": [
+     5,
+     5
+    ],
+    "AtWarAttitudeDivisor": [
+     -5,
+     -5
+    ],
+    "AttackOddsChangeRand": [
+     8,
+     8
+    ],
+    "BaseAttackOddsChange": [
+     6,
+     0
+    ],
+    "BaseAttitude": [
+     2,
+     -1
+    ],
+    "BasePeaceWeight": [
+     10,
+     0
+    ],
+    "BetterRankDifferenceAttitudeChange": [
+     4,
+     0
+    ],
+    "BonusTradeAttitudeChangeLimit": [
+     2,
+     2
+    ],
+    "BonusTradeAttitudeDivisor": [
+     50,
+     50
+    ],
+    "BuildUnitProb": [
+     40,
+     15
+    ],
+    "CloseBordersAttitudeChange": [
+     -2,
+     -4
+    ],
+    "DeclareWarTradeRand": [
+     40,
+     40
+    ],
+    "DefensivePactAttitudeChangeLimit": [
+     2,
+     2
+    ],
+    "DefensivePactAttitudeDivisor": [
+     12,
+     12
+    ],
+    "DemandRebukedSneakProb": [
+     100,
+     0
+    ],
+    "DemandRebukedWarProb": [
+     50,
+     0
+    ],
+    "DogpileWarRand": [
+     100,
+     25
+    ],
+    "LimitedWarPowerRatio": [
+     130,
+     80
+    ],
+    "LimitedWarRand": [
+     200,
+     40
+    ],
+    "LostWarAttitudeChange": [
+     -1,
+     -1
+    ],
+    "MakePeaceRand": [
+     80,
+     10
+    ],
+    "MaxCreditsPerTurnTradePercent": [
+     10,
+     10
+    ],
+    "MaxCreditsTradePercent": [
+     20,
+     5
+    ],
+    "MaxWarDistantPowerRatio": [
+     100,
+     30
+    ],
+    "MaxWarMinAdjacentSpacePercent": [
+     4,
+     0
+    ],
+    "MaxWarNearbyPowerRatio": [
+     130,
+     80
+    ],
+    "MaxWarRand": [
+     400,
+     50
+    ],
+    "OpenBordersAttitudeChangeLimit": [
+     2,
+     2
+    ],
+    "OpenBordersAttitudeDivisor": [
+     25,
+     25
+    ],
+    "PeaceWeightRand": [
+     3,
+     3
+    ],
+    "ProtectoratePowerModifier": [
+     50,
+     -20
+    ],
+    "RefuseToTalkWarThreshold": [
+     10,
+     6
+    ],
+    "ShareWarAttitudeChange": [
+     1,
+     1
+    ],
+    "ShareWarAttitudeChangeLimit": [
+     4,
+     2
+    ],
+    "ShareWarAttitudeDivisor": [
+     8,
+     8
+    ],
+    "WarmongerRespect": [
+     2,
+     0
+    ],
+    "WorseRankDifferenceAttitudeChange": [
+     0,
+     -3
+    ]
+   }
+  },
+  "AttitudeThresholds": {
+   "columns": [
+    "(Max)",
+    "(Min)"
+   ],
+   "rows": {
+    "DeclareWarRefuseAttitude": [
+     "PLEASED",
+     "ANNOYED"
+    ],
+    "DeclareWarThemRefuseAttitude": [
+     "FRIENDLY",
+     "ANNOYED"
+    ],
+    "DefensivepactRefuseAttitude": [
+     "PLEASED",
+     "CAUTIOUS"
+    ],
+    "DemandTributeAttitude": [
+     "CAUTIOUS",
+     "CAUTIOUS"
+    ],
+    "HappinessBonusRefuseAttitude": [
+     "PLEASED",
+     "NONE"
+    ],
+    "HealthBonusRefuseAttitude": [
+     "CAUTIOUS",
+     "NONE"
+    ],
+    "MapRefuseAttitude": [
+     "FRIENDLY",
+     "NONE"
+    ],
+    "NoGiveHelpAttitude": [
+     "CAUTIOUS",
+     "CAUTIOUS"
+    ],
+    "OpenBordersRefuseAttitude": [
+     "CAUTIOUS",
+     "NONE"
+    ],
+    "PermanentAllianceRefuseAttitude": [
+     "FRIENDLY",
+     "PLEASED"
+    ],
+    "ProtectorateRefuseAttitude": [
+     "FRIENDLY",
+     "CAUTIOUS"
+    ],
+    "StopTradingRefuseAttitude": [
+     "PLEASED",
+     "ANNOYED"
+    ],
+    "StopTradingThemRefuseAttitude": [
+     "PLEASED",
+     "FURIOUS"
+    ],
+    "StrategicBonusRefuseAttitude": [
+     "PLEASED",
+     "ANNOYED"
+    ],
+    "TechRefuseAttitude": [
+     "CAUTIOUS",
+     "NONE"
+    ]
+   }
+  },
+  "ContactDelays": {
+   "columns": [
+    "(Max)",
+    "(Min)"
+   ],
+   "rows": {
+    "AskForHelp": [
+     50,
+     50
+    ],
+    "DefensivePact": [
+     20,
+     20
+    ],
+    "DemandTribute": [
+     50,
+     50
+    ],
+    "GiveHelp": [
+     50,
+     50
+    ],
+    "OpenBorders": [
+     20,
+     20
+    ],
+    "PeaceTreaty": [
+     10,
+     10
+    ],
+    "PermanentAlliance": [
+     20,
+     20
+    ],
+    "StopTrading": [
+     20,
+     20
+    ],
+    "TradeBonus": [
+     20,
+     20
+    ],
+    "TradeMap": [
+     50,
+     50
+    ],
+    "TradeTech": [
+     30,
+     30
+    ],
+    "WarPact": [
+     20,
+     20
+    ]
+   }
+  },
+  "ContactRands": {
+   "columns": [
+    "(Max)",
+    "(Min)"
+   ],
+   "rows": {
+    "AskForHelp": [
+     1000,
+     25
+    ],
+    "DefensivePact": [
+     80,
+     80
+    ],
+    "DemandTribute": [
+     10000,
+     25
+    ],
+    "GiveHelp": [
+     10000,
+     25
+    ],
+    "OpenBorders": [
+     80,
+     20
+    ],
+    "PeaceTreaty": [
+     20,
+     20
+    ],
+    "PermanentAlliance": [
+     80,
+     80
+    ],
+    "StopTrading": [
+     50,
+     50
+    ],
+    "TradeBonus": [
+     20,
+     1
+    ],
+    "TradeMap": [
+     20,
+     20
+    ],
+    "WarPact": [
+     20,
+     10
+    ]
+   }
+  },
+  "MemoryAttitudePercent": {
+   "columns": [
+    "(Max)",
+    "(Min)"
+   ],
+   "rows": {
+    "AcceptedDemand": [
+     100,
+     100
+    ],
+    "AcceptedStopTrading": [
+     50,
+     50
+    ],
+    "AssaultedHomeSystem": [
+     -200,
+     -200
+    ],
+    "AssaultedSystem": [
+     -250,
+     -250
+    ],
+    "DeclaredWar": [
+     -300,
+     -300
+    ],
+    "DeclaredWarOnFriend": [
+     -100,
+     -200
+    ],
+    "GaveHelp": [
+     100,
+     100
+    ],
+    "HiredTradeEmbargo": [
+     0,
+     -100
+    ],
+    "HiredWarAlly": [
+     -100,
+     -100
+    ],
+    "MadeDemand": [
+     0,
+     -200
+    ],
+    "RefusedHelp": [
+     0,
+     -200
+    ],
+    "RejectedDemand": [
+     0,
+     -200
+    ],
+    "RejectedStopTrading": [
+     0,
+     -200
+    ],
+    "RejectedWarPact": [
+     0,
+     -200
+    ],
+    "Spycaught": [
+     -100,
+     -200
+    ],
+    "StoppedTrading": [
+     0,
+     -100
+    ]
+   }
+  },
+  "MemoryDecays": {
+   "columns": [
+    "(Max)",
+    "(Min)"
+   ],
+   "rows": {
+    "AcceptedDemand": [
+     50,
+     50
+    ],
+    "AcceptedStopTrading": [
+     100,
+     100
+    ],
+    "AcceptedWarPact": [
+     150,
+     150
+    ],
+    "CancelledOpenBorders": [
+     10,
+     10
+    ],
+    "GaveHelp": [
+     200,
+     200
+    ],
+    "MadeDemandRecent": [
+     20,
+     20
+    ],
+    "RefusedHelp": [
+     100,
+     100
+    ],
+    "RejectedDemand": [
+     150,
+     150
+    ],
+    "RejectedStopTrading": [
+     50,
+     50
+    ],
+    "RejectedWarPact": [
+     100,
+     100
+    ],
+    "StoppedTradingPercent": [
+     30,
+     30
+    ]
+   }
+  },
+  "NoWarAttitudeProbs": {
+   "columns": [
+    "(Max)",
+    "(Min)"
+   ],
+   "rows": {
+    "ANNOYED": [
+     20,
+     0
+    ],
+    "CAUTIOUS": [
+     70,
+     20
+    ],
+    "FRIENDLY": [
+     100,
+     100
+    ],
+    "PLEASED": [
+     100,
+     80
+    ]
+   }
+  }
+ },
+ "MoraleTables": {
+  "BaseMoraleLevels": {
+   "columns": [
+    "Value"
+   ],
+   "rows": {
+    "(Default)": [
+     110
+    ],
+    "CARDASSIANS": [
+     110
+    ],
+    "DOMINION": [
+     110
+    ],
+    "FEDERATION": [
+     110
+    ],
+    "KLINGONS": [
+     110
+    ],
+    "ROMULANS": [
+     110
+    ]
+   }
+  },
+  "MoraleColors": {
+   "columns": [
+    "LowerBound",
+    "Color"
+   ],
+   "rows": {
+    "0": [
+     170,
+     "Lime"
+    ],
+    "1": [
+     80,
+     "#ffe7d490"
+    ],
+    "2": [
+     0,
+     "Red"
+    ]
+   }
+  },
+  "MoraleDriftRate": {
+   "columns": [
+    "Value"
+   ],
+   "rows": {
+    "(Default)": [
+     1
+    ],
+    "CARDASSIANS": [
+     2
+    ],
+    "DOMINION": [
+     3
+    ],
+    "FEDERATION": [
+     1
+    ],
+    "KLINGONS": [
+     1
+    ],
+    "ROMULANS": [
+     1
+    ]
+   }
+  },
+  "MoraleEventResults": {
+   "columns": [
+    "(Default)",
+    "FEDERATION",
+    "CARDASSIANS",
+    "ROMULANS",
+    "KLINGONS",
+    "DOMINION"
+   ],
+   "rows": {
+    "AcceptDefencePact": [
+     -3,
+     5,
+     -4,
+     -2,
+     -8,
+     -8
+    ],
+    "AcceptDemand": [
+     -3,
+     -1,
+     -2,
+     -6,
+     -4,
+     -4
+    ],
+    "AcceptDependencyRequest": [
+     -4,
+     2,
+     -2,
+     -4,
+     -6,
+     -8
+    ],
+    "AcceptProtectorateRequest": [
+     1,
+     3,
+     -1,
+     2,
+     1,
+     -2
+    ],
+    "AcceptRequest": [
+     -1,
+     0,
+     -1,
+     -2,
+     -1,
+     -3
+    ],
+    "AcceptRequestForIndependence": [
+     -10,
+     -6,
+     -9,
+     -15,
+     -5,
+     -15
+    ],
+    "AcceptSurrender": [
+     -50,
+     -50,
+     -50,
+     -50,
+     -50,
+     -50
+    ],
+    "AcceptVictoryNonAggressionTreaty": [
+     -7,
+     2,
+     -5,
+     -6,
+     -12,
+     -12
+    ],
+    "AcceptWarPact": [
+     2,
+     -6,
+     4,
+     2,
+     6,
+     2
+    ],
+    "BombardNativeRebelSystem": [
+     2,
+     -7,
+     5,
+     3,
+     5,
+     5
+    ],
+    "BombardSystemAsAggressor": [
+     3,
+     -1,
+     5,
+     3,
+     3,
+     5
+    ],
+    "BombardSystemAsDefender": [
+     2,
+     -5,
+     4,
+     4,
+     6,
+     2
+    ],
+    "BreakAlliance": [
+     -5,
+     -12,
+     -4,
+     -7,
+     -7,
+     4
+    ],
+    "BreakTreaty": [
+     -2,
+     -8,
+     -2,
+     -1,
+     -2,
+     5
+    ],
+    "ColonizeSystem": [
+     3,
+     3,
+     2,
+     4,
+     4,
+     3
+    ],
+    "DeclareWarOnAffiliateEmpire": [
+     -4,
+     -10,
+     -4,
+     -6,
+     -2,
+     1
+    ],
+    "DeclareWarOnAlly": [
+     -6,
+     -12,
+     -5,
+     -10,
+     -5,
+     1
+    ],
+    "DeclareWarOnFriendEmpire": [
+     -2,
+     -9,
+     2,
+     -2,
+     -2,
+     1
+    ],
+    "DeclareWarOnNeutralEmpire": [
+     2,
+     -5,
+     3,
+     1,
+     7,
+     3
+    ],
+    "DeclareWarOnPeacefulEmpire": [
+     0,
+     -7,
+     3,
+     1,
+     4,
+     1
+    ],
+    "EliminateEmpire": [
+     50,
+     50,
+     50,
+     50,
+     50,
+     50
+    ],
+    "EliminateEnemyFlagship": [
+     6,
+     6,
+     6,
+     6,
+     6,
+     6
+    ],
+    "EliminateEnemyHospitalShip": [
+     0,
+     -4,
+     2,
+     0,
+     -1,
+     1
+    ],
+    "EliminateMinorRace": [
+     -3,
+     -20,
+     4,
+     -4,
+     2,
+     5
+    ],
+    "EvacuateSystem": [
+     -1,
+     3,
+     -3,
+     1,
+     -4,
+     -3
+    ],
+    "GrantOccupiedSystemIndependence": [
+     -2,
+     4,
+     -8,
+     1,
+     -2,
+     -4
+    ],
+    "LiberateNativeSystem": [
+     7,
+     9,
+     5,
+     10,
+     6,
+     4
+    ],
+    "LiberateNonNativeSystem": [
+     2,
+     20,
+     -5,
+     2,
+     -1,
+     -5
+    ],
+    "LoseEvacuationRefugeesInBattle": [
+     -3,
+     -6,
+     -5,
+     -4,
+     1,
+     -2
+    ],
+    "LoseFlagship": [
+     -10,
+     -10,
+     -8,
+     -10,
+     -13,
+     -8
+    ],
+    "LoseHomeSystemToInvasion": [
+     -22,
+     -20,
+     -20,
+     -20,
+     -20,
+     -30
+    ],
+    "LoseHospitalShip": [
+     -3,
+     -7,
+     -1,
+     -5,
+     -1,
+     -1
+    ],
+    "LoseMajorBattle": [
+     -9,
+     -7,
+     -6,
+     -11,
+     -13,
+     -7
+    ],
+    "LoseMinorBattle": [
+     -3,
+     -2,
+     -2,
+     -4,
+     -4,
+     -2
+    ],
+    "LoseNativeSystemToBribery": [
+     -10,
+     -10,
+     -10,
+     -10,
+     -10,
+     -8
+    ],
+    "LoseNonNativeSystemToBribery": [
+     -5,
+     -5,
+     -5,
+     -5,
+     -5,
+     -5
+    ],
+    "LoseNonNativeSystemToInvasion": [
+     -9,
+     -10,
+     -7,
+     -10,
+     -10,
+     -10
+    ],
+    "LosePopulationToNaturalEvent": [
+     -2,
+     -2,
+     -2,
+     -2,
+     -2,
+     -1
+    ],
+    "LoseSignificantBattle": [
+     -7,
+     -7,
+     -4,
+     -9,
+     -10,
+     -5
+    ],
+    "LoseSpacedock�": [
+     -3,
+     -4,
+     -2,
+     -5,
+     -2,
+     -2
+    ],
+    "LoseStarbase": [
+     -2,
+     -3,
+     -1,
+     -4,
+     -1,
+     -1
+    ],
+    "LoseSubjugatedSystemToInvasion": [
+     -8,
+     -5,
+     -7,
+     -10,
+     -10,
+     -10
+    ],
+    "LoseSystemToRebellion": [
+     -13,
+     -20,
+     -5,
+     -20,
+     -10,
+     -10
+    ],
+    "OccupyNativeSystem": [
+     2,
+     -3,
+     4,
+     3,
+     3,
+     1
+    ],
+    "OccupyNonNativeSystem": [
+     1,
+     1,
+     1,
+     1,
+     2,
+     1
+    ],
+    "ReceiveAcceptanceOfDefencePact": [
+     -2,
+     5,
+     -2,
+     1,
+     -6,
+     -8
+    ],
+    "ReceiveAcceptanceOfDemand": [
+     5,
+     3,
+     5,
+     5,
+     7,
+     4
+    ],
+    "ReceiveAcceptanceOfRequest": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "ReceiveAcceptanceOfWarPact": [
+     3,
+     -2,
+     4,
+     3,
+     8,
+     2
+    ],
+    "ReceiveSurrender": [
+     18,
+     20,
+     20,
+     20,
+     20,
+     10
+    ],
+    "ReceiveVictoryNonAggressionTreatyDemand": [
+     8,
+     8,
+     8,
+     6,
+     10,
+     8
+    ],
+    "RefuseRequestForIndependence": [
+     1,
+     -4,
+     5,
+     2,
+     2,
+     2
+    ],
+    "RefuseTreaty": [
+     0,
+     -5,
+     -2,
+     2,
+     1,
+     5
+    ],
+    "RelocateEvacuatedCitizens": [
+     0,
+     2,
+     -1,
+     1,
+     -1,
+     -2
+    ],
+    "RepelBorgAttack": [
+     8,
+     10,
+     8,
+     12,
+     6,
+     3
+    ],
+    "SignAlliance": [
+     13,
+     20,
+     10,
+     16,
+     16,
+     4
+    ],
+    "SignAntiBorgAllianceTreaty": [
+     2,
+     5,
+     2,
+     2,
+     3,
+     -3
+    ],
+    "SignFriendshipOrAffiliationTreaty": [
+     1,
+     5,
+     2,
+     4,
+     1,
+     -6
+    ],
+    "SignMembershipTreaty": [
+     5,
+     12,
+     4,
+     5,
+     2,
+     4
+    ],
+    "SubjugateOccupiedSystem": [
+     3,
+     -8,
+     6,
+     2,
+     8,
+     6
+    ],
+    "SubjugateSystem": [
+     5,
+     -6,
+     8,
+     4,
+     10,
+     8
+    ],
+    "SufferBombardmentOfSystem": [
+     0,
+     -1,
+     2,
+     -1,
+     1,
+     -1
+    ],
+    "SufferHalfPopulationLossInHomeSystemBombardment": [
+     -10,
+     -10,
+     -10,
+     -10,
+     -10,
+     -10
+    ],
+    "WarDeclaredByAlly": [
+     7,
+     10,
+     6,
+     8,
+     7,
+     2
+    ],
+    "WarDeclaredByEmpireWithTreaty": [
+     4,
+     7,
+     4,
+     6,
+     4,
+     1
+    ],
+    "WarDeclaredByNeutralEmpire": [
+     3,
+     5,
+     3,
+     5,
+     2,
+     1
+    ],
+    "WinMajorBattle": [
+     5,
+     5,
+     4,
+     6,
+     7,
+     5
+    ],
+    "WinMinorBattle": [
+     1,
+     1,
+     1,
+     2,
+     1,
+     1
+    ],
+    "WinSignificantBattle": [
+     3,
+     3,
+     2,
+     4,
+     5,
+     2
+    ]
+   }
+  },
+  "MoraleLabels": {
+   "columns": [
+    "LowerBound",
+    "Label"
+   ],
+   "rows": {
+    "0": [
+     210,
+     "Fanatic"
+    ],
+    "1": [
+     190,
+     "Loyal"
+    ],
+    "2": [
+     170,
+     "Devoted"
+    ],
+    "3": [
+     145,
+     "Pleased"
+    ],
+    "4": [
+     110,
+     "Content"
+    ],
+    "5": [
+     80,
+     "Apathetic"
+    ],
+    "6": [
+     45,
+     "Disgruntled"
+    ],
+    "7": [
+     30,
+     "Defiant"
+    ],
+    "8": [
+     0,
+     "Rebellious"
+    ]
+   }
+  }
+ },
+ "ResourceTables": {
+  "BaseCreditValues": {
+   "columns": [
+    "Value"
+   ],
+   "rows": {
+    "Deuterium": [
+     5.0
+    ],
+    "Dilithium": [
+     100.0
+    ],
+    "RawMaterials": [
+     1.0
+    ]
+   }
+  },
+  "BasePersonnel": {
+   "columns": [
+    "Value"
+   ],
+   "rows": {
+    "(Default)": [
+     15
+    ],
+    "CARDASSIANS": [
+     15
+    ],
+    "DOMINION": [
+     18
+    ],
+    "FEDERATION": [
+     15
+    ],
+    "KLINGONS": [
+     16
+    ],
+    "ROMULANS": [
+     14
+    ]
+   }
+  },
+  "DiminishedUtilityModifiers": {
+   "columns": [
+    "UpperBound",
+    "Multiplier"
+   ],
+   "rows": {
+    "0": [
+     -1.0,
+     3.0
+    ],
+    "1": [
+     -0.75,
+     2.0
+    ],
+    "2": [
+     -0.5,
+     1.5
+    ],
+    "3": [
+     -0.25,
+     1.25
+    ],
+    "4": [
+     0.25,
+     1.0
+    ],
+    "5": [
+     0.5,
+     0.75
+    ],
+    "6": [
+     0.75,
+     0.5
+    ],
+    "7": [
+     1.0,
+     0.33333
+    ]
+   }
+  },
+  "ScrapReturns": {
+   "columns": [
+    "Value"
+   ],
+   "rows": {
+    "Credits": [
+     0.25
+    ],
+    "Deuterium": [
+     1.0
+    ],
+    "Dilithium": [
+     0.0
+    ],
+    "Personnel": [
+     1.0
+    ],
+    "RawMaterials": [
+     0.5
+    ]
+   }
+  },
+  "TradeRoutePopMultipliers": {
+   "columns": [
+    "Value"
+   ],
+   "rows": {
+    "Source": [
+     0.015
+    ],
+    "Target": [
+     0.03
+    ]
+   }
+  },
+  "TradeRoutePopReq": {
+   "columns": [
+    "Value"
+   ],
+   "rows": {
+    "(Default)": [
+     160
+    ],
+    "CARDASSIANS": [
+     160
+    ],
+    "DOMINION": [
+     160
+    ],
+    "FEDERATION": [
+     150
+    ],
+    "KLINGONS": [
+     160
+    ],
+    "ROMULANS": [
+     185
+    ]
+   }
+  }
+ },
+ "ShipTables": {
+  "AccuracyModifiers": {
+   "columns": [
+    "Value"
+   ],
+   "rows": {
+    "Elite": [
+     0.9
+    ],
+    "Green": [
+     0.5
+    ],
+    "Legendary": [
+     1.0
+    ],
+    "Regular": [
+     0.7
+    ],
+    "Veteran": [
+     0.8
+    ]
+   }
+  },
+  "DamageControlModifiers": {
+   "columns": [
+    "Value"
+   ],
+   "rows": {
+    "Elite": [
+     0.6
+    ],
+    "Green": [
+     1.0
+    ],
+    "Legendary": [
+     0.25
+    ],
+    "Regular": [
+     0.9
+    ],
+    "Veteran": [
+     0.75
+    ]
+   }
+  },
+  "ExperienceRanks": {
+   "columns": [
+    "LowerBound",
+    "Value"
+   ],
+   "rows": {
+    "0": [
+     0,
+     "Green"
+    ],
+    "1": [
+     700,
+     "Regular"
+    ],
+    "2": [
+     1500,
+     "Veteran"
+    ],
+    "3": [
+     5000,
+     "Elite"
+    ],
+    "4": [
+     8000,
+     "Legendary"
+    ]
+   }
+  }
+ },
+ "UniverseTables": {
+  "BaseResourceProduction": {
+   "columns": [
+    "BaseValue",
+    "Random",
+    "MinRandom",
+    "MaxRandom"
+   ],
+   "rows": {
+    "Deuterium": [
+     2,
+     "no",
+     0,
+     0
+    ],
+    "RawMaterials": [
+     15,
+     "add",
+     0,
+     35
+    ]
+   }
+  },
+  "GalaxySizes": {
+   "columns": [
+    "Width",
+    "Height"
+   ],
+   "rows": {
+    "Huge": [
+     80,
+     80
+    ],
+    "Large": [
+     60,
+     60
+    ],
+    "Medium": [
+     48,
+     48
+    ],
+    "Small": [
+     36,
+     36
+    ],
+    "Tiny": [
+     24,
+     24
+    ]
+   }
+  },
+  "MinorRaceFrequency": {
+   "columns": [
+    "FrequencyRatio",
+    "MaxCount"
+   ],
+   "rows": {
+    "Few": [
+     25,
+     200
+    ],
+    "Many": [
+     100,
+     300
+    ],
+    "None": [
+     0,
+     0
+    ],
+    "Some": [
+     50,
+     200
+    ]
+   }
+  },
+  "PlanetGrowthRate": {
+   "columns": [
+    "Value"
+   ],
+   "rows": {
+    "Adequate": [
+     3
+    ],
+    "Comfortable": [
+     4
+    ],
+    "Hostile": [
+     1
+    ],
+    "Ideal": [
+     5
+    ],
+    "Marginal": [
+     2
+    ],
+    "Uninhabitable": [
+     0
+    ]
+   }
+  },
+  "PlanetMaxPop": {
+   "columns": [
+    "Uninhabitable",
+    "Hostile",
+    "Marginal",
+    "Adequate",
+    "Comfortable",
+    "Ideal"
+   ],
+   "rows": {
+    "Asteroids": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "GasGiant": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "Giant": [
+     0,
+     50,
+     80,
+     120,
+     180,
+     250
+    ],
+    "Large": [
+     0,
+     40,
+     60,
+     90,
+     130,
+     180
+    ],
+    "Medium": [
+     0,
+     30,
+     45,
+     65,
+     90,
+     120
+    ],
+    "Small": [
+     0,
+     25,
+     35,
+     45,
+     60,
+     80
+    ],
+    "Tiny": [
+     0,
+     20,
+     25,
+     30,
+     40,
+     50
+    ]
+   }
+  },
+  "PlanetSizeModToMoonSizeDist": {
+   "columns": [
+    "NoMoon",
+    "Small",
+    "Medium",
+    "Large"
+   ],
+   "rows": {
+    "Asteroids": [
+     200,
+     -200,
+     -200,
+     -200
+    ],
+    "GasGiant": [
+     25,
+     20,
+     10,
+     0
+    ],
+    "Giant": [
+     30,
+     -5,
+     15,
+     0
+    ],
+    "Large": [
+     35,
+     -10,
+     30,
+     -10
+    ],
+    "Medium": [
+     50,
+     -15,
+     -10,
+     -150
+    ],
+    "NoWorld": [
+     200,
+     -200,
+     -200,
+     -200
+    ],
+    "Small": [
+     100,
+     -50,
+     -100,
+     -200
+    ],
+    "Tiny": [
+     200,
+     -200,
+     -200,
+     -200
+    ]
+   }
+  },
+  "PlanetSizeModToPlanetTypeDist": {
+   "columns": [
+    "Barren",
+    "Volcanic",
+    "Desert",
+    "Jungle",
+    "Terran",
+    "Oceanic",
+    "Arctic",
+    "Crystalline",
+    "Demon",
+    "Rogue",
+    "GasGiant",
+    "Asteroids"
+   ],
+   "rows": {
+    "Asteroids": [
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     300
+    ],
+    "GasGiant": [
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     0,
+     -300,
+     -300,
+     50,
+     -300
+    ],
+    "Giant": [
+     0,
+     10,
+     0,
+     0,
+     0,
+     0,
+     0,
+     -300,
+     -40,
+     50,
+     -300,
+     -300
+    ],
+    "Large": [
+     0,
+     10,
+     0,
+     0,
+     0,
+     0,
+     0,
+     -300,
+     -30,
+     50,
+     -300,
+     -300
+    ],
+    "Medium": [
+     0,
+     0,
+     5,
+     5,
+     10,
+     10,
+     5,
+     -300,
+     -20,
+     30,
+     -300,
+     -300
+    ],
+    "NoWorld": [
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300
+    ],
+    "Small": [
+     10,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     -300,
+     -20,
+     0,
+     -300,
+     -300
+    ],
+    "Tiny": [
+     20,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     -300,
+     -20,
+     -50,
+     -300,
+     -300
+    ]
+   }
+  },
+  "PlanetTypeModToMoonSizeDist": {
+   "columns": [
+    "NoMoon",
+    "Small",
+    "Medium",
+    "Large"
+   ],
+   "rows": {
+    "Arctic": [
+     10,
+     30,
+     20,
+     0
+    ],
+    "Asteroids": [
+     200,
+     -200,
+     -200,
+     -200
+    ],
+    "Barren": [
+     15,
+     5,
+     5,
+     0
+    ],
+    "Crystalline": [
+     200,
+     10,
+     20,
+     30
+    ],
+    "Demon": [
+     200,
+     -200,
+     -200,
+     -200
+    ],
+    "Desert": [
+     10,
+     10,
+     10,
+     0
+    ],
+    "GasGiant": [
+     0,
+     30,
+     40,
+     50
+    ],
+    "Jungle": [
+     5,
+     20,
+     15,
+     5
+    ],
+    "Oceanic": [
+     10,
+     10,
+     10,
+     0
+    ],
+    "Rogue": [
+     200,
+     -200,
+     -200,
+     -200
+    ],
+    "Terran": [
+     5,
+     5,
+     10,
+     0
+    ],
+    "Volcanic": [
+     10,
+     30,
+     20,
+     0
+    ]
+   }
+  },
+  "SlotModToPlanetSizeDist": {
+   "columns": [
+    "NoWorld",
+    "Tiny",
+    "Small",
+    "Medium",
+    "Large",
+    "Giant",
+    "Asteroids",
+    "GasGiant"
+   ],
+   "rows": {
+    "0": [
+     10,
+     15,
+     20,
+     10,
+     0,
+     0,
+     0,
+     -80
+    ],
+    "1": [
+     5,
+     10,
+     15,
+     20,
+     5,
+     0,
+     0,
+     -70
+    ],
+    "2": [
+     0,
+     5,
+     10,
+     30,
+     10,
+     5,
+     0,
+     -60
+    ],
+    "3": [
+     0,
+     5,
+     10,
+     30,
+     10,
+     5,
+     10,
+     -30
+    ],
+    "4": [
+     0,
+     5,
+     10,
+     20,
+     15,
+     10,
+     25,
+     0
+    ],
+    "5": [
+     0,
+     5,
+     5,
+     5,
+     20,
+     15,
+     10,
+     30
+    ],
+    "6": [
+     0,
+     5,
+     5,
+     5,
+     15,
+     10,
+     5,
+     30
+    ],
+    "7": [
+     0,
+     10,
+     10,
+     5,
+     10,
+     5,
+     5,
+     30
+    ],
+    "8": [
+     5,
+     15,
+     10,
+     5,
+     5,
+     5,
+     5,
+     30
+    ],
+    "9": [
+     10,
+     20,
+     10,
+     0,
+     0,
+     0,
+     5,
+     10
+    ]
+   }
+  },
+  "SlotModToPlanetTypeDist": {
+   "columns": [
+    "Barren",
+    "Volcanic",
+    "Desert",
+    "Jungle",
+    "Terran",
+    "Oceanic",
+    "Arctic",
+    "Crystalline",
+    "Demon",
+    "Rogue",
+    "GasGiant",
+    "Asteroids"
+   ],
+   "rows": {
+    "0": [
+     0,
+     15,
+     15,
+     -5,
+     -10,
+     -10,
+     -300,
+     0,
+     15,
+     -300,
+     0,
+     -80
+    ],
+    "1": [
+     0,
+     10,
+     10,
+     0,
+     -5,
+     -5,
+     -300,
+     0,
+     10,
+     -300,
+     0,
+     -70
+    ],
+    "2": [
+     0,
+     5,
+     5,
+     5,
+     0,
+     0,
+     -300,
+     0,
+     5,
+     -300,
+     0,
+     -60
+    ],
+    "3": [
+     0,
+     0,
+     0,
+     0,
+     5,
+     5,
+     -300,
+     10,
+     0,
+     -300,
+     10,
+     -30
+    ],
+    "4": [
+     0,
+     -5,
+     -5,
+     -10,
+     0,
+     0,
+     -300,
+     25,
+     -5,
+     -300,
+     25,
+     0
+    ],
+    "5": [
+     0,
+     -10,
+     -10,
+     -20,
+     -5,
+     -5,
+     -90,
+     10,
+     -10,
+     -300,
+     10,
+     30
+    ],
+    "6": [
+     0,
+     -15,
+     -15,
+     -40,
+     -45,
+     -45,
+     -45,
+     5,
+     -15,
+     -300,
+     5,
+     30
+    ],
+    "7": [
+     0,
+     -300,
+     -30,
+     -80,
+     -300,
+     -60,
+     0,
+     5,
+     -300,
+     -300,
+     5,
+     30
+    ],
+    "8": [
+     0,
+     -300,
+     -45,
+     -300,
+     -300,
+     -300,
+     30,
+     5,
+     -300,
+     -300,
+     5,
+     30
+    ],
+    "9": [
+     0,
+     -300,
+     -60,
+     -300,
+     -300,
+     -300,
+     30,
+     5,
+     -300,
+     -300,
+     5,
+     10
+    ]
+   }
+  },
+  "StarTypeDist": {
+   "columns": [
+    "Value"
+   ],
+   "rows": {
+    "BlackHole": [
+     5
+    ],
+    "Blue": [
+     30
+    ],
+    "Green": [
+     30
+    ],
+    "Nebula": [
+     5
+    ],
+    "NeutronStar": [
+     10
+    ],
+    "Orange": [
+     40
+    ],
+    "Quasar": [
+     5
+    ],
+    "RadioPulsar": [
+     10
+    ],
+    "Red": [
+     30
+    ],
+    "White": [
+     40
+    ],
+    "XRayPulsar": [
+     10
+    ],
+    "Yellow": [
+     50
+    ]
+   }
+  },
+  "StarTypeModToPlanetSizeDist": {
+   "columns": [
+    "NoWorld",
+    "Tiny",
+    "Small",
+    "Medium",
+    "Large",
+    "Giant",
+    "Asteroids",
+    "GasGiant"
+   ],
+   "rows": {
+    "BlackHole": [
+     200,
+     -200,
+     -200,
+     -200,
+     -200,
+     -200,
+     -200,
+     -200
+    ],
+    "Blue": [
+     50,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "Green": [
+     50,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "Nebula": [
+     50,
+     0,
+     0,
+     0,
+     0,
+     0,
+     -200,
+     -200
+    ],
+    "NeutronStar": [
+     200,
+     -200,
+     -200,
+     -200,
+     -200,
+     -200,
+     -200,
+     -200
+    ],
+    "Orange": [
+     50,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "Quasar": [
+     200,
+     -200,
+     -200,
+     -200,
+     -200,
+     -200,
+     -200,
+     -200
+    ],
+    "RadioPulsar": [
+     200,
+     -200,
+     -200,
+     -200,
+     -200,
+     -200,
+     -200,
+     -200
+    ],
+    "Red": [
+     50,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "White": [
+     50,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "XRayPulsar": [
+     200,
+     -200,
+     -200,
+     -200,
+     -200,
+     -200,
+     -200,
+     -200
+    ],
+    "Yellow": [
+     50,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   }
+  },
+  "StarTypeModToPlanetTypeDist": {
+   "columns": [
+    "Barren",
+    "Volcanic",
+    "Desert",
+    "Jungle",
+    "Terran",
+    "Oceanic",
+    "Arctic",
+    "Crystalline",
+    "Demon",
+    "Rogue",
+    "GasGiant",
+    "Asteroids"
+   ],
+   "rows": {
+    "BlackHole": [
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300
+    ],
+    "Blue": [
+     15,
+     15,
+     5,
+     0,
+     0,
+     0,
+     0,
+     0,
+     15,
+     -300,
+     0,
+     0
+    ],
+    "Green": [
+     15,
+     15,
+     5,
+     0,
+     0,
+     0,
+     0,
+     0,
+     10,
+     -300,
+     0,
+     0
+    ],
+    "Nebula": [
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     300,
+     -300,
+     -300
+    ],
+    "NeutronStar": [
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300
+    ],
+    "Orange": [
+     10,
+     0,
+     0,
+     5,
+     0,
+     5,
+     15,
+     5,
+     0,
+     -300,
+     0,
+     0
+    ],
+    "Quasar": [
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300
+    ],
+    "RadioPulsar": [
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300
+    ],
+    "Red": [
+     20,
+     0,
+     0,
+     0,
+     0,
+     0,
+     20,
+     10,
+     0,
+     -300,
+     0,
+     0
+    ],
+    "White": [
+     10,
+     10,
+     15,
+     5,
+     0,
+     0,
+     0,
+     0,
+     0,
+     -300,
+     0,
+     0
+    ],
+    "XRayPulsar": [
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300,
+     -300
+    ],
+    "Yellow": [
+     0,
+     0,
+     20,
+     20,
+     30,
+     25,
+     5,
+     0,
+     0,
+     -300,
+     0,
+     0
+    ]
+   }
+  }
+ }
+}

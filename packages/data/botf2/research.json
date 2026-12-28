@@ -1,0 +1,590 @@
+[
+ {
+  "category": "BioTech",
+  "description": "n/a",
+  "levels": [
+   {
+    "cost": 0,
+    "description": "Biotech represents sophistication in life sciences such as biology and physiology, but also geology, meteorology and other planetary sciences. Terraforming and farming are affected by this field of science and technology.",
+    "key": "RA_NAME_BASIC_BIOTECH",
+    "level": 0,
+    "name": "Basic Bio-Tech"
+   },
+   {
+    "cost": 100,
+    "description": "Hydroponics allows plants to grow in completely controlled environments based mostly on water. This includes the possibility of cultivating agricultural products aboard starships, on alien worlds, or even subterranean habitats.",
+    "key": "RA_NAME_HYDROPONICS",
+    "level": 1,
+    "name": "Hydroponics"
+   },
+   {
+    "cost": 200,
+    "description": "Bio-synthetics describes the complex bio-manipulation of organic compounds, without disturbing or affecting the fundamental genetic structure. One simple compound can now be modified to synthetically mimic another more complex compound, effectively increasing the economic availability of many biological products.",
+    "key": "RA_NAME_BIOSYNTHETICS",
+    "level": 2,
+    "name": "Bio-Synthetics"
+   },
+   {
+    "cost": 1100,
+    "description": "Bionics are synthetic tissues which replace organics. Bionic tissues can be used to repair injuries, strengthen fragile tissues, and in aid in surgical procedures.",
+    "key": "RA_NAME_BIONICS",
+    "level": 3,
+    "name": "Bionics"
+   },
+   {
+    "cost": 4000,
+    "description": "Protomatter is a highly advanced bio-synthetic substance. Its benefit to the terraforming process cannot be understated. Protomatter has potentially many further field applications to today's science, although it remains to be seen how stable the translation matrix will prove to be, even under highly controlled conditions.",
+    "key": "RA_NAME_PROTOMATTER",
+    "level": 4,
+    "name": "Protomatter"
+   },
+   {
+    "cost": 9000,
+    "description": "New plasma power sources have granted scientists access to this exciting bio-technology, which makes it possible to artificially replicate more advanced biological compounds. Not only does this technology have uses in medical fields, it could be a boon for the agricultural industry, as the technology could be used to create advanced new fertilisers; highly-specific, non-persistant chemical pesticides; and new methods for improving crop yields and vitality. The technology could even be used to create 'virtual food', which could supplement existing food supplies in times of need.",
+    "key": "RA_NAME_BIOREPLICATION",
+    "level": 5,
+    "name": "Bio-Replication"
+   },
+   {
+    "cost": 15400,
+    "description": "Metagenic technology allows scientists to create proto-genetic matter, which can breathe new life into barren ecologies. With the enhancement and further stabilization of existing protomatter matrices, it could yield startling results in rapid, large-scale terraforming projects.",
+    "key": "RA_NAME_METAGENICS",
+    "level": 6,
+    "name": "Metagenics"
+   },
+   {
+    "cost": 25800,
+    "description": "Climate control allows the weather patterns of an entire planet to be controlled, by harnessing and redirecting solar radiation and air pressure. This technology has immediate applications in both terraforming and farming methods.",
+    "key": "RA_NAME_CLIMATE_CONTROL",
+    "level": 7,
+    "name": "Climate Control"
+   },
+   {
+    "cost": 39100,
+    "description": "Atmospheric conversion allows for the development of machines which can change the pressure and composition of alien atmospheres. These devices can make the airborne gases of an alien world more suitable for farms and colonists.",
+    "key": "RA_NAME_ATMOSPHERIC_CONVERSION",
+    "level": 8,
+    "name": "Atmospheric Conversion"
+   },
+   {
+    "cost": 58400,
+    "description": "Advances in genetics research make it possible to predict the expression of viral and bacterial specimens by direct analysis. Using this technology, biofilters can identify and eliminate harmful viral and bacterial agents in living organic tissues.",
+    "key": "RA_NAME_BIOFILTRATION",
+    "level": 9,
+    "name": "Biofiltration"
+   },
+   {
+    "cost": 81700,
+    "description": "New research in planetary ecology has provided a greater understanding of the functions of planets as whole entities. Using this understanding terraformers can now streamline their efforts on alien worlds.",
+    "key": "RA_NAME_ECOMODIFICATION",
+    "level": 10,
+    "name": "Eco-Modification"
+   },
+   {
+    "cost": 110500,
+    "description": "Life on alien worlds frequently evolves differently from familiar lifeforms. Investigation into exotic alien lifeforms has led to a renewed understanding of the power of carbon-based genetics, and fantastic advances in bio-engineering.",
+    "key": "RA_NAME_XENOBIOLOGY",
+    "level": 11,
+    "name": "Xenobiology"
+   },
+   {
+    "cost": 144000,
+    "description": "A comparative study of lifeforms based on elements other than carbon (such as silicon) is the key to understanding the nature of life itself.",
+    "key": "RA_NAME_SILICOBIOLOGY",
+    "level": 12,
+    "name": "Silicobiology"
+   }
+  ],
+  "name": "BioTech"
+ },
+ {
+  "category": "Energy",
+  "description": "n/a",
+  "levels": [
+   {
+    "cost": 0,
+    "description": "Energy technology represents the advances in generation and control of power. Its most direct benefit is in advanced power generation, but it also determines the strength and regenerative abilities of starship shields.",
+    "key": "RA_NAME_BASIC_ENERGY",
+    "level": 0,
+    "name": "Basic Energy"
+   },
+   {
+    "cost": 100,
+    "description": "Advanced methods in the generation of fusion have heralded a new era in power generation and management. One of the most efficient and powerful forms of fusion is hydrogen fusion, whereby two atoms of deuterium are fused into helium. This reaction is used in fusion reactors.",
+    "key": "RA_NAME_COLD_FUSION",
+    "level": 1,
+    "name": "Cold Fusion"
+   },
+   {
+    "cost": 200,
+    "description": "Through acceleration, normal electromagnetic waves can be pushed over the subspace threshold. As a result, the behaviour of energy in subspace bands can now be predicted and exploited.",
+    "key": "RA_NAME_SUBSPACE_PHYSICS",
+    "level": 2,
+    "name": "Subspace Physics"
+   },
+   {
+    "cost": 900,
+    "description": "Matter conversion allows matter to be converted directly to energy, and vice versa. With powerful imaging scanners, it is conceivable that materialization could be patterned on the molecular or even the quantum level.",
+    "key": "RA_NAME_MATTER_CONVERSION",
+    "level": 3,
+    "name": "Matter Conversion"
+   },
+   {
+    "cost": 3400,
+    "description": "Advanced theories in plasma physics now afford scientists even greater control in plasma management. Matter in the plasma state can normally reach temperatures of over 3 million Kelvin. Now this high-energy plasma, 'electro-plasma', can be harnessed and manipulated with force fields and magnetic containment, allowing for much safer and more efficient distribution.",
+    "key": "RA_NAME_EP_DISTRIBUTION",
+    "level": 4,
+    "name": "EP Distribution"
+   },
+   {
+    "cost": 7700,
+    "description": "With the development of highly accurate measuring systems for quantum decay rates, nucleonic behavioural probability can be analyzed. This ability will grant us with more efficient methods of plasma generation, its management, and its eventual distribution as a power source.",
+    "key": "RA_NAME_SUBNUCLEONICS",
+    "level": 5,
+    "name": "Subnucleonics"
+   },
+   {
+    "cost": 13200,
+    "description": "With advanced containment procedures, antimatter can be fused into larger nuclei than the anti-hydrogen that is commonly used as a reactant. These larger anti-nuclei produce more energy per reaction and simultaneously require less containment energy, allowing for the development of more efficient containment devices.",
+    "key": "RA_NAME_ANTIMATTER_FUSION",
+    "level": 6,
+    "name": "Antimatter Fusion"
+   },
+   {
+    "cost": 22100,
+    "description": "Many advanced technologies are dependent on exotic nuclear and chemical compounds. This revolutionary technology allows the creation of 'virtual particles' which simulate the presence of such compounds.",
+    "key": "RA_NAME_VIRTUAL_PARTICLES",
+    "level": 7,
+    "name": "Virtual Particles"
+   },
+   {
+    "cost": 33500,
+    "description": "A quantified theory regarding the physical properties which allow ultraconductive materials to exist and function. Ultraconductive materials have a negative effective resistance; they actually add energy to a current which runs through them.",
+    "key": "RA_NAME_ULTRACONDUCTORS",
+    "level": 8,
+    "name": "Ultraconductors"
+   },
+   {
+    "cost": 50100,
+    "description": "All matter is energy, and all energy exists as probabilistic waves. Therefore, everything in the universe is ultimately a wave function. Wave function analysis is the direct observation of these waves; it provides insight into even the most mysterious processes in the universe.",
+    "key": "RA_NAME_WAVE_ANALYSIS",
+    "level": 9,
+    "name": "Wave Analysis"
+   },
+   {
+    "cost": 70000,
+    "description": "Zero-point-energy involves the quantization of atomic energy levels, and the constraints placed upon energy and position by the uncertainty principle; effectively it is impossible for a confined particle to have zero energy. Consequently, the lowest energy a particle can have is finite.",
+    "key": "RA_NAME_ZERO_POINT_ENERGY",
+    "level": 10,
+    "name": "Zero Point Energy"
+   },
+   {
+    "cost": 94700,
+    "description": "Quantum determinacy allows physicists to force an event to occur as long as its quantum probability is above a certain threshold. As this technology is explored, the necessary threshold of probability will approach zero.",
+    "key": "RA_NAME_DETERMINACY",
+    "level": 11,
+    "name": "Determinacy"
+   },
+   {
+    "cost": 123400,
+    "description": "Transphasic energy involves a highly unstable matrix of energetic anti-neutrinos. When normal neutrinos are exposed to a field of anti-neutrinos, phased at variable nutation ratios, an exponential energy increase is observed. The applications of this technology are vast, from general power generation, to weaponry and even 'stellarforming' (altering and modifying the nuclear forces within stars themselves).",
+    "key": "RA_NAME_TRANSPHASICS",
+    "level": 12,
+    "name": "Transphasics"
+   }
+  ],
+  "name": "Energy"
+ },
+ {
+  "category": "Computers",
+  "description": "n/a",
+  "levels": [
+   {
+    "cost": 0,
+    "description": "Computers are one of the most dramatic life improving inventions of the electronic age. Computer technology increases the intelligence of artificial devices, which are almost boundless in diversity, such as computational probability models in scientific research, or the targeting systems on a starship.",
+    "key": "RA_NAME_BASIC_COMPUTERS",
+    "level": 0,
+    "name": "Basic Computers"
+   },
+   {
+    "cost": 100,
+    "description": "Utilizing crystals as storage devices is not a new idea, but recent breakthroughs have allowed for greater control and storage capacity. Data bits are physically integrated into the crystalline structure itself, optimising data storage and access tremendously.",
+    "key": "RA_NAME_CRYSTAL_STORAGE",
+    "level": 1,
+    "name": "Crystal Storage"
+   },
+   {
+    "cost": 300,
+    "description": "Linguistic interfacing allows computers to communicate with their users in natural language. This advance allows fleet officers to reprogram starship computers at need, without extensive training in computer science.",
+    "key": "RA_NAME_LINGUISTICS",
+    "level": 2,
+    "name": "Linguistics"
+   },
+   {
+    "cost": 1300,
+    "description": "The latest in quantum computing science has reached a breakthrough in more efficiently manipulating the unitary transformation in the execution of quantum gates, for qubits in their initial states. This represents a new era in computing, one that will undoubtably shape the world for generations to come.",
+    "key": "RA_NAME_QUANTUM_COMPUTING",
+    "level": 3,
+    "name": "Quantum Computing"
+   },
+   {
+    "cost": 4500,
+    "description": "With this technology, computers can faithfully represent physical matter as data, and use solid matter as a long-term storage medium. In practice, this allows a material sample to be duplicated as easily as a data file. This technology will virtually eliminate the sometimes prohibitive costs and time requirements associated with field work, allowing our scientists to spend more time in their labs with material samples that have been faithfully recreated and stored under laboratory conditions.",
+    "key": "RA_NAME_DATA_IMAGING",
+    "level": 4,
+    "name": "Data Imaging"
+   },
+   {
+    "cost": 10300,
+    "description": "Phased matter can occupy the same space as normal matter at the same time. A pair of electrons in phase opposition is colloquially called a 'duotron'. Duotronic computers are a dramatic enhancement in computing, as it effectively doubles processing speed and data bandwidth. It is as revolutionary a leap over quantum computing as the quantum computer was over binary systems.",
+    "key": "RA_NAME_DUOTRONICS",
+    "level": 5,
+    "name": "Duotronics"
+   },
+   {
+    "cost": 17600,
+    "description": "This advanced application of molecular data imaging allows data to be stored in stable, solid-state crystal matrices which virtually eliminate the seek time delays of older fixed-bit crystal memory systems.",
+    "key": "RA_NAME_MICROCRYSTAL_MEMORY",
+    "level": 6,
+    "name": "Microcrystal Memory"
+   },
+   {
+    "cost": 29500,
+    "description": "Modern interphasic stabilizers allow the familiar duotron to be augmented by two more electrons in a perpendicular phase axis. The resulting unit is known as a 'quadritron', which has led to the use of the term 'quad' as a unit of data.",
+    "key": "RA_NAME_QUADRITRONICS",
+    "level": 7,
+    "name": "Quadritronics"
+   },
+   {
+    "cost": 44600,
+    "description": "Isolinear optics, when used with specially designed computer chips, allow instantaneous access to solid matter data-forms. Data retrieval and storage networks based on this technology will render older crystal memory devices utterly obsolete. Future starship designs will likely rely on optical data networks based on this technology, to quickly and efficiently relay virtually any form of data.",
+    "key": "RA_NAME_ISOLINEAR_OPTICS",
+    "level": 8,
+    "name": "Isolinear Optics"
+   },
+   {
+    "cost": 66800,
+    "description": "With this technology a non-propulsive warp field distorts the matrices of a computer core. This propulsion does not interfere with computer operations, but it does accelerate the quantum flow, allowing signals and processes to exceed lightspeed.",
+    "key": "RA_NAME_VARIABLE_FLOW_FIELD",
+    "level": 9,
+    "name": "Variable Flow Field"
+   },
+   {
+    "cost": 93400,
+    "description": "Isolinear systems have been enhanced and augmented with bio-neural circuitry. These devices employ an organic gelatinous solution of synthetic neural cells, which when used in data management and transfer, greatly improve speed and processing efficiency.",
+    "key": "RA_NAME_BIONEURAL_CIRCUITRY",
+    "level": 10,
+    "name": "Bio-Neural Circuitry"
+   },
+   {
+    "cost": 126300,
+    "description": "The artificial self-awareness demonstrated by large scale quadritronic computers is apparently inherent to even the smallest positronic unit. These computers appear capable of self-design and self-programming; they learn and adapt to repeated tasks, constantly improving their own performance.",
+    "key": "RA_NAME_POSITRONICS",
+    "level": 11,
+    "name": "Positronics"
+   },
+   {
+    "cost": 164600,
+    "description": "When exposed to a current, ultraconductive circuit elements add electromagnetic energy to the current, and thus have an effectively negative resistance. This results in a significant reduction in power requirements for large scale computer cores.",
+    "key": "RA_NAME_ULTRACONDUCTION",
+    "level": 12,
+    "name": "Ultraconduction"
+   }
+  ],
+  "name": "Computers"
+ },
+ {
+  "category": "Propulsion",
+  "description": "n/a",
+  "levels": [
+   {
+    "cost": 0,
+    "description": "Propulsion is the science which makes things move faster. Advances in propulsion make starships go faster and further, through gradual improvements in efficiency, thrust capacity, and thrust control.",
+    "key": "RA_NAME_BASIC_PROPULSION",
+    "level": 0,
+    "name": "Basic Propulsion"
+   },
+   {
+    "cost": 100,
+    "description": "The fluctuation superimpeller is a watershed propulsion device which allows travel at the speed of light without ever remaining precisely at that speed for longer than Planck time. This technology has already come to be known colloquially as 'warp drive'.",
+    "key": "RA_NAME_WARP_DRIVE",
+    "level": 1,
+    "name": "Warp Drive"
+   },
+   {
+    "cost": 300,
+    "description": "The first drive system to significantly exceed the speed of light, this system can propel a starship at true warp velocities. It functions by reshaping subspace around the drive system, essentially pulling the destination closer, whilst pushing the point of origin further away.",
+    "key": "RA_NAME_DISTORTION",
+    "level": 2,
+    "name": "Distortion"
+   },
+   {
+    "cost": 1400,
+    "description": "It is now possible to physically manipulate and recomposite dilithium crystals at the molecular level whilst the drive chamber is engaged. This ability allows the crystals to be specifically tailored ahead of the next antimatter infusion pulse. This ability will have many tangible benefits, including increased safety, greater power output, finer field control, and reduced field wastage.",
+    "key": "RA_NAME_DILITHIUM_BONDING",
+    "level": 3,
+    "name": "Dilithium Bonding"
+   },
+   {
+    "cost": 5100,
+    "description": "Plasma injection involves powering warp field coils in short, energetic bursts. This method provides more power than older coil activation techniques, with better fine control over the shape and intensity of warp fields. It also reduces the stress put on the coils when the drive is engaged over long periods of time, allowing high warp velocities to be safely maintained for longer periods of time during emergency situations.",
+    "key": "RA_NAME_PLASMA_INJECTION",
+    "level": 4,
+    "name": "Plasma Injection"
+   },
+   {
+    "cost": 11600,
+    "description": "Transwarp is a new theory in warp science, involving speeds that could theoretically exceed those of conventional warp physics. Resonating an harmonic graviton pulse, an asynchronous, multilayered warp field can be created. The resulting subspace field can be manipulated indefinitely, and infinite speeds are possible. It is unlikely such great breakthroughs are close, but research in this field promises to endow current warp technologies with new insight.",
+    "key": "RA_NAME_TRANSWARP",
+    "level": 5,
+    "name": "Transwarp"
+   },
+   {
+    "cost": 19800,
+    "description": "Instead of generating a single immense warp field, this technology allows warp nacelle coils to create multiple, layered fields, which have a much greater cumulative effect. This reduces the overall power requirements of large warp fields.",
+    "key": "RA_NAME_FIELD_MANIPULATION",
+    "level": 6,
+    "name": "Field Manipulation"
+   },
+   {
+    "cost": 33200,
+    "description": "Warp field geometry allows engineers to control the shape of the warp fields, effectively reducing the field size needed by larger vessels. The design of future starships will be dictated by advances in this field.",
+    "key": "RA_NAME_FIELD_GEOMETRY",
+    "level": 7,
+    "name": "Field Geometry"
+   },
+   {
+    "cost": 50200,
+    "description": "Superconductors field containers allowing dilithium reactors and fuel storage cells to contain greater reactive mass. These improvements allow a significant increase in the productive capacity of warp cores.",
+    "key": "RA_NAME_SUPERCONDUCTORS",
+    "level": 8,
+    "name": "Superconductors"
+   },
+   {
+    "cost": 75100,
+    "description": "An application of warp field geometry, this technology allows warp fields to be compressed into narrower ellipses. This permits greater conformity to the shape of the vessels they propel, eliminating wasted subspace distortion.",
+    "key": "RA_NAME_FIELD_COMPRESSION",
+    "level": 9,
+    "name": "Field Compression"
+   },
+   {
+    "cost": 105100,
+    "description": "Quantum charge reversal is the direct transformation of matter into antimatter. This process requires a great deal of energy, but extends the range of starships by allowing them to stretch their antimatter fuel supplies.",
+    "key": "RA_NAME_CHARGE_REVERSAL",
+    "level": 10,
+    "name": "Charge Reversal"
+   },
+   {
+    "cost": 142200,
+    "description": "Quantum curvature deals with the manipulation and modification of the fabric of the space-time continuum at the quantum level. The subspace resonance of the surrounding warp fields can be focused into a tunnel or, as some of our engineers are calling it, 'slipstream', generating massive changes in the local space curvature. Further advances in these techniques may revolutionise warp drive altogether.",
+    "key": "RA_NAME_QUANTUM_CURVATURE",
+    "level": 11,
+    "name": "Quantum Curvature"
+   },
+   {
+    "cost": 185300,
+    "description": "Ultraconductive coils augment the power generated by a starship's warp drive with absorbed energy, effectively reducing the power required to generate a warp field. The energy is absorbed from both electromagnetic and subspace sources.",
+    "key": "RA_NAME_ULTRACONDUCTIVITY",
+    "level": 12,
+    "name": "Ultraconductivity"
+   }
+  ],
+  "name": "Propulsion"
+ },
+ {
+  "category": "Construction",
+  "description": "n/a",
+  "levels": [
+   {
+    "cost": 0,
+    "description": "Construction technology represents advances in fabrication methods and architectural designs. It influences the production speed of factories as well as the durability of starships.",
+    "key": "RA_NAME_BASIC_CONSTRUCTION",
+    "level": 0,
+    "name": "Basic Construction"
+   },
+   {
+    "cost": 100,
+    "description": "Conventional welding methods partially melt the material to be welded; this side effect is unacceptable for advanced spacecraft. Gamma fusion welding bonds materials through nuclear interaction, rather than electromagnetic stimulation, ensuring joins between metal alloys are strong enough to withstand weapon fire and the harsh vacuum of space.",
+    "key": "RA_NAME_GAMMA_FUSION",
+    "level": 1,
+    "name": "Gamma Fusion"
+   },
+   {
+    "cost": 400,
+    "description": "Structural integrity fields allow large structures (such as starships) to be made from heavy materials without suffering the stress caused by the mass of such materials. As a result, stronger alloys may be used in all forms of construction, including the fabrication of various space-frames.",
+    "key": "RA_NAME_INTEGRITY_FIELDS",
+    "level": 2,
+    "name": "Integrity Fields"
+   },
+   {
+    "cost": 1600,
+    "description": "Monomolecular epitaxy allows the construction of material filaments one molecule wide. These filaments can be used independently or combined to make incredibly strong synthetic alloys.",
+    "key": "RA_NAME_EPITAXY",
+    "level": 3,
+    "name": "Epitaxy"
+   },
+   {
+    "cost": 5700,
+    "description": "Phase transition bonding merges two pieces of material by temporarily changing the phase of one item. When the phase distortion is reversed, the two pieces are inextricably merged, and the density of their intersecting volume is doubled.",
+    "key": "RA_NAME_PHASE_TRANSITION",
+    "level": 4,
+    "name": "Phase Transition"
+   },
+   {
+    "cost": 12900,
+    "description": "Nano-technology is not a new concept in engineering, but recent advances in this field have established astonishing results in nanite AI. It is now possible to engineer the molecular configurations of materials with only small nanite colonies. Their new ability to learn, evolve and self-replicate even, has yielded a new era in the construction of advanced alloys.",
+    "key": "RA_NAME_NANOTECH",
+    "level": 5,
+    "name": "Nano-Tech"
+   },
+   {
+    "cost": 22000,
+    "description": "Diffusion bonding is an advanced method of phase-transition bonding. With this method, the increased density is diffused over the entire compound rather than concentrated in the intersection volume. This method can also be used to achieve uniform density in complex alloys.",
+    "key": "RA_NAME_DIFFUSION_BONDING",
+    "level": 6,
+    "name": "Diffusion Bonding"
+   },
+   {
+    "cost": 36900,
+    "description": "Duranium is a highly durable metal alloy that is now used in the construction of, amongst other things, starship hulls. But manipulating the highly fused molecular state of duranium alloys is difficult, making it an expensive metal for use in small structures or objects. But the use of duranium alloys in everyday objects is now a reality thanks to advances in micro-welding techniques. Achieving this level of molecular-engineering facilitates the availability of multiple field applications.",
+    "key": "RA_NAME_DURANIUM_MICROWELDING",
+    "level": 7,
+    "name": "Duranium Microwelding"
+   },
+   {
+    "cost": 55800,
+    "description": "Nuclear epitaxy allows solid matter to be constructed at the subatomic level without the large amounts of energy required by transporter-based methods. As a result, the durable materials preferred in large-scale construction are now much more cheaply and readily available.",
+    "key": "RA_NAME_NUCLEAR_EPITAXY",
+    "level": 8,
+    "name": "Nuclear Epitaxy"
+   },
+   {
+    "cost": 83500,
+    "description": "Electron bonding is a sophisticated welding process that excites surface electrons to create strong nuclear bonds without causing any collateral damage or residual heat.",
+    "key": "RA_NAME_ELECTRON_BONDING",
+    "level": 9,
+    "name": "Electron Bonding"
+   },
+   {
+    "cost": 116800,
+    "description": "Ablative matrices compliment the natural hull materials with an ablative matrix that vapourizes upon the impact of enemy weapons fire, thereby dissipating the destructive energy of the impact. This in turn reinforces the overall structural integrity of starships. It is also far easier to remove and replace ablative armour plates than it is to repair damaged hulls, so this technology can potentially reduce the time needed to repair battle-damaged starships.",
+    "key": "RA_NAME_ABLATIVE_MATRICES",
+    "level": 10,
+    "name": "Ablative Matrices"
+   },
+   {
+    "cost": 158000,
+    "description": "An advanced form of nuclear epitaxy, quantum epitaxy allows the quantum states of subatomic particles to be adjusted without the energy required by transporter-based methods. Virtually any solid matter can be fabricated by this method.",
+    "key": "RA_NAME_QUANTUM_EPITAXY",
+    "level": 11,
+    "name": "Quantum Epitaxy"
+   },
+   {
+    "cost": 205900,
+    "description": "Advances in holographics now allow large-scale construction to be carried out efficiently by holographic machinery, which can be instantly reconfigured when new methods arise.",
+    "key": "RA_NAME_ADVANCED_HOLOGRAPHICS",
+    "level": 12,
+    "name": "Advanced Holographics"
+   }
+  ],
+  "name": "Construction"
+ },
+ {
+  "category": "Weapons",
+  "description": "n/a",
+  "levels": [
+   {
+    "cost": 0,
+    "description": "Weapons technology is an applied physical science, primarily concerned with the large scale rapid discharge of destructive energy. Weapons research applies to personnel-scale and starship-scale weaponry.",
+    "key": "RA_NAME_BASIC_WEAPONS",
+    "level": 0,
+    "name": "Basic Weapons"
+   },
+   {
+    "cost": 100,
+    "description": "Advances in phase modulation have allowed us to upgrade current pulse weaponry technology. By modulating the directed-energy particle stream in the emitter chamber, a pulsed protonic charge can be produced, resulting in a phased energy discharge. These 'phasers', as they have come to be known, have a far greater energetic and destructive potential than all previous types of beam weaponry, rendering older technologies utterly obsolete.",
+    "key": "RA_NAME_PHASE_MODULATION",
+    "level": 1,
+    "name": "Phase Modulation"
+   },
+   {
+    "cost": 400,
+    "description": "Experiments with the 'rapid nadion effect' have produced new and more reliable forms of phased energy discharges. Power and pulse frequency can now be compressed and more efficiently channelled - and the more energy channelled into the pre-fire chamber, the greater the percentage of 'nuclear disruption force' applied against the target. This in turn means it is now possible to implement non-lethal settings on beam weapons, or produce weapons with much higher destructive potential without sacrificing safety for the user.",
+    "key": "RA_NAME_NADION_COMPRESSION",
+    "level": 2,
+    "name": "Nadion Compression"
+   },
+   {
+    "cost": 1800,
+    "description": "Shield resistance is increased by power, but decreased by impact area. A phaser's nadion flow can be fired in a controlled convergence pattern whose cross-sectional area is vanishingly small at the point of the shield impact. This reduces the effective strength of enemy shields, effectively increasing the impact strength of the phaser.",
+    "key": "RA_NAME_PHASE_CONVERGENCE",
+    "level": 3,
+    "name": "Phase Convergence"
+   },
+   {
+    "cost": 6200,
+    "description": "Torpedoes use a supply of matter and antimatter to produce an explosion. Matter packet technology allows the matter and antimatter reagents to be thoroughly mixed before containment is released. This will virtually eliminate reactant wastage, providing a more efficient (and therefore more effective) detonation cycle.",
+    "key": "RA_NAME_MATTER_PACKETS",
+    "level": 4,
+    "name": "Matter Packets"
+   },
+   {
+    "cost": 14200,
+    "description": "Shields are least effective when their resonance frequency is the same as the frequency of the incoming beam; this same effect allows our starships to fire through our shields at enemy targets without causing damage to those shields. Multifrequency beams increase the likelihood of such an effect occuring against enemy starships by operating on several simultaneous frequencies. This maximises the probability that part of the beam will match the harmonics of enemy shield systems, therefore inflicting additional shield damage. It is possible that such beams may even bypass enemy shields altogether.",
+    "key": "RA_NAME_MULTIFREQUENCY_BEAMS",
+    "level": 5,
+    "name": "Multifrequency Beams"
+   },
+   {
+    "cost": 24200,
+    "description": "Torpedoes that rely on starship tactical data for guidance cannot react as quickly as enemy ships. The development of subspace guidance systems that are small enough to be carried on the torpedo itself eliminates the need for starships to provide tracking and guidance information. Not only does this reduce the effectiveness of enemy sensor-jamming systems, but it allows our torpedoes to autonomously track even rapidly-moving targets.",
+    "key": "RA_NAME_SUBSPACE_GUIDANCE",
+    "level": 6,
+    "name": "Subspace Guidance"
+   },
+   {
+    "cost": 40600,
+    "description": "Micropulsed beams are fired in a series of bursts rather than a constant beam. The difference is visually undetectable, but they increase the energy required by resisting shields - thus effectively increasing shield penetration.",
+    "key": "RA_NAME_MICROPULSING",
+    "level": 7,
+    "name": "Micropulsing"
+   },
+   {
+    "cost": 61400,
+    "description": "Using a small-scale nonpropulsive warp field, the antimatter load of a torpedo can be micro-compressed, therefore increasing the effective isotonnage of the detonation. It allows the reactive mass to equal the total normal mass of the torpedo.",
+    "key": "RA_NAME_ANTIMATTER_COMPRESSION",
+    "level": 8,
+    "name": "Antimatter Compression"
+   },
+   {
+    "cost": 91800,
+    "description": "A torpedo detonation sends energy in every direction, and any energy which is not directed at the enemy vessel or its shields is wasted. Quantum shaping is an euphemism for the quantum-mechanical moulding of the torpedo blast, so that all of the energy is directed at the enemy vessel.",
+    "key": "RA_NAME_QUANTUM_SHAPING",
+    "level": 9,
+    "name": "Quantum Shaping"
+   },
+   {
+    "cost": 128500,
+    "description": "Quantum resonance relies on harnessing the inherent zero-point-energy of matter, increasing the destructive power beyond that attainable by ordinary photon torpedoes. The new and innovative 'quantum torpedo' realises the 'quantum effect', encompassing an energetic local release of the zero-point-energy field. Highly efficient in deployment speed, with onboard propulsion and navigation links, they are capable of producing yields significantly in excess of anything produced before, theoretically being able to produce explosions of up to 450 isotons per casing.",
+    "key": "RA_NAME_QUANTUM_RESONANCE",
+    "level": 10,
+    "name": "Quantum Resonance"
+   },
+   {
+    "cost": 173800,
+    "description": "By enhancing the charge that passes through them, ultraconductive beam emitters increase the potential energy of beam attacks. These emitters can be installed in personal weapons as easily as starship-grade beams.",
+    "key": "RA_NAME_ULTRA_EMITTERS",
+    "level": 11,
+    "name": "Ultra Emitters"
+   },
+   {
+    "cost": 226500,
+    "description": "Gravimetrics is an advanced field that incorporates and unifies quantum shaping and the 'quantum effect'. Utilizing variable graviton field harmonics, a controlled gravimetric distortion wave is focused along the zero-point-energy event horizon of the quantum torpedo, increasing the energetic release potential.",
+    "key": "RA_NAME_GRAVIMETRICS",
+    "level": 12,
+    "name": "Gravimetrics"
+   }
+  ],
+  "name": "Weapons"
+ }
+]

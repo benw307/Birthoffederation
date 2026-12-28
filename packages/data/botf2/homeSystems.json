@@ -1,0 +1,3413 @@
+{
+ "ACAMARIANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "ACAMARIANS",
+  "name": "Acamar",
+  "planets": [
+   {
+    "Name": "Klon",
+    "Size": "Small",
+    "Type": "Volcanic"
+   },
+   {
+    "Name": "Bokiter",
+    "Size": "Small",
+    "Type": "Desert"
+   },
+   {
+    "Name": "Acamar III",
+    "Size": "Medium",
+    "Type": "Jungle"
+   },
+   {
+    "Name": "Vedis",
+    "Size": "Small",
+    "Type": "Barren"
+   },
+   {
+    "Name": "Shov",
+    "Size": "Tiny",
+    "Type": "Arctic"
+   }
+  ],
+  "star": "White"
+ },
+ "AKAALI": {
+  "bonuses": [],
+  "inhabitants": "AKAALI",
+  "name": "Akaal",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "2"
+   },
+   {
+    "Name": "Akaal",
+    "Size": "Small",
+    "Type": "Terran"
+   }
+  ],
+  "star": "Green"
+ },
+ "AKRITIRIANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "AKRITIRIANS",
+  "name": "Akritiri",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "2"
+   },
+   {
+    "Name": "Akritiri",
+    "Size": "Small",
+    "Type": "Desert"
+   },
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "1"
+   },
+   {
+    "Size": "Asteroids",
+    "Type": "Asteroids"
+   }
+  ],
+  "star": "Blue"
+ },
+ "ALDEANS": {
+  "bonuses": [
+   "RawMaterials"
+  ],
+  "inhabitants": "ALDEANS",
+  "name": "Epsilon Mynos",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "3"
+   },
+   {
+    "Name": "Aldea",
+    "Size": "Medium",
+    "Type": "Barren"
+   }
+  ],
+  "star": "Red"
+ },
+ "ALGOLIANS": {
+  "bonuses": [],
+  "inhabitants": "ALGOLIANS",
+  "name": "Algol",
+  "planets": [
+   {
+    "Name": "Algol Prime",
+    "Size": "Medium",
+    "Type": "Desert"
+   },
+   {
+    "MaxNumberOfPlanets": "1",
+    "MinNumberOfPlanets": "1"
+   },
+   {
+    "Size": "Asteroids",
+    "Type": "Asteroids"
+   }
+  ],
+  "star": "Orange"
+ },
+ "ALSAURIANS": {
+  "bonuses": [],
+  "inhabitants": "ALSAURIANS",
+  "name": "Alsauria",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "2"
+   },
+   {
+    "Name": "Alsauria",
+    "Size": "Medium",
+    "Type": "Jungle"
+   },
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "1"
+   },
+   {
+    "Size": "GasGiant",
+    "Type": "GasGiant"
+   }
+  ],
+  "star": "White"
+ },
+ "ANDORIANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "ANDORIANS",
+  "name": "Andoria",
+  "planets": [
+   {
+    "Name": "Kuy'va Kastra",
+    "Size": "Small",
+    "Type": "Barren"
+   },
+   {
+    "Name": "Kuy'Thela",
+    "Size": "Medium",
+    "Type": "Volcanic"
+   },
+   {
+    "Name": "Andron",
+    "Size": "Small",
+    "Type": "Terran"
+   },
+   {
+    "Name": "Brok'va",
+    "Size": "Large",
+    "Type": "Desert"
+   },
+   {
+    "Name": "Onlith",
+    "Size": "Medium",
+    "Type": "Arctic"
+   },
+   {
+    "Name": "Kazaan",
+    "Size": "Small",
+    "Type": "Barren"
+   },
+   {
+    "Name": "Kul'va",
+    "Size": "GasGiant",
+    "Type": "GasGiant"
+   },
+   {
+    "Name": "Andor",
+    "Size": "GasGiant",
+    "Type": "GasGiant"
+   },
+   {
+    "Name": "Andoria",
+    "Size": "Tiny",
+    "Type": "Arctic"
+   }
+  ],
+  "star": "White"
+ },
+ "ANGOSIANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "ANGOSIANS",
+  "name": "Angosia",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "2"
+   },
+   {
+    "Name": "Angosia III",
+    "Size": "Large",
+    "Type": "Terran"
+   },
+   {
+    "Name": "Lunar V",
+    "Size": "Tiny",
+    "Type": "Barren"
+   },
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "1"
+   }
+  ],
+  "star": "Yellow"
+ },
+ "ANKARI": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "ANKARI",
+  "name": "Ankar",
+  "planets": [
+   {
+    "Name": "Ankar",
+    "Size": "Medium",
+    "Type": "Jungle"
+   },
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "2"
+   },
+   {
+    "Size": "Asteroids",
+    "Type": "Asteroids"
+   }
+  ],
+  "star": "Green"
+ },
+ "ANTEDEANS": {
+  "bonuses": [],
+  "inhabitants": "ANTEDEANS",
+  "name": "Antede",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "2"
+   },
+   {
+    "Name": "Antede III",
+    "Size": "Giant",
+    "Type": "Oceanic"
+   }
+  ],
+  "star": "Yellow"
+ },
+ "ANTICANS": {
+  "bonuses": [],
+  "inhabitants": "ANTICANS",
+  "name": "Beta Renner",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "1"
+   },
+   {
+    "Name": "Antica",
+    "Size": "Medium",
+    "Type": "Jungle"
+   },
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "1"
+   }
+  ],
+  "star": "Yellow"
+ },
+ "ARBAZAN": {
+  "bonuses": [],
+  "inhabitants": "ARBAZAN",
+  "name": "Arbaza",
+  "planets": [
+   {
+    "Name": "Arbaza",
+    "Size": "Medium",
+    "Type": "Terran"
+   },
+   {
+    "MaxNumberOfPlanets": "4",
+    "MinNumberOfPlanets": "1"
+   },
+   {
+    "Size": "Asteroids",
+    "Type": "Asteroids"
+   }
+  ],
+  "star": "Yellow"
+ },
+ "ARDANANS": {
+  "bonuses": [],
+  "inhabitants": "ARDANANS",
+  "name": "Mu Leonis A",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "2"
+   },
+   {
+    "Name": "Ardana",
+    "Size": "Medium",
+    "Type": "Desert"
+   }
+  ],
+  "star": "Yellow"
+ },
+ "ARGRATHI": {
+  "bonuses": [],
+  "inhabitants": "ARGRATHI",
+  "name": "Argratha",
+  "planets": [
+   {
+    "Size": "Medium",
+    "Type": "Jungle"
+   },
+   {
+    "Size": "Asteroids",
+    "Type": "Asteroids"
+   },
+   {
+    "Size": "GasGiant",
+    "Type": "GasGiant"
+   }
+  ],
+  "star": "Yellow"
+ },
+ "ATREANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "ATREANS",
+  "name": "Atrea",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "2"
+   },
+   {
+    "Size": "Asteroids",
+    "Type": "Asteroids"
+   },
+   {
+    "Name": "Atrea IV",
+    "Size": "Medium",
+    "Type": "Terran"
+   },
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "1"
+   },
+   {
+    "Size": "Asteroids",
+    "Type": "Asteroids"
+   },
+   {
+    "Size": "GasGiant",
+    "Type": "GasGiant"
+   }
+  ],
+  "star": "Orange"
+ },
+ "AXANAR": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "AXANAR",
+  "name": "Axanar",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "1"
+   },
+   {
+    "Name": "Axanar",
+    "Size": "Medium",
+    "Type": "Arctic"
+   },
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "1"
+   },
+   {
+    "Size": "GasGiant",
+    "Type": "GasGiant"
+   }
+  ],
+  "star": "Orange"
+ },
+ "BAJORANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "BAJORANS",
+  "name": "Bajor",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "3"
+   },
+   {
+    "Name": "Bajor",
+    "Size": "Medium",
+    "Type": "Terran"
+   },
+   {
+    "MaxNumberOfPlanets": "1",
+    "MinNumberOfPlanets": "1"
+   },
+   {
+    "Size": "Medium",
+    "Type": "Desert"
+   },
+   {
+    "Name": "Cajara",
+    "Size": "Small",
+    "Type": "Oceanic"
+   },
+   {
+    "Name": "Andros",
+    "Size": "Medium",
+    "Type": "Terran"
+   },
+   {
+    "Name": "Denorios Belt",
+    "Size": "Asteroids",
+    "Type": "Asteroids"
+   }
+  ],
+  "star": "Yellow"
+ },
+ "BAKU": {
+  "bonuses": [],
+  "inhabitants": "BAKU",
+  "name": "Briar Patch",
+  "planets": [
+   {
+    "Name": "Ba'ku",
+    "Size": "Giant",
+    "Type": "Terran"
+   }
+  ],
+  "star": "Nebula"
+ },
+ "BANDI": {
+  "bonuses": [],
+  "inhabitants": "BANDI",
+  "name": "Deneb",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "3"
+   },
+   {
+    "Name": "Deneb IV",
+    "Size": "Medium",
+    "Type": "Desert"
+   },
+   {
+    "MaxNumberOfPlanets": "1",
+    "MinNumberOfPlanets": "1"
+   }
+  ],
+  "star": "Orange"
+ },
+ "BANEANS": {
+  "bonuses": [],
+  "inhabitants": "BANEANS",
+  "name": "Banea",
+  "planets": [
+   {
+    "Size": "Large",
+    "Type": "Jungle"
+   },
+   {
+    "MaxNumberOfPlanets": "4",
+    "MinNumberOfPlanets": "1"
+   },
+   {
+    "Size": "GasGiant",
+    "Type": "GasGiant"
+   }
+  ],
+  "star": "Yellow"
+ },
+ "BARZANS": {
+  "bonuses": [],
+  "inhabitants": "BARZANS",
+  "name": "Barzan",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "1",
+    "MinNumberOfPlanets": "1"
+   },
+   {
+    "Name": "Barzan II",
+    "Size": "Small",
+    "Type": "Terran"
+   },
+   {
+    "MaxNumberOfPlanets": "4",
+    "MinNumberOfPlanets": "1"
+   },
+   {
+    "Size": "GasGiant",
+    "Type": "GasGiant"
+   }
+  ],
+  "star": "Green"
+ },
+ "BENZITES": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "BENZITES",
+  "name": "Benzar",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "2"
+   },
+   {
+    "Name": "Benzar",
+    "Size": "Giant",
+    "Type": "Terran"
+   },
+   {
+    "Size": "Asteroids",
+    "Type": "Asteroids"
+   },
+   {
+    "Size": "GasGiant",
+    "Type": "GasGiant"
+   }
+  ],
+  "star": "Yellow"
+ },
+ "BETAZOIDS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "BETAZOIDS",
+  "name": "Beta Veldonna",
+  "planets": [
+   {
+    "Name": "Hynozad",
+    "Size": "Tiny",
+    "Type": "Volcanic"
+   },
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "3"
+   },
+   {
+    "Name": "Betazed",
+    "Size": "Medium",
+    "Type": "Terran"
+   },
+   {
+    "Name": "Darona",
+    "Size": "Small",
+    "Type": "Desert"
+   },
+   {
+    "Size": "GasGiant",
+    "Type": "GasGiant"
+   },
+   {
+    "MaxNumberOfPlanets": "1",
+    "MinNumberOfPlanets": "1"
+   }
+  ],
+  "star": "Yellow"
+ },
+ "BILANAIANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "BILANAIANS",
+  "name": "Bilana",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "2"
+   },
+   {
+    "Size": "Medium",
+    "Type": "Desert"
+   },
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "2"
+   }
+  ],
+  "star": "Red"
+ },
+ "BOLIANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "BOLIANS",
+  "name": "Bolarus",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "8",
+    "MinNumberOfPlanets": "8"
+   },
+   {
+    "Name": "Bolias",
+    "Size": "Medium",
+    "Type": "Arctic"
+   }
+  ],
+  "star": "Blue"
+ },
+ "BOMAR": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "BOMAR",
+  "name": "B'Omar",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "1"
+   },
+   {
+    "Name": "B'Omari",
+    "Size": "Medium",
+    "Type": "Oceanic"
+   },
+   {
+    "MaxNumberOfPlanets": "4",
+    "MinNumberOfPlanets": "1"
+   }
+  ],
+  "star": "Yellow"
+ },
+ "BOSLICS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "BOSLICS",
+  "name": "Boslic",
+  "planets": [
+   {
+    "Name": "Cort",
+    "Size": "Medium",
+    "Type": "Jungle"
+   },
+   {
+    "MaxNumberOfPlanets": "4",
+    "MinNumberOfPlanets": "1"
+   }
+  ],
+  "star": "Green"
+ },
+ "BOTHANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "BOTHANS",
+  "name": "Botha",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "1",
+    "MinNumberOfPlanets": "1"
+   },
+   {
+    "Name": "Botha",
+    "Size": "Small",
+    "Type": "Oceanic"
+   },
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "1"
+   }
+  ],
+  "star": "White"
+ },
+ "BREELLIANS": {
+  "bonuses": [
+   "RawMaterials"
+  ],
+  "inhabitants": "BREELLIANS",
+  "name": "Bre'el",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "2"
+   },
+   {
+    "Size": "Asteroids",
+    "Type": "Asteroids"
+   },
+   {
+    "Name": "Bre'el IV",
+    "Size": "Large",
+    "Type": "Terran"
+   },
+   {
+    "Size": "Asteroids",
+    "Type": "Asteroids"
+   },
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "3"
+   }
+  ],
+  "star": "Red"
+ },
+ "BREEN": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "BREEN",
+  "name": "Breen",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "2"
+   },
+   {
+    "Name": "Breen",
+    "Size": "Large",
+    "Type": "Arctic"
+   }
+  ],
+  "star": "Red"
+ },
+ "BREKKIANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "BREKKIANS",
+  "name": "Delos A",
+  "planets": [
+   {
+    "Name": "Brekka",
+    "Size": "Large",
+    "Type": "Desert"
+   }
+  ],
+  "star": "Orange"
+ },
+ "BYNARS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "BYNARS",
+  "name": "Beta Magellan",
+  "planets": [
+   {
+    "Name": "Bynaus",
+    "Size": "Medium",
+    "Type": "Terran"
+   }
+  ],
+  "star": "White"
+ },
+ "CAIRN": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "CAIRN",
+  "name": "Cairn",
+  "planets": [
+   {
+    "Name": "Cairn",
+    "Size": "Medium",
+    "Type": "Terran"
+   },
+   {
+    "MaxNumberOfPlanets": "4",
+    "MinNumberOfPlanets": "1"
+   }
+  ],
+  "star": "Yellow"
+ },
+ "CALDONIANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "CALDONIANS",
+  "name": "Caldonia",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "2"
+   },
+   {
+    "Name": "Caldonia",
+    "Size": "Medium",
+    "Type": "Terran"
+   },
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "1"
+   }
+  ],
+  "star": "Orange"
+ },
+ "CAPELLANS": {
+  "bonuses": [
+   "RawMaterials"
+  ],
+  "inhabitants": "CAPELLANS",
+  "name": "Capella",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "3"
+   },
+   {
+    "Name": "Capella IV",
+    "Size": "Large",
+    "Type": "Desert"
+   },
+   {
+    "Size": "Asteroids",
+    "Type": "Asteroids"
+   }
+  ],
+  "star": "Yellow"
+ },
+ "CARDASSIANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "CARDASSIANS",
+  "name": "Cardassia",
+  "planets": [
+   {
+    "Size": "Medium",
+    "Type": "Barren"
+   },
+   {
+    "Size": "Small",
+    "Type": "Volcanic"
+   },
+   {
+    "Name": "Cardassia Prime",
+    "Size": "Large",
+    "Type": "Desert"
+   },
+   {
+    "Size": "Small",
+    "Type": "Desert"
+   },
+   {
+    "Size": "Asteroids",
+    "Type": "Asteroids"
+   },
+   {
+    "Name": "Cardassia VI",
+    "Size": "GasGiant",
+    "Type": "GasGiant"
+   },
+   {
+    "Name": "Cardassia VII",
+    "Size": "GasGiant",
+    "Type": "GasGiant"
+   },
+   {
+    "Name": "Cardassia VIII",
+    "Size": "GasGiant",
+    "Type": "GasGiant"
+   },
+   {
+    "Size": "Tiny",
+    "Type": "Arctic"
+   }
+  ],
+  "star": "Orange"
+ },
+ "CHALNOTH": {
+  "bonuses": [
+   "RawMaterials"
+  ],
+  "inhabitants": "CHALNOTH",
+  "name": "Kaus Borealis",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "4",
+    "MinNumberOfPlanets": "4"
+   },
+   {
+    "Name": "Chalna",
+    "Size": "Medium",
+    "Type": "Jungle"
+   }
+  ],
+  "star": "Orange"
+ },
+ "CORIDAN": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "CORIDAN",
+  "name": "Coridan",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "2"
+   },
+   {
+    "Name": "Coridan Prime",
+    "Size": "Medium",
+    "Type": "Terran"
+   },
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "1"
+   }
+  ],
+  "star": "Yellow"
+ },
+ "CORVALLENS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "CORVALLENS",
+  "name": "Corval",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "4",
+    "MinNumberOfPlanets": "2"
+   },
+   {
+    "Size": "Medium",
+    "Type": "Jungle"
+   }
+  ],
+  "star": "Green"
+ },
+ "CYTHERIANS": {
+  "bonuses": [],
+  "inhabitants": "CYTHERIANS",
+  "name": "Cytheri",
+  "planets": [
+   {
+    "Size": "Giant",
+    "Type": "Terran"
+   }
+  ],
+  "star": "Red"
+ },
+ "DELTANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "DELTANS",
+  "name": "Delta Triciatu",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "3"
+   },
+   {
+    "Name": "Delta IV",
+    "Size": "Small",
+    "Type": "Terran"
+   },
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "2"
+   },
+   {
+    "Size": "GasGiant",
+    "Type": "GasGiant"
+   },
+   {
+    "MaxNumberOfPlanets": "1",
+    "MinNumberOfPlanets": "1"
+   }
+  ],
+  "star": "White"
+ },
+ "DENOBULANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "DENOBULANS",
+  "name": "Denobula Triaxa",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "1"
+   },
+   {
+    "Name": "Denobula",
+    "Size": "Large",
+    "Type": "Terran"
+   },
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "2"
+   }
+  ],
+  "star": "Orange"
+ },
+ "DEVORE": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "DEVORE",
+  "name": "Devore",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "1"
+   },
+   {
+    "Name": "Devore Prime",
+    "Size": "Large",
+    "Type": "Terran"
+   },
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "1"
+   }
+  ],
+  "star": "Orange"
+ },
+ "DOMINION": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "FOUNDERS",
+  "name": "Omarion",
+  "planets": [
+   {
+    "Name": "The Great Link",
+    "Size": "Giant",
+    "Type": "Rogue"
+   }
+  ],
+  "star": "Nebula"
+ },
+ "DOPTERIANS": {
+  "bonuses": [],
+  "inhabitants": "DOPTERIANS",
+  "name": "Dopteria",
+  "planets": [
+   {
+    "Name": "Dopteri",
+    "Size": "Large",
+    "Type": "Oceanic"
+   },
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "1"
+   }
+  ],
+  "star": "Orange"
+ },
+ "DOSI": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "DOSI",
+  "name": "Dosin",
+  "planets": [
+   {
+    "Name": "Dosin",
+    "Size": "Medium",
+    "Type": "Desert"
+   },
+   {
+    "MaxNumberOfPlanets": "5",
+    "MinNumberOfPlanets": "2"
+   }
+  ],
+  "star": "Green"
+ },
+ "DRAI": {
+  "bonuses": [
+   "RawMaterials"
+  ],
+  "inhabitants": "DRAI",
+  "name": "Drailon",
+  "planets": [
+   {
+    "Name": "Actaeon",
+    "Size": "Tiny",
+    "Type": "Volcanic"
+   },
+   {
+    "Name": "Cephalus",
+    "Size": "Medium",
+    "Type": "Desert"
+   },
+   {
+    "Name": "Cocidius",
+    "Size": "Small",
+    "Type": "Jungle"
+   },
+   {
+    "Name": "Drailon",
+    "Size": "Large",
+    "Type": "Terran"
+   }
+  ],
+  "star": "Blue"
+ },
+ "DREMANS": {
+  "bonuses": [
+   "Dilithium"
+  ],
+  "inhabitants": "DREMANS",
+  "name": "Selcundi Drema",
+  "planets": [
+   {
+    "Size": "Small",
+    "Type": "Volcanic"
+   },
+   {
+    "Size": "Large",
+    "Type": "Desert"
+   },
+   {
+    "Size": "Medium",
+    "Type": "Barren"
+   },
+   {
+    "Name": "Drema IV",
+    "Size": "Medium",
+    "Type": "Volcanic"
+   },
+   {
+    "Size": "Asteroids",
+    "Type": "Asteroids"
+   }
+  ],
+  "star": "Orange"
+ },
+ "EDO": {
+  "bonuses": [],
+  "inhabitants": "EDO",
+  "name": "Rubicun",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "2"
+   },
+   {
+    "Name": "Rubicun III",
+    "Size": "Large",
+    "Type": "Terran"
+   },
+   {
+    "MaxNumberOfPlanets": "1",
+    "MinNumberOfPlanets": "1"
+   }
+  ],
+  "star": "Yellow"
+ },
+ "ELAURIANS": {
+  "bonuses": [],
+  "inhabitants": "ELAURIANS",
+  "name": "El-Auria",
+  "planets": [
+   {
+    "Size": "Medium",
+    "Type": "Desert"
+   },
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "1"
+   }
+  ],
+  "star": "Red"
+ },
+ "ELAYSIANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "ELAYSIANS",
+  "name": "Elaya",
+  "planets": [
+   {
+    "Name": "Elaya",
+    "Size": "Small",
+    "Type": "Terran"
+   },
+   {
+    "MaxNumberOfPlanets": "5",
+    "MinNumberOfPlanets": "2"
+   }
+  ],
+  "star": "Yellow"
+ },
+ "ENTHARANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "ENTHARANS",
+  "name": "Enthara",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "1"
+   },
+   {
+    "Size": "Medium",
+    "Type": "Terran"
+   },
+   {
+    "MaxNumberOfPlanets": "4",
+    "MinNumberOfPlanets": "3"
+   }
+  ],
+  "star": "Orange"
+ },
+ "EVORA": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "EVORA",
+  "name": "Evora",
+  "planets": [
+   {
+    "Name": "Evora",
+    "Size": "Medium",
+    "Type": "Oceanic"
+   },
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "2"
+   }
+  ],
+  "star": "Red"
+ },
+ "EXCALBIANS": {
+  "bonuses": [],
+  "inhabitants": "EXCALBIANS",
+  "name": "Excalbia",
+  "planets": [
+   {
+    "Name": "Excalbia",
+    "Size": "Giant",
+    "Type": "Volcanic"
+   }
+  ],
+  "star": "Red"
+ },
+ "FEDERATION": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "HUMANS",
+  "name": "Sol",
+  "planets": [
+   {
+    "Name": "Mercury",
+    "Size": "Small",
+    "Type": "Volcanic"
+   },
+   {
+    "Name": "Venus",
+    "Size": "Large",
+    "Type": "Volcanic"
+   },
+   {
+    "Name": "Earth",
+    "Size": "Large",
+    "Type": "Terran"
+   },
+   {
+    "Name": "Mars",
+    "Size": "Medium",
+    "Type": "Barren"
+   },
+   {
+    "Size": "Asteroids",
+    "Type": "Asteroids"
+   },
+   {
+    "Name": "Jupiter",
+    "Size": "GasGiant",
+    "Type": "GasGiant"
+   },
+   {
+    "Name": "Saturn",
+    "Size": "GasGiant",
+    "Type": "GasGiant"
+   },
+   {
+    "Name": "Uranus",
+    "Size": "GasGiant",
+    "Type": "GasGiant"
+   },
+   {
+    "Name": "Neptune",
+    "Size": "GasGiant",
+    "Type": "GasGiant"
+   },
+   {
+    "Name": "Pluto",
+    "Size": "Tiny",
+    "Type": "Arctic"
+   }
+  ],
+  "star": "Yellow"
+ },
+ "FERENGI": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "FERENGI",
+  "name": "Ferenginar",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "1"
+   },
+   {
+    "Size": "Large",
+    "Type": "Oceanic"
+   },
+   {
+    "Name": "Ferenginar",
+    "Size": "Medium",
+    "Type": "Jungle"
+   },
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "1"
+   }
+  ],
+  "star": "Red"
+ },
+ "FLAXIANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "FLAXIANS",
+  "name": "Flax",
+  "planets": [
+   {
+    "Name": "Flax",
+    "Size": "Large",
+    "Type": "Desert"
+   },
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "1"
+   }
+  ],
+  "star": "Orange"
+ },
+ "GORN": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "GORN",
+  "name": "Gdhar",
+  "planets": [
+   {
+    "Name": "Gdhar I",
+    "Size": "Medium",
+    "Type": "Desert"
+   },
+   {
+    "Name": "Gdhar II",
+    "Size": "Medium",
+    "Type": "Desert"
+   },
+   {
+    "Name": "Gdhar III",
+    "Size": "Medium",
+    "Type": "Desert"
+   },
+   {
+    "Size": "Small",
+    "Type": "Jungle"
+   },
+   {
+    "Size": "Small",
+    "Type": "Oceanic"
+   },
+   {
+    "Size": "Tiny",
+    "Type": "Arctic"
+   }
+  ],
+  "star": "Orange"
+ },
+ "GRAZERITES": {
+  "bonuses": [],
+  "inhabitants": "GRAZERITES",
+  "name": "Grazer",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "2"
+   },
+   {
+    "Name": "Grazer",
+    "Size": "Large",
+    "Type": "Terran"
+   },
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "1"
+   }
+  ],
+  "star": "Yellow"
+ },
+ "HAAKONIANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "HAAKONIANS",
+  "name": "Haakona",
+  "planets": [
+   {
+    "Name": "Haakona",
+    "Size": "Medium",
+    "Type": "Terran"
+   },
+   {
+    "MaxNumberOfPlanets": "4",
+    "MinNumberOfPlanets": "2"
+   }
+  ],
+  "star": "Orange"
+ },
+ "HALKANS": {
+  "bonuses": [
+   "Dilithium"
+  ],
+  "inhabitants": "HALKANS",
+  "name": "Omicron Indi",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "1",
+    "MinNumberOfPlanets": "1"
+   },
+   {
+    "Size": "Medium",
+    "Type": "Jungle"
+   },
+   {
+    "Name": "Halka",
+    "Size": "Large",
+    "Type": "Terran"
+   }
+  ],
+  "star": "Red"
+ },
+ "HAZARI": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "HAZARI",
+  "name": "Hazari",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "1"
+   },
+   {
+    "Size": "Medium",
+    "Type": "Jungle"
+   },
+   {
+    "MaxNumberOfPlanets": "4",
+    "MinNumberOfPlanets": "1"
+   }
+  ],
+  "star": "Blue"
+ },
+ "HEKARANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "HEKARANS",
+  "name": "Hekaras",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "1",
+    "MinNumberOfPlanets": "1"
+   },
+   {
+    "Name": "Hekaras II",
+    "Size": "Large",
+    "Type": "Terran"
+   },
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "1"
+   }
+  ],
+  "star": "Green"
+ },
+ "HIROGEN": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "HIROGEN",
+  "name": "Hirogea",
+  "planets": [
+   {
+    "Size": "Medium",
+    "Type": "Desert"
+   },
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "2"
+   }
+  ],
+  "star": "White"
+ },
+ "HORTA": {
+  "bonuses": [
+   "RawMaterials"
+  ],
+  "inhabitants": "HORTA",
+  "name": "Janus",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "5",
+    "MinNumberOfPlanets": "5"
+   },
+   {
+    "Name": "Janus",
+    "Size": "Medium",
+    "Type": "Barren"
+   }
+  ],
+  "star": "Blue"
+ },
+ "IYAARANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "IYAARANS",
+  "name": "Iyaara",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "5",
+    "MinNumberOfPlanets": "5"
+   },
+   {
+    "Name": "Iyar",
+    "Size": "Large",
+    "Type": "Terran"
+   }
+  ],
+  "star": "White"
+ },
+ "JNAII": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "JNAII",
+  "name": "J'Naii",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "1"
+   },
+   {
+    "Size": "Medium",
+    "Type": "Jungle"
+   },
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "1"
+   }
+  ],
+  "star": "White"
+ },
+ "KAELON": {
+  "bonuses": [],
+  "inhabitants": "KAELON",
+  "name": "Kaelon",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "1",
+    "MinNumberOfPlanets": "1"
+   },
+   {
+    "Size": "Medium",
+    "Type": "Terran"
+   },
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "1"
+   }
+  ],
+  "star": "Yellow"
+ },
+ "KAREMMA": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "KAREMMA",
+  "name": "Karemma",
+  "planets": [
+   {
+    "Size": "Large",
+    "Type": "Terran"
+   },
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "2"
+   }
+  ],
+  "star": "White"
+ },
+ "KAZON": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "KAZON",
+  "name": "Kazo",
+  "planets": [
+   {
+    "Size": "Giant",
+    "Type": "Desert"
+   },
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "1"
+   }
+  ],
+  "star": "White"
+ },
+ "KELLERUN": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "KELLERUN",
+  "name": "Keller",
+  "planets": [
+   {
+    "Size": "Giant",
+    "Type": "Terran"
+   }
+  ],
+  "star": "Red"
+ },
+ "KESPRYTT": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "KESPRYTT",
+  "name": "Kesprytt",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "2"
+   },
+   {
+    "Size": "Medium",
+    "Type": "Terran"
+   }
+  ],
+  "star": "Yellow"
+ },
+ "KLAESTRONIANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "KLAESTRONIANS",
+  "name": "Klaestron",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "3"
+   },
+   {
+    "Name": "Klaestron IV",
+    "Size": "Giant",
+    "Type": "Terran"
+   }
+  ],
+  "star": "Orange"
+ },
+ "KLINGONS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "KLINGONS",
+  "name": "Qo'noS",
+  "planets": [
+   {
+    "Size": "Medium",
+    "Type": "Volcanic"
+   },
+   {
+    "Name": "Qo'noS",
+    "Size": "Large",
+    "Type": "Jungle"
+   },
+   {
+    "Size": "Large",
+    "Type": "Barren"
+   },
+   {
+    "Size": "Asteroids",
+    "Type": "Asteroids"
+   },
+   {
+    "Size": "GasGiant",
+    "Type": "GasGiant"
+   },
+   {
+    "Size": "Medium",
+    "Type": "Arctic"
+   }
+  ],
+  "star": "Orange"
+ },
+ "KRADIN": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "KRADIN",
+  "name": "Kradin",
+  "planets": [
+   {
+    "Size": "Large",
+    "Type": "Jungle"
+   },
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "1"
+   }
+  ],
+  "star": "Yellow"
+ },
+ "KREETASSANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "KREETASSANS",
+  "name": "Kreetassa",
+  "planets": [
+   {
+    "Name": "Kreetassa",
+    "Size": "Small",
+    "Type": "Terran"
+   },
+   {
+    "Size": "Asteroids",
+    "Type": "Asteroids"
+   },
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "1"
+   }
+  ],
+  "star": "White"
+ },
+ "KRIOSIANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "KRIOSIANS",
+  "name": "Krios",
+  "planets": [
+   {
+    "Size": "Large",
+    "Type": "Terran"
+   },
+   {
+    "Name": "Ikalian Asteroid Belt",
+    "Size": "Asteroids",
+    "Type": "Asteroids"
+   },
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "2"
+   }
+  ],
+  "star": "Yellow"
+ },
+ "KTARIANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "KTARIANS",
+  "name": "Ktaria",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "3"
+   },
+   {
+    "Name": "Ktaris",
+    "Size": "Medium",
+    "Type": "Terran"
+   },
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "3"
+   }
+  ],
+  "star": "Red"
+ },
+ "LEDOSIANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "LEDOSIANS",
+  "name": "Ledos",
+  "planets": [
+   {
+    "Name": "Ledos",
+    "Size": "Large",
+    "Type": "Terran"
+   },
+   {
+    "MaxNumberOfPlanets": "4",
+    "MinNumberOfPlanets": "2"
+   }
+  ],
+  "star": "Orange"
+ },
+ "LISSEPIANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "LISSEPIANS",
+  "name": "Lissepia",
+  "planets": [
+   {
+    "Name": "Lissepia",
+    "Size": "Medium",
+    "Type": "Desert"
+   },
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "2"
+   }
+  ],
+  "star": "Blue"
+ },
+ "LOKIRRIM": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "LOKIRRIM",
+  "name": "Lokirri",
+  "planets": [
+   {
+    "Size": "Medium",
+    "Type": "Terran"
+   },
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "2"
+   }
+  ],
+  "star": "Yellow"
+ },
+ "LURIANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "LURIANS",
+  "name": "Luria",
+  "planets": [
+   {
+    "Name": "Luria",
+    "Size": "Large",
+    "Type": "Oceanic"
+   },
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "2"
+   }
+  ],
+  "star": "Orange"
+ },
+ "MALCORIANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "MALCORIANS",
+  "name": "Malcor",
+  "planets": [
+   {
+    "Name": "Malcor",
+    "Size": "Medium",
+    "Type": "Terran"
+   },
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "1"
+   }
+  ],
+  "star": "Orange"
+ },
+ "MALON": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "MALON",
+  "name": "Malon",
+  "planets": [
+   {
+    "Name": "Malon Prime",
+    "Size": "Large",
+    "Type": "Terran"
+   },
+   {
+    "Size": "Asteroids",
+    "Type": "Asteroids"
+   }
+  ],
+  "star": "White"
+ },
+ "MARKALIANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "MARKALIANS",
+  "name": "Markalia",
+  "planets": [
+   {
+    "Size": "Medium",
+    "Type": "Arctic"
+   },
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "1"
+   },
+   {
+    "Size": "Asteroids",
+    "Type": "Asteroids"
+   }
+  ],
+  "star": "Red"
+ },
+ "MERIDIANS": {
+  "bonuses": [],
+  "inhabitants": "MERIDIANS",
+  "name": "Trialus",
+  "planets": [
+   {
+    "Name": "Meridian",
+    "Size": "Giant",
+    "Type": "Terran"
+   }
+  ],
+  "star": "White"
+ },
+ "MINTAKANS": {
+  "bonuses": [],
+  "inhabitants": "MINTAKANS",
+  "name": "Mintaka",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "2"
+   },
+   {
+    "Name": "Mintaka III",
+    "Size": "Large",
+    "Type": "Desert"
+   }
+  ],
+  "star": "Blue"
+ },
+ "MIRADORN": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "MIRADORN",
+  "name": "Mirador",
+  "planets": [
+   {
+    "Size": "Large",
+    "Type": "Desert"
+   }
+  ],
+  "star": "White"
+ },
+ "MIZARIANS": {
+  "bonuses": [],
+  "inhabitants": "MIZARIANS",
+  "name": "Mizar",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "1",
+    "MinNumberOfPlanets": "1"
+   },
+   {
+    "Name": "Mizar II",
+    "Size": "Small",
+    "Type": "Terran"
+   },
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "3"
+   }
+  ],
+  "star": "White"
+ },
+ "MOKRA": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "MOKRA",
+  "name": "Mokra",
+  "planets": [
+   {
+    "Size": "Large",
+    "Type": "Terran"
+   },
+   {
+    "MaxNumberOfPlanets": "5",
+    "MinNumberOfPlanets": "4"
+   }
+  ],
+  "star": "White"
+ },
+ "MONEANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "MONEANS",
+  "name": "Monea",
+  "planets": [
+   {
+    "Size": "Medium",
+    "Type": "Oceanic"
+   },
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "2"
+   }
+  ],
+  "star": "Yellow"
+ },
+ "NAUSICAANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "NAUSICAANS",
+  "name": "Nausicaa",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "4",
+    "MinNumberOfPlanets": "4"
+   },
+   {
+    "Name": "Nausicaa",
+    "Size": "Small",
+    "Type": "Jungle"
+   },
+   {
+    "Size": "Asteroids",
+    "Type": "Asteroids"
+   }
+  ],
+  "star": "Yellow"
+ },
+ "NECHANI": {
+  "bonuses": [],
+  "inhabitants": "NECHANI",
+  "name": "Nechani",
+  "planets": [
+   {
+    "Size": "Medium",
+    "Type": "Desert"
+   },
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "1"
+   }
+  ],
+  "star": "Blue"
+ },
+ "NEZU": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "NEZU",
+  "name": "Nezu",
+  "planets": [
+   {
+    "Size": "Medium",
+    "Type": "Jungle"
+   },
+   {
+    "Size": "Asteroids",
+    "Type": "Asteroids"
+   },
+   {
+    "MaxNumberOfPlanets": "5",
+    "MinNumberOfPlanets": "3"
+   }
+  ],
+  "star": "White"
+ },
+ "NORCADIANS": {
+  "bonuses": [],
+  "inhabitants": "NORCADIANS",
+  "name": "Norcadia",
+  "planets": [
+   {
+    "Name": "Norcadia",
+    "Size": "Medium",
+    "Type": "Terran"
+   },
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "1"
+   }
+  ],
+  "star": "Orange"
+ },
+ "NUMIRI": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "NUMIRI",
+  "name": "Numiri",
+  "planets": [
+   {
+    "Name": "Numir",
+    "Size": "Medium",
+    "Type": "Desert"
+   },
+   {
+    "MaxNumberOfPlanets": "4",
+    "MinNumberOfPlanets": "2"
+   }
+  ],
+  "star": "White"
+ },
+ "NUUBARI": {
+  "bonuses": [],
+  "inhabitants": "NUUBARI",
+  "name": "Nuu'bar",
+  "planets": [
+   {
+    "Size": "Large",
+    "Type": "Jungle"
+   }
+  ],
+  "star": "Yellow"
+ },
+ "NYRIANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "NYRIANS",
+  "name": "Nyria",
+  "planets": [
+   {
+    "Size": "Medium",
+    "Type": "Desert"
+   },
+   {
+    "MaxNumberOfPlanets": "6",
+    "MinNumberOfPlanets": "4"
+   }
+  ],
+  "star": "White"
+ },
+ "OCAMPA": {
+  "bonuses": [],
+  "inhabitants": "OCAMPA",
+  "name": "Ocampa",
+  "planets": [
+   {
+    "Name": "Ocampa",
+    "Size": "Large",
+    "Type": "Desert"
+   }
+  ],
+  "star": "White"
+ },
+ "ORIONS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "ORIONS",
+  "name": "Beta Orionis",
+  "planets": [
+   {
+    "Size": "Tiny",
+    "Type": "Terran"
+   },
+   {
+    "Size": "Medium",
+    "Type": "Oceanic"
+   },
+   {
+    "Size": "Small",
+    "Type": "Terran"
+   },
+   {
+    "Size": "Tiny",
+    "Type": "Terran"
+   },
+   {
+    "Size": "Medium",
+    "Type": "Oceanic"
+   },
+   {
+    "Size": "Small",
+    "Type": "Terran"
+   },
+   {
+    "Size": "Medium",
+    "Type": "Terran"
+   },
+   {
+    "Name": "Orion",
+    "Size": "Large",
+    "Type": "Terran"
+   },
+   {
+    "Size": "GasGiant",
+    "Type": "GasGiant"
+   }
+  ],
+  "star": "Blue"
+ },
+ "ORNARANS": {
+  "bonuses": [],
+  "inhabitants": "ORNARANS",
+  "name": "Delos B",
+  "planets": [
+   {
+    "Name": "Ornara",
+    "Size": "Medium",
+    "Type": "Desert"
+   }
+  ],
+  "star": "White"
+ },
+ "PAKLED": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "PAKLED",
+  "name": "Pakled",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "1"
+   },
+   {
+    "Size": "Small",
+    "Type": "Terran"
+   },
+   {
+    "MaxNumberOfPlanets": "1",
+    "MinNumberOfPlanets": "1"
+   }
+  ],
+  "star": "Yellow"
+ },
+ "PARADAS": {
+  "bonuses": [
+   "RawMaterials"
+  ],
+  "inhabitants": "PARADAS",
+  "name": "Parada",
+  "planets": [
+   {
+    "Name": "Parada",
+    "Size": "Large",
+    "Type": "Desert"
+   }
+  ],
+  "star": "White"
+ },
+ "QUARREN": {
+  "bonuses": [
+   "RawMaterials"
+  ],
+  "inhabitants": "QUARREN",
+  "name": "Quarra",
+  "planets": [
+   {
+    "Name": "Quarra",
+    "Size": "Large",
+    "Type": "Terran"
+   },
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "1"
+   }
+  ],
+  "star": "Green"
+ },
+ "RAKHARI": {
+  "bonuses": [
+   "RawMaterials"
+  ],
+  "inhabitants": "RAKHARI",
+  "name": "Rakhar",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "4",
+    "MinNumberOfPlanets": "3"
+   },
+   {
+    "Size": "Medium",
+    "Type": "Terran"
+   },
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "1"
+   }
+  ],
+  "star": "Orange"
+ },
+ "RAKOSANS": {
+  "bonuses": [
+   "RawMaterials"
+  ],
+  "inhabitants": "RAKOSANS",
+  "name": "Rakosa",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "4",
+    "MinNumberOfPlanets": "4"
+   },
+   {
+    "Name": "Rakosa",
+    "Size": "Medium",
+    "Type": "Terran"
+   },
+   {
+    "MaxNumberOfPlanets": "4",
+    "MinNumberOfPlanets": "4"
+   }
+  ],
+  "star": "Blue"
+ },
+ "RAMATIANS": {
+  "bonuses": [],
+  "inhabitants": "RAMATIANS",
+  "name": "Ramatis",
+  "planets": [
+   {
+    "Size": "Large",
+    "Type": "Terran"
+   }
+  ],
+  "star": "Yellow"
+ },
+ "RISIANS": {
+  "bonuses": [
+   "RawMaterials"
+  ],
+  "inhabitants": "RISIANS",
+  "name": "Risa",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "4",
+    "MinNumberOfPlanets": "2"
+   },
+   {
+    "Name": "Risa",
+    "Size": "Medium",
+    "Type": "Terran"
+   },
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "1"
+   }
+  ],
+  "star": "White"
+ },
+ "ROMULANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "ROMULANS",
+  "name": "Romulus",
+  "planets": [
+   {
+    "Size": "Small",
+    "Type": "Volcanic"
+   },
+   {
+    "Name": "Romulus Prime",
+    "Size": "Large",
+    "Type": "Terran"
+   },
+   {
+    "Name": "Remus",
+    "Size": "Large",
+    "Type": "Desert"
+   },
+   {
+    "Size": "Medium",
+    "Type": "Oceanic"
+   },
+   {
+    "Size": "Asteroids",
+    "Type": "Asteroids"
+   },
+   {
+    "Size": "GasGiant",
+    "Type": "GasGiant"
+   }
+  ],
+  "star": "Yellow"
+ },
+ "RUTIANS": {
+  "bonuses": [
+   "RawMaterials"
+  ],
+  "inhabitants": "RUTIANS",
+  "name": "Rutia",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "3"
+   },
+   {
+    "Name": "Rutia IV",
+    "Size": "Medium",
+    "Type": "Terran"
+   }
+  ],
+  "star": "White"
+ },
+ "SELAY": {
+  "bonuses": [],
+  "inhabitants": "SELAY",
+  "name": "Alpha Renner",
+  "planets": [
+   {
+    "Name": "Selay",
+    "Size": "Large",
+    "Type": "Oceanic"
+   },
+   {
+    "MaxNumberOfPlanets": "4",
+    "MinNumberOfPlanets": "3"
+   }
+  ],
+  "star": "Yellow"
+ },
+ "SHELIAK": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "SHELIAK",
+  "name": "Sheliak",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "1"
+   },
+   {
+    "Name": "Sheliak",
+    "Size": "Large",
+    "Type": "Barren"
+   },
+   {
+    "MaxNumberOfPlanets": "4",
+    "MinNumberOfPlanets": "3"
+   }
+  ],
+  "star": "Blue"
+ },
+ "SIKARIANS": {
+  "bonuses": [
+   "RawMaterials"
+  ],
+  "inhabitants": "SIKARIANS",
+  "name": "Sikaris",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "1"
+   },
+   {
+    "Size": "Large",
+    "Type": "Terran"
+   },
+   {
+    "MaxNumberOfPlanets": "1",
+    "MinNumberOfPlanets": "1"
+   }
+  ],
+  "star": "Orange"
+ },
+ "SKRREEA": {
+  "bonuses": [
+   "RawMaterials"
+  ],
+  "inhabitants": "SKRREEA",
+  "name": "Skrreea",
+  "planets": [
+   {
+    "Size": "Medium",
+    "Type": "Jungle"
+   },
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "2"
+   }
+  ],
+  "star": "White"
+ },
+ "SONA": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "SONA",
+  "name": "Son'ari",
+  "planets": [
+   {
+    "Name": "Son'a Prime",
+    "Size": "Medium",
+    "Type": "Desert"
+   }
+  ],
+  "star": "Red"
+ },
+ "SULIBAN": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "SULIBAN",
+  "name": "Sulvin",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "3"
+   },
+   {
+    "Name": "Sulvin IV",
+    "Size": "Medium",
+    "Type": "Desert"
+   }
+  ],
+  "star": "Red"
+ },
+ "TAKARANS": {
+  "bonuses": [
+   "RawMaterials"
+  ],
+  "inhabitants": "TAKARANS",
+  "name": "Takara",
+  "planets": [
+   {
+    "Name": "Takara",
+    "Size": "Large",
+    "Type": "Desert"
+   }
+  ],
+  "star": "Red"
+ },
+ "TAKARIANS": {
+  "bonuses": [],
+  "inhabitants": "TAKARIANS",
+  "name": "Takar",
+  "planets": [
+   {
+    "Size": "Small",
+    "Type": "Terran"
+   },
+   {
+    "MaxNumberOfPlanets": "4",
+    "MinNumberOfPlanets": "2"
+   }
+  ],
+  "star": "Yellow"
+ },
+ "TAKTAK": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "TAKTAK",
+  "name": "Tak Tak",
+  "planets": [
+   {
+    "Size": "Small",
+    "Type": "Desert"
+   },
+   {
+    "MaxNumberOfPlanets": "4",
+    "MinNumberOfPlanets": "2"
+   }
+  ],
+  "star": "White"
+ },
+ "TALARIANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "TALARIANS",
+  "name": "Talar",
+  "planets": [
+   {
+    "Size": "Large",
+    "Type": "Terran"
+   },
+   {
+    "MaxNumberOfPlanets": "5",
+    "MinNumberOfPlanets": "1"
+   }
+  ],
+  "star": "White"
+ },
+ "TALAXIANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "TALAXIANS",
+  "name": "Talaxia",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "3"
+   },
+   {
+    "Name": "Talax",
+    "Size": "Medium",
+    "Type": "Terran"
+   },
+   {
+    "Name": "Rinax",
+    "Size": "Tiny",
+    "Type": "Terran"
+   }
+  ],
+  "star": "Yellow"
+ },
+ "TALOSIANS": {
+  "bonuses": [],
+  "inhabitants": "TALOSIANS",
+  "name": "Talos",
+  "planets": [
+   {
+    "Size": "Tiny",
+    "Type": "Volcanic"
+   },
+   {
+    "Size": "Small",
+    "Type": "Desert"
+   },
+   {
+    "Size": "Medium",
+    "Type": "Jungle"
+   },
+   {
+    "Name": "Talos IV",
+    "Size": "Medium",
+    "Type": "Barren"
+   },
+   {
+    "Size": "Tiny",
+    "Type": "Arctic"
+   }
+  ],
+  "star": "Red"
+ },
+ "TAMARIANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "TAMARIANS",
+  "name": "Tama",
+  "planets": [
+   {
+    "Size": "Large",
+    "Type": "Terran"
+   },
+   {
+    "MaxNumberOfPlanets": "4",
+    "MinNumberOfPlanets": "1"
+   }
+  ],
+  "star": "White"
+ },
+ "TANUGANS": {
+  "bonuses": [
+   "RawMaterials"
+  ],
+  "inhabitants": "TANUGANS",
+  "name": "Tanuga",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "3"
+   },
+   {
+    "Name": "Tanuga IV",
+    "Size": "Medium",
+    "Type": "Terran"
+   }
+  ],
+  "star": "Green"
+ },
+ "TELLARITES": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "TELLARITES",
+  "name": "Tellar",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "4",
+    "MinNumberOfPlanets": "4"
+   },
+   {
+    "Name": "Tellar Prime",
+    "Size": "Large",
+    "Type": "Terran"
+   },
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "2"
+   },
+   {
+    "Size": "GasGiant",
+    "Type": "GasGiant"
+   }
+  ],
+  "star": "Orange"
+ },
+ "TEPLANS": {
+  "bonuses": [],
+  "inhabitants": "TEPLANS",
+  "name": "Teplan",
+  "planets": [
+   {
+    "Name": "Tepla",
+    "Size": "Large",
+    "Type": "Desert"
+   }
+  ],
+  "star": "White"
+ },
+ "THOLIANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "THOLIANS",
+  "name": "Tholia",
+  "planets": [
+   {
+    "Name": "Tholia",
+    "Size": "Giant",
+    "Type": "Volcanic"
+   },
+   {
+    "Size": "Asteroids",
+    "Type": "Asteroids"
+   },
+   {
+    "Size": "Asteroids",
+    "Type": "Asteroids"
+   }
+  ],
+  "star": "Blue"
+ },
+ "TILONIANS": {
+  "bonuses": [],
+  "inhabitants": "TILONIANS",
+  "name": "Tilonus",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "3"
+   },
+   {
+    "Size": "Medium",
+    "Type": "Terran"
+   }
+  ],
+  "star": "White"
+ },
+ "TLANI": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "TLANI",
+  "name": "T'Lani",
+  "planets": [
+   {
+    "Size": "Large",
+    "Type": "Terran"
+   },
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "1"
+   }
+  ],
+  "star": "White"
+ },
+ "TRABE": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "TRABE",
+  "name": "Trabe",
+  "planets": [
+   {
+    "Size": "Large",
+    "Type": "Terran"
+   }
+  ],
+  "star": "White"
+ },
+ "TRILL": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "TRILL",
+  "name": "Trill",
+  "planets": [
+   {
+    "Name": "Trill",
+    "Size": "Small",
+    "Type": "Terran"
+   },
+   {
+    "MaxNumberOfPlanets": "5",
+    "MinNumberOfPlanets": "3"
+   }
+  ],
+  "star": "White"
+ },
+ "TROGORANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "TROGORANS",
+  "name": "T-Rogora",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "1"
+   },
+   {
+    "Name": "T-Rogora",
+    "Size": "Large",
+    "Type": "Jungle"
+   },
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "1"
+   }
+  ],
+  "star": "Blue"
+ },
+ "TZENKETHI": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "TZENKETHI",
+  "name": "Tzenketh",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "2"
+   },
+   {
+    "Name": "Tzenketh",
+    "Size": "Medium",
+    "Type": "Terran"
+   },
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "3"
+   },
+   {
+    "Size": "GasGiant",
+    "Type": "GasGiant"
+   }
+  ],
+  "star": "Red"
+ },
+ "ULLIANS": {
+  "bonuses": [],
+  "inhabitants": "ULLIANS",
+  "name": "Ullia",
+  "planets": [
+   {
+    "Size": "Giant",
+    "Type": "Jungle"
+   }
+  ],
+  "star": "Orange"
+ },
+ "VAADWAUR": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "VAADWAUR",
+  "name": "Vaadwa",
+  "planets": [
+   {
+    "Size": "Giant",
+    "Type": "Oceanic"
+   },
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "2"
+   }
+  ],
+  "star": "White"
+ },
+ "VENTAXIANS": {
+  "bonuses": [
+   "RawMaterials"
+  ],
+  "inhabitants": "VENTAXIANS",
+  "name": "Ventax",
+  "planets": [
+   {
+    "Name": "Ventax",
+    "Size": "Medium",
+    "Type": "Terran"
+   },
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "1"
+   }
+  ],
+  "star": "Yellow"
+ },
+ "VHNORI": {
+  "bonuses": [],
+  "inhabitants": "VHNORI",
+  "name": "Vhnor",
+  "planets": [
+   {
+    "Name": "Vhnori",
+    "Size": "Medium",
+    "Type": "Oceanic"
+   },
+   {
+    "Size": "Asteroids",
+    "Type": "Asteroids"
+   }
+  ],
+  "star": "Orange"
+ },
+ "VIDIIANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "VIDIIANS",
+  "name": "Vidiia",
+  "planets": [
+   {
+    "Size": "Medium",
+    "Type": "Terran"
+   }
+  ],
+  "star": "White"
+ },
+ "VISSIANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "VISSIANS",
+  "name": "Vissia",
+  "planets": [
+   {
+    "Name": "Vissia",
+    "Size": "Large",
+    "Type": "Terran"
+   }
+  ],
+  "star": "Yellow"
+ },
+ "VORGONS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "VORGONS",
+  "name": "Vorg",
+  "planets": [
+   {
+    "Size": "Medium",
+    "Type": "Oceanic"
+   }
+  ],
+  "star": "Green"
+ },
+ "VORI": {
+  "bonuses": [],
+  "inhabitants": "VORI",
+  "name": "Voria",
+  "planets": [
+   {
+    "Size": "Medium",
+    "Type": "Jungle"
+   }
+  ],
+  "star": "Red"
+ },
+ "VULCANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "VULCANS",
+  "name": "Vulcan",
+  "planets": [
+   {
+    "Size": "Small",
+    "Type": "Barren"
+   },
+   {
+    "Name": "Vulcan",
+    "Size": "Large",
+    "Type": "Desert"
+   },
+   {
+    "Name": "T'Khul",
+    "Size": "Large",
+    "Type": "Volcanic"
+   },
+   {
+    "Name": "Delta Vega",
+    "Size": "Medium",
+    "Type": "Arctic"
+   },
+   {
+    "Size": "Asteroids",
+    "Type": "Asteroids"
+   },
+   {
+    "Size": "GasGiant",
+    "Type": "GasGiant"
+   }
+  ],
+  "star": "Orange"
+ },
+ "WADI": {
+  "bonuses": [
+   "RawMaterials"
+  ],
+  "inhabitants": "WADI",
+  "name": "Tomerela",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "3"
+   },
+   {
+    "Name": "Tomerela IV",
+    "Size": "Large",
+    "Type": "Terran"
+   }
+  ],
+  "star": "White"
+ },
+ "XANTHANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "XANTHANS",
+  "name": "Xanthus",
+  "planets": [
+   {
+    "Size": "Large",
+    "Type": "Oceanic"
+   }
+  ],
+  "star": "Yellow"
+ },
+ "XEPOLITES": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "XEPOLITES",
+  "name": "Xepoli",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "2"
+   },
+   {
+    "Name": "Xepolite",
+    "Size": "Medium",
+    "Type": "Terran"
+   },
+   {
+    "MaxNumberOfPlanets": "3",
+    "MinNumberOfPlanets": "2"
+   }
+  ],
+  "star": "Blue"
+ },
+ "XINDI": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "XINDI",
+  "name": "Xindus",
+  "planets": [
+   {
+    "Size": "Large",
+    "Type": "Terran"
+   },
+   {
+    "MaxNumberOfPlanets": "4",
+    "MinNumberOfPlanets": "2"
+   },
+   {
+    "Size": "Asteroids",
+    "Type": "Asteroids"
+   }
+  ],
+  "star": "Blue"
+ },
+ "XYRILLIANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "XYRILLIANS",
+  "name": "Xyrill",
+  "planets": [
+   {
+    "Name": "Xyrillia",
+    "Size": "Medium",
+    "Type": "Oceanic"
+   },
+   {
+    "MaxNumberOfPlanets": "6",
+    "MinNumberOfPlanets": "5"
+   }
+  ],
+  "star": "White"
+ },
+ "YADERANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "YADERANS",
+  "name": "Yadera",
+  "planets": [
+   {
+    "Name": "Yadera Prime",
+    "Size": "Large",
+    "Type": "Desert"
+   }
+  ],
+  "star": "White"
+ },
+ "YRIDIANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "YRIDIANS",
+  "name": "Yridia",
+  "planets": [
+   {
+    "Name": "Koros",
+    "Size": "Small",
+    "Type": "Volcanic"
+   },
+   {
+    "Name": "Fenris",
+    "Size": "Small",
+    "Type": "Volcanic"
+   },
+   {
+    "Name": "Magdin",
+    "Size": "Small",
+    "Type": "Desert"
+   },
+   {
+    "Name": "Yridia",
+    "Size": "Medium",
+    "Type": "Jungle"
+   },
+   {
+    "Name": "Fedora",
+    "Size": "Medium",
+    "Type": "Oceanic"
+   },
+   {
+    "Name": "Rogis",
+    "Size": "Medium",
+    "Type": "Arctic"
+   },
+   {
+    "Name": "Naraj",
+    "Size": "Tiny",
+    "Type": "Arctic"
+   },
+   {
+    "Name": "Salam Kresob",
+    "Size": "Small",
+    "Type": "Barren"
+   },
+   {
+    "Name": "Joran",
+    "Size": "Tiny",
+    "Type": "Barren"
+   },
+   {
+    "Size": "Asteroids",
+    "Type": "Asteroids"
+   }
+  ],
+  "star": "Yellow"
+ },
+ "ZAHL": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "ZAHL",
+  "name": "Zahl",
+  "planets": [
+   {
+    "Size": "Medium",
+    "Type": "Terran"
+   },
+   {
+    "Size": "Asteroids",
+    "Type": "Asteroids"
+   },
+   {
+    "MaxNumberOfPlanets": "5",
+    "MinNumberOfPlanets": "4"
+   }
+  ],
+  "star": "White"
+ },
+ "ZAKDORN": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "ZAKDORN",
+  "name": "Zakdorn",
+  "planets": [
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "1"
+   },
+   {
+    "Size": "Large",
+    "Type": "Terran"
+   },
+   {
+    "Size": "GasGiant",
+    "Type": "GasGiant"
+   },
+   {
+    "MaxNumberOfPlanets": "1",
+    "MinNumberOfPlanets": "1"
+   }
+  ],
+  "star": "Red"
+ },
+ "ZALKONIANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "ZALKONIANS",
+  "name": "Zeta Gelis",
+  "planets": [
+   {
+    "Name": "Zalkon",
+    "Size": "Large",
+    "Type": "Terran"
+   },
+   {
+    "MaxNumberOfPlanets": "4",
+    "MinNumberOfPlanets": "3"
+   }
+  ],
+  "star": "Yellow"
+ },
+ "ZIBALIANS": {
+  "bonuses": [
+   "Dilithium",
+   "RawMaterials"
+  ],
+  "inhabitants": "ZIBALIANS",
+  "name": "Zibal",
+  "planets": [
+   {
+    "Size": "Large",
+    "Type": "Jungle"
+   },
+   {
+    "MaxNumberOfPlanets": "2",
+    "MinNumberOfPlanets": "1"
+   }
+  ],
+  "star": "Blue"
+ }
+}

@@ -1,0 +1,2781 @@
+{
+ "ACAMARIANS": {
+  "Buildings": [
+   "ACAMARIAN_ADVANCED_BIONICS_INSTITUTE",
+   "ACAMARIAN_CLAN_HALL",
+   "ACAMARIAN_MARAUDERS_GUILD"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [
+   "ACAMARIAN_RAIDER_I",
+   "ACAMARIAN_RAIDER_II"
+  ],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II"
+  ],
+  "SpaceStations": []
+ },
+ "AKAALI": {
+  "Buildings": [
+   "AKAALI_FARMING_COMMUNES"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "AKRITIRIANS": {
+  "Buildings": [
+   "AKRITIRIAN_PRISON_SATELLITE"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [
+   "AKRITIRIAN_ATTACK_SHIP"
+  ],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II"
+  ],
+  "SpaceStations": []
+ },
+ "ALDEANS": {
+  "Buildings": [
+   "ALDEAN_PLANETARY_SHIELD",
+   "ALDEAN_THE_CUSTODIAN"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II",
+   "MINOR_ORBITAL_BATTERY_III"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "ALGOLIANS": {
+  "Buildings": [
+   "ALGOLIAN_EXOARCHAEOLOGY_COUNCIL"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "ALSAURIANS": {
+  "Buildings": [
+   "ALSAURIAN_RESISTANCE_MOVEMENT"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "ANDORIANS": {
+  "Buildings": [
+   "ANDORIAN_SUBSPACE_TRANSLATOR",
+   "ANDORIAN_WALL_OF_HEROES",
+   "ANDORIAN_WAR_COLLEGE"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II",
+   "MINOR_ORBITAL_BATTERY_III"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [
+   "ANDORIAN_CRUISER_I",
+   "ANDORIAN_CRUISER_II"
+  ],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II",
+   "MINOR_SHIPYARD_III"
+  ],
+  "SpaceStations": []
+ },
+ "ANGOSIANS": {
+  "Buildings": [
+   "ANGOSIAN_SUPER_SOLDIER_ACADEMY"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [
+   "ANGOSIAN_TRANSPORT"
+  ],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II"
+  ],
+  "SpaceStations": []
+ },
+ "ANKARI": {
+  "Buildings": [
+   "ANKARI_WARP_SCIENCE_GUILD"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [
+   "ANKARI_CRUISER",
+   "ANKARI_TRANSPORT"
+  ],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II"
+  ],
+  "SpaceStations": []
+ },
+ "ANTEDEANS": {
+  "Buildings": [
+   "ANTEDEAN_HARVESTING_COMPLEX"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "ANTICANS": {
+  "Buildings": [
+   "ANTICAN_HUNTING_PADDOCKS",
+   "ANTICAN_MUSTERING_BASE"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "ARBAZAN": {
+  "Buildings": [
+   "ARBAZAN_CULTURAL_FOUNDATION"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "ARDANANS": {
+  "Buildings": [
+   "ARDANAN_BOARD_OF_PHYSICS",
+   "ARDANAN_STRATOSLEV_GENERATOR",
+   "ARDANAN_TRANSMAT",
+   "ARDANAN_ZENITE_MINES"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "ARGRATHI": {
+  "Buildings": [
+   "ARGRATHI_REGULATORY_SERVICE"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "ATREANS": {
+  "Buildings": [
+   "ATREAN_INSTITUTE_OF_SCIENCE"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [
+   "ATREAN_CRUISER"
+  ],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II"
+  ],
+  "SpaceStations": []
+ },
+ "AXANAR": {
+  "Buildings": [
+   "AXANAR_MEDICAL_RESEARCH_LAB"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II",
+   "MINOR_ORBITAL_BATTERY_III"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [
+   "AXANAR_DESTROYER"
+  ],
+  "Shipyards": [
+   "AXANAR_SHIPYARD",
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II",
+   "MINOR_SHIPYARD_III"
+  ],
+  "SpaceStations": []
+ },
+ "BAJORANS": {
+  "Buildings": [
+   "BAJORAN_JALANDA_FORUM"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [
+   "BAJORAN_ATTACK_SHIP_I",
+   "BAJORAN_ATTACK_SHIP_II"
+  ],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I"
+  ],
+  "SpaceStations": []
+ },
+ "BAKU": {
+  "Buildings": [
+   "BAKU_METAPHASIC_SPA"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "BANDI": {
+  "Buildings": [
+   "BANDI_ARCHITECTURAL_CENTRE",
+   "BANDI_FARPOINT_STATION"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "BANEANS": {
+  "Buildings": [
+   "BANEAN_LAW_COMMISSION"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "BARZANS": {
+  "Buildings": [
+   "BARZAN_TOXIC_REFINERY"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "BENZITES": {
+  "Buildings": [
+   "BENZITE_BIOSTUDIES_INSTITUTE",
+   "BENZITE_INDUSTRIAL_CENTRE",
+   "BENZITE_SYSTEMS_ANALYSTS_UNION"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [
+   "BENZITE_EXPLORER"
+  ],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II"
+  ],
+  "SpaceStations": []
+ },
+ "BETAZOIDS": {
+  "Buildings": [
+   "BETAZOID_COUNSELLING_ACADEMY",
+   "BETAZOID_DIPLOMATIC_SOCIETY"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [
+   "BETAZOID_STARCRUISER"
+  ],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I"
+  ],
+  "SpaceStations": []
+ },
+ "BILANAIANS": {
+  "Buildings": [
+   "BILANAIAN_SOLITON_LAB"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [
+   "BILANAIAN_DESTROYER"
+  ],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II"
+  ],
+  "SpaceStations": []
+ },
+ "BOLIANS": {
+  "Buildings": [
+   "BOLIAN_BANK_OF_BOLARUS",
+   "BOLIAN_COSMETOLOGY_CENTRE",
+   "BOLIAN_TRADE_UNION"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [
+   "BOLIAN_TRANSPORT_I",
+   "BOLIAN_TRANSPORT_II"
+  ],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II"
+  ],
+  "SpaceStations": []
+ },
+ "BOMAR": {
+  "Buildings": [
+   "BOMAR_COLONIAL_COMMAND"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [
+   "BOMAR_COLONY_SHIP"
+  ],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I"
+  ],
+  "SpaceStations": []
+ },
+ "BOSLICS": {
+  "Buildings": [
+   "BOSLIC_DILITHIUM_EXTRACTION_RIG",
+   "BOSLIC_TRADING_SYNDICATE"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [
+   "BOSLIC_TRANSPORT_I",
+   "BOSLIC_TRANSPORT_II"
+  ],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II"
+  ],
+  "SpaceStations": []
+ },
+ "BOTHANS": {
+  "Buildings": [
+   "BOTHAN_OPERATIVES"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [
+   "BOTHAN_DESTROYER"
+  ],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II"
+  ],
+  "SpaceStations": []
+ },
+ "BREELLIANS": {
+  "Buildings": [
+   "BREELLIAN_MINING_CORPORATION"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "BREEN": {
+  "Buildings": [
+   "BREEN_CONFEDERACY",
+   "BREEN_WEAPONS_CENTRE",
+   "BREEN_ZERO_POINT_RESONATOR"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II",
+   "MINOR_ORBITAL_BATTERY_III"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [
+   "BREEN_HEAVY_CRUISER_I",
+   "BREEN_HEAVY_CRUISER_II",
+   "BREEN_HEAVY_CRUISER_III"
+  ],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II",
+   "MINOR_SHIPYARD_III"
+  ],
+  "SpaceStations": []
+ },
+ "BREKKIANS": {
+  "Buildings": [
+   "BREKKIAN_TRADING_LANES"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [
+   "BREKKIAN_TRANSPORT"
+  ],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I"
+  ],
+  "SpaceStations": []
+ },
+ "BYNARS": {
+  "Buildings": [
+   "BYNAR_PLANETARY_COMPUTER",
+   "BYNAR_QUADRITRONIC_SIMULATOR"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II",
+   "MINOR_ORBITAL_BATTERY_III"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [
+   "BYNAR_CRUISER"
+  ],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II",
+   "MINOR_SHIPYARD_III"
+  ],
+  "SpaceStations": []
+ },
+ "CAIRN": {
+  "Buildings": [
+   "CAIRN_DIPLOMATIC_SCHOLARS"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [
+   "CAIRN_SURVEYOR"
+  ],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I"
+  ],
+  "SpaceStations": []
+ },
+ "CALDONIANS": {
+  "Buildings": [
+   "CALDONIAN_RESEARCH_THINK_TANK"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II",
+   "MINOR_ORBITAL_BATTERY_III"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [
+   "CALDONIAN_EXPLORER"
+  ],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II",
+   "MINOR_SHIPYARD_III"
+  ],
+  "SpaceStations": []
+ },
+ "CAPELLANS": {
+  "Buildings": [
+   "CAPELLAN_MINERAL_RESERVE",
+   "CAPELLAN_TRIBAL_COUNCIL"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "CARDASSIANS": {
+  "Buildings": [
+   "CARD_CENTRAL_COMMAND",
+   "CARD_CENTRAL_HOSPITAL",
+   "CARD_COVERT_SENSOR_ARRAY",
+   "CARD_DETAPA_COUNCIL",
+   "CARD_FORCED_LABOUR_FARMS",
+   "CARD_LABOUR_CAMP",
+   "CARD_METAGENICS_LAB",
+   "CARD_PHOENIX_FACILITY",
+   "CARD_PREFECTS_OFFICE",
+   "CARD_PROPAGANDA_BUREAU",
+   "CARD_RE_EDUCATION_CENTRE",
+   "CARD_STATE_TRIBUNAL",
+   "CARD_STRIP_MINING_OPERATION",
+   "CARD_THE_OBSIDIAN_ORDER",
+   "CARD_THEORETICAL_SIMULATOR"
+  ],
+  "OrbitalBatteries": [
+   "CARD_ORBITAL_BATTERY_I",
+   "CARD_ORBITAL_BATTERY_II",
+   "CARD_ORBITAL_BATTERY_III"
+  ],
+  "ProductionFacilities": [
+   "TYPE_1_HYDROPONIC_FARM",
+   "TYPE_2_HYDROPONIC_FARM",
+   "TYPE_3_HYDROPONIC_FARM",
+   "TYPE_4_HYDROPONIC_FARM",
+   "TYPE_5_HYDROPONIC_FARM",
+   "TYPE_6_HYDROPONIC_FARM",
+   "TYPE_7_HYDROPONIC_FARM",
+   "TYPE_8_HYDROPONIC_FARM",
+   "TYPE_9_HYDROPONIC_FARM",
+   "TYPE_10_HYDROPONIC_FARM",
+   "TYPE_11_HYDROPONIC_FARM",
+   "TYPE_1_ASSEMBLY_YARD",
+   "TYPE_2_ASSEMBLY_YARD",
+   "TYPE_3_ASSEMBLY_YARD",
+   "TYPE_4_ASSEMBLY_YARD",
+   "TYPE_5_ASSEMBLY_YARD",
+   "TYPE_6_ASSEMBLY_YARD",
+   "TYPE_7_ASSEMBLY_YARD",
+   "TYPE_8_ASSEMBLY_YARD",
+   "TYPE_9_ASSEMBLY_YARD",
+   "TYPE_10_ASSEMBLY_YARD",
+   "TYPE_11_ASSEMBLY_YARD",
+   "TYPE_1_FUSION_PLANT",
+   "TYPE_2_FUSION_PLANT",
+   "TYPE_3_FUSION_PLANT",
+   "TYPE_4_FUSION_PLANT",
+   "TYPE_5_FUSION_PLANT",
+   "TYPE_6_FUSION_PLANT",
+   "TYPE_7_FUSION_PLANT",
+   "TYPE_8_FUSION_PLANT",
+   "TYPE_9_FUSION_PLANT",
+   "TYPE_10_FUSION_PLANT",
+   "TYPE_11_FUSION_PLANT",
+   "TYPE_1_SCIENCE_CENTRE",
+   "TYPE_2_SCIENCE_CENTRE",
+   "TYPE_3_SCIENCE_CENTRE",
+   "TYPE_4_SCIENCE_CENTRE",
+   "TYPE_5_SCIENCE_CENTRE",
+   "TYPE_6_SCIENCE_CENTRE",
+   "TYPE_7_SCIENCE_CENTRE",
+   "TYPE_8_SCIENCE_CENTRE",
+   "TYPE_9_SCIENCE_CENTRE",
+   "TYPE_10_SCIENCE_CENTRE",
+   "TYPE_11_SCIENCE_CENTRE",
+   "TYPE_1_INTELLIGENCE_OFFICE",
+   "TYPE_2_INTELLIGENCE_OFFICE",
+   "TYPE_3_INTELLIGENCE_OFFICE",
+   "TYPE_4_INTELLIGENCE_OFFICE",
+   "TYPE_5_INTELLIGENCE_OFFICE",
+   "TYPE_6_INTELLIGENCE_OFFICE",
+   "TYPE_7_INTELLIGENCE_OFFICE",
+   "TYPE_8_INTELLIGENCE_OFFICE",
+   "TYPE_9_INTELLIGENCE_OFFICE",
+   "TYPE_10_INTELLIGENCE_OFFICE",
+   "TYPE_11_INTELLIGENCE_OFFICE"
+  ],
+  "Ships": [
+   "CARD_COLONY_SHIP_I",
+   "CARD_COLONY_SHIP_II",
+   "CARD_COLONY_SHIP_III",
+   "CARD_TRANSPORT_I",
+   "CARD_TRANSPORT_II",
+   "CARD_TRANSPORT_III",
+   "CARD_CONSTRUCTION_SHIP",
+   "CARD_MEDICAL_SHIP",
+   "CARD_SCIENCE_SHIP_I",
+   "CARD_SCIENCE_SHIP_II",
+   "CARD_SCIENCE_SHIP_III",
+   "CARD_SCOUT_I",
+   "CARD_SCOUT_II",
+   "CARD_SCOUT_III",
+   "CARD_DESTROYER_I",
+   "CARD_DESTROYER_II",
+   "CARD_DESTROYER_III",
+   "CARD_DESTROYER_IV",
+   "CARD_CRUISER_I",
+   "CARD_CRUISER_II",
+   "CARD_CRUISER_III",
+   "CARD_CRUISER_IV",
+   "CARD_STRIKE_CRUISER_I",
+   "CARD_STRIKE_CRUISER_II",
+   "CARD_COMMAND_SHIP_I",
+   "CARD_COMMAND_SHIP_II",
+   "CARD_COMMAND_SHIP_III"
+  ],
+  "Shipyards": [
+   "CARD_SHIPYARD_I",
+   "CARD_SHIPYARD_II",
+   "CARD_SHIPYARD_III",
+   "CARD_FLEETYARD"
+  ],
+  "SpaceStations": [
+   "CARD_OUTPOST_I",
+   "CARD_OUTPOST_II",
+   "CARD_SCIENCE_STATION",
+   "CARD_STARBASE_I",
+   "CARD_STARBASE_II"
+  ]
+ },
+ "CHALNOTH": {
+  "Buildings": [
+   "CHALNOTH_GLADIATORIAL_ARENA"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "CORIDAN": {
+  "Buildings": [
+   "CORIDAN_DILITHIUM_CRACKING_STATION"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II",
+   "MINOR_ORBITAL_BATTERY_III"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [
+   "CORIDAN_CRUISER_I",
+   "CORIDAN_CRUISER_II"
+  ],
+  "Shipyards": [
+   "CORIDAN_SHIPYARD",
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II",
+   "MINOR_SHIPYARD_III"
+  ],
+  "SpaceStations": []
+ },
+ "CORVALLENS": {
+  "Buildings": [
+   "CORVALLEN_CORSAIRS"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [
+   "CORVALLEN_DESTROYER",
+   "CORVALLEN_TRANSPORT"
+  ],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I"
+  ],
+  "SpaceStations": []
+ },
+ "CYTHERIANS": {
+  "Buildings": [
+   "CYTHERIAN_CIRCLE_OF_KNOWLEDGE"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II",
+   "MINOR_ORBITAL_BATTERY_III"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "DELTANS": {
+  "Buildings": [
+   "DELTAN_DIPLOMATS"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [
+   "DELTAN_SURVEYOR"
+  ],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II"
+  ],
+  "SpaceStations": []
+ },
+ "DENOBULANS": {
+  "Buildings": [
+   "DENOBULAN_EXCHANGE_ACADEMY",
+   "DENOBULAN_EXO_BIOLOGY_COUNCIL"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [
+   "DENOBULAN_FRIGATE"
+  ],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I"
+  ],
+  "SpaceStations": []
+ },
+ "DEVORE": {
+  "Buildings": [
+   "DEVORE_IMPERIUM",
+   "DEVORE_INSPECTION_PATROL_HQ"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II",
+   "MINOR_ORBITAL_BATTERY_III"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [
+   "DEVORE_CRUISER",
+   "DEVORE_HEAVY_CRUISER",
+   "DEVORE_HEAVY_SCOUT"
+  ],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II",
+   "MINOR_SHIPYARD_III"
+  ],
+  "SpaceStations": []
+ },
+ "DOMINION": {
+  "Buildings": [
+   "DOM_ANTI_PROTON_ARRAY",
+   "DOM_CHANGELING_NETWORK",
+   "DOM_CHANGELING_REPLACEMENTS",
+   "DOM_COMMERCIAL_EXCHANGE",
+   "DOM_DEATH_SQUAD",
+   "DOM_INTERNMENT_CAMP",
+   "DOM_JEM_HADAR_BARRACKS",
+   "DOM_KETRACEL_WHITE_FACTORY",
+   "DOM_LOGISTICS_COMMAND",
+   "DOM_MINING_COMPLEX",
+   "DOM_POLARON_ACCELERATOR",
+   "DOM_QUANTUM_SIMULATOR",
+   "DOM_THE_GREAT_LINK",
+   "DOM_TRADE_HUB",
+   "DOM_TRIBUTE_OFFICE",
+   "DOM_VORTA_CLONING_LAB",
+   "DOM_WHITE_DISTRIBUTION_CENTRE"
+  ],
+  "OrbitalBatteries": [
+   "DOM_ORBITAL_BATTERY_I",
+   "DOM_ORBITAL_BATTERY_II",
+   "DOM_ORBITAL_BATTERY_III"
+  ],
+  "ProductionFacilities": [
+   "TYPE_1_PROCESSING_PLANT",
+   "TYPE_2_PROCESSING_PLANT",
+   "TYPE_3_PROCESSING_PLANT",
+   "TYPE_4_PROCESSING_PLANT",
+   "TYPE_5_PROCESSING_PLANT",
+   "TYPE_6_PROCESSING_PLANT",
+   "TYPE_7_PROCESSING_PLANT",
+   "TYPE_8_PROCESSING_PLANT",
+   "TYPE_9_PROCESSING_PLANT",
+   "TYPE_10_PROCESSING_PLANT",
+   "TYPE_11_PROCESSING_PLANT",
+   "TYPE_1_INDUSTRIAL_COMPLEX",
+   "TYPE_2_INDUSTRIAL_COMPLEX",
+   "TYPE_3_INDUSTRIAL_COMPLEX",
+   "TYPE_4_INDUSTRIAL_COMPLEX",
+   "TYPE_5_INDUSTRIAL_COMPLEX",
+   "TYPE_6_INDUSTRIAL_COMPLEX",
+   "TYPE_7_INDUSTRIAL_COMPLEX",
+   "TYPE_8_INDUSTRIAL_COMPLEX",
+   "TYPE_9_INDUSTRIAL_COMPLEX",
+   "TYPE_10_INDUSTRIAL_COMPLEX",
+   "TYPE_11_INDUSTRIAL_COMPLEX",
+   "TYPE_1_ANTIMATTER_REACTOR",
+   "TYPE_2_ANTIMATTER_REACTOR",
+   "TYPE_3_ANTIMATTER_REACTOR",
+   "TYPE_4_ANTIMATTER_REACTOR",
+   "TYPE_5_ANTIMATTER_REACTOR",
+   "TYPE_6_ANTIMATTER_REACTOR",
+   "TYPE_7_ANTIMATTER_REACTOR",
+   "TYPE_8_ANTIMATTER_REACTOR",
+   "TYPE_9_ANTIMATTER_REACTOR",
+   "TYPE_10_ANTIMATTER_REACTOR",
+   "TYPE_11_ANTIMATTER_REACTOR",
+   "TYPE_1_RESEARCH_CENTRE",
+   "TYPE_2_RESEARCH_CENTRE",
+   "TYPE_3_RESEARCH_CENTRE",
+   "TYPE_4_RESEARCH_CENTRE",
+   "TYPE_5_RESEARCH_CENTRE",
+   "TYPE_6_RESEARCH_CENTRE",
+   "TYPE_7_RESEARCH_CENTRE",
+   "TYPE_8_RESEARCH_CENTRE",
+   "TYPE_9_RESEARCH_CENTRE",
+   "TYPE_10_RESEARCH_CENTRE",
+   "TYPE_11_RESEARCH_CENTRE",
+   "TYPE_1_INTEL_NET",
+   "TYPE_2_INTEL_NET",
+   "TYPE_3_INTEL_NET",
+   "TYPE_4_INTEL_NET",
+   "TYPE_5_INTEL_NET",
+   "TYPE_6_INTEL_NET",
+   "TYPE_7_INTEL_NET",
+   "TYPE_8_INTEL_NET",
+   "TYPE_9_INTEL_NET",
+   "TYPE_10_INTEL_NET",
+   "TYPE_11_INTEL_NET"
+  ],
+  "Ships": [
+   "DOM_COLONY_SHIP_I",
+   "DOM_COLONY_SHIP_II",
+   "DOM_TRANSPORT_I",
+   "DOM_TRANSPORT_II",
+   "DOM_TRANSPORT_III",
+   "DOM_CONSTRUCTION_SHIP",
+   "DOM_SCIENCE_SHIP_I",
+   "DOM_SCIENCE_SHIP_II",
+   "DOM_SCOUT_I",
+   "DOM_SCOUT_II",
+   "DOM_SCOUT_III",
+   "DOM_DESTROYER_I",
+   "DOM_DESTROYER_II",
+   "DOM_DESTROYER_III",
+   "DOM_DESTROYER_IV",
+   "DOM_CRUISER_I",
+   "DOM_CRUISER_II",
+   "DOM_CRUISER_III",
+   "DOM_CRUISER_IV",
+   "DOM_COMMAND_SHIP_I",
+   "DOM_COMMAND_SHIP_II",
+   "DOM_COMMAND_SHIP_III"
+  ],
+  "Shipyards": [
+   "DOM_SHIPYARD_I",
+   "DOM_SHIPYARD_II",
+   "DOM_SHIPYARD_III",
+   "DOM_FLEETYARD"
+  ],
+  "SpaceStations": [
+   "DOM_OUTPOST_I",
+   "DOM_OUTPOST_II",
+   "DOM_SCIENCE_STATION",
+   "DOM_STARBASE_I",
+   "DOM_STARBASE_II"
+  ]
+ },
+ "DOPTERIANS": {
+  "Buildings": [
+   "DOPTERIAN_INFORMATION_ARCHIVE"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "DOSI": {
+  "Buildings": [
+   "DOSI_DEEP_SPACE_PROSPECTOR_CORPS",
+   "DOSI_TRADING_BOARD"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [
+   "DOSI_CRUISER",
+   "DOSI_TRANSPORT"
+  ],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I"
+  ],
+  "SpaceStations": []
+ },
+ "DRAI": {
+  "Buildings": [
+   "DRAI_HIGH_COMMAND_HQ",
+   "DRAI_TOSK_BREEDING_GROUND"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "DREMANS": {
+  "Buildings": [
+   "DREMAN_DILITHIUM_MINE"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "EDO": {
+  "Buildings": [
+   "EDO_PALACE_OF_EDO"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "ELAURIANS": {
+  "Buildings": [
+   "ELAURIAN_COOPERATIVE"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "ELAYSIANS": {
+  "Buildings": [
+   "ELAYSIAN_LOW_GRAV_RESORT",
+   "ELAYSIAN_TOURISM_BUREAU"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [
+   "ELAYSIAN_SURVEYOR"
+  ],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I"
+  ],
+  "SpaceStations": []
+ },
+ "ENTHARANS": {
+  "Buildings": [
+   "ENTHARAN_INTERPLANETARY_MARKET"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [
+   "ENTHARAN_TRANSPORT"
+  ],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I"
+  ],
+  "SpaceStations": []
+ },
+ "EVORA": {
+  "Buildings": [
+   "EVORA_CULTURAL_SOCIETY",
+   "EVORA_MEDIATORS_CONCLAVE"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [
+   "EVORA_SURVEYOR"
+  ],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I"
+  ],
+  "SpaceStations": []
+ },
+ "EXCALBIANS": {
+  "Buildings": [
+   "EXCALBIAN_STUDY_GROUP"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "FEDERATION": {
+  "Buildings": [
+   "FED_ASDB_COMPLEX",
+   "FED_DAYSTROM_INSTITUTE",
+   "FED_FEDERATION_COUNCIL",
+   "FED_FREE_MARKET",
+   "FED_GENESIS_RESEARCH_LAB",
+   "FED_GRAVITIC_SENSOR_ARRAY",
+   "FED_MARTIAL_LAW",
+   "FED_MEDICAL_CENTRE",
+   "FED_NEWS_SERVICE",
+   "FED_PARTICLE_FOUNTAIN",
+   "FED_PRIVATE_FARMS",
+   "FED_STARFLEET_ACADEMY",
+   "FED_STARFLEET_INTELLIGENCE",
+   "FED_SUBATOMIC_SIMULATOR",
+   "FED_TRADE_CENTRE",
+   "FED_UTOPIA_PLANITIA"
+  ],
+  "OrbitalBatteries": [
+   "FED_ORBITAL_BATTERY_I",
+   "FED_ORBITAL_BATTERY_II",
+   "FED_ORBITAL_BATTERY_III"
+  ],
+  "ProductionFacilities": [
+   "TYPE_1_AUTOMATED_FARM",
+   "TYPE_2_AUTOMATED_FARM",
+   "TYPE_3_AUTOMATED_FARM",
+   "TYPE_4_AUTOMATED_FARM",
+   "TYPE_5_AUTOMATED_FARM",
+   "TYPE_6_AUTOMATED_FARM",
+   "TYPE_7_AUTOMATED_FARM",
+   "TYPE_8_AUTOMATED_FARM",
+   "TYPE_9_AUTOMATED_FARM",
+   "TYPE_10_AUTOMATED_FARM",
+   "TYPE_11_AUTOMATED_FARM",
+   "TYPE_1_REPLICATION_PLANT",
+   "TYPE_2_REPLICATION_PLANT",
+   "TYPE_3_REPLICATION_PLANT",
+   "TYPE_4_REPLICATION_PLANT",
+   "TYPE_5_REPLICATION_PLANT",
+   "TYPE_6_REPLICATION_PLANT",
+   "TYPE_7_REPLICATION_PLANT",
+   "TYPE_8_REPLICATION_PLANT",
+   "TYPE_9_REPLICATION_PLANT",
+   "TYPE_10_REPLICATION_PLANT",
+   "TYPE_11_REPLICATION_PLANT",
+   "TYPE_1_PLASMA_REACTOR",
+   "TYPE_2_PLASMA_REACTOR",
+   "TYPE_3_PLASMA_REACTOR",
+   "TYPE_4_PLASMA_REACTOR",
+   "TYPE_5_PLASMA_REACTOR",
+   "TYPE_6_PLASMA_REACTOR",
+   "TYPE_7_PLASMA_REACTOR",
+   "TYPE_8_PLASMA_REACTOR",
+   "TYPE_9_PLASMA_REACTOR",
+   "TYPE_10_PLASMA_REACTOR",
+   "TYPE_11_PLASMA_REACTOR",
+   "TYPE_1_UNIVERSITY",
+   "TYPE_2_UNIVERSITY",
+   "TYPE_3_UNIVERSITY",
+   "TYPE_4_UNIVERSITY",
+   "TYPE_5_UNIVERSITY",
+   "TYPE_6_UNIVERSITY",
+   "TYPE_7_UNIVERSITY",
+   "TYPE_8_UNIVERSITY",
+   "TYPE_9_UNIVERSITY",
+   "TYPE_10_UNIVERSITY",
+   "TYPE_11_UNIVERSITY",
+   "TYPE_1_DATABANK",
+   "TYPE_2_DATABANK",
+   "TYPE_3_DATABANK",
+   "TYPE_4_DATABANK",
+   "TYPE_5_DATABANK",
+   "TYPE_6_DATABANK",
+   "TYPE_7_DATABANK",
+   "TYPE_8_DATABANK",
+   "TYPE_9_DATABANK",
+   "TYPE_10_DATABANK",
+   "TYPE_11_DATABANK"
+  ],
+  "Ships": [
+   "FED_COLONY_SHIP_I",
+   "FED_COLONY_SHIP_II",
+   "FED_COLONY_SHIP_III",
+   "FED_TRANSPORT_I",
+   "FED_TRANSPORT_II",
+   "FED_TRANSPORT_III",
+   "FED_CONSTRUCTION_SHIP_I",
+   "FED_CONSTRUCTION_SHIP_II",
+   "FED_MEDICAL_SHIP_I",
+   "FED_MEDICAL_SHIP_II",
+   "FED_SCIENCE_SHIP_I",
+   "FED_SCIENCE_SHIP_II",
+   "FED_SCIENCE_SHIP_III",
+   "FED_SCOUT_I",
+   "FED_SCOUT_II",
+   "FED_SCOUT_III",
+   "FED_FRIGATE_I",
+   "FED_FRIGATE_II",
+   "FED_FRIGATE_III",
+   "FED_DESTROYER_I",
+   "FED_DESTROYER_II",
+   "FED_DESTROYER_III",
+   "FED_CRUISER_I",
+   "FED_CRUISER_II",
+   "FED_CRUISER_III",
+   "FED_CRUISER_IV",
+   "FED_CRUISER_V",
+   "FED_STRIKE_CRUISER_I",
+   "FED_STRIKE_CRUISER_II",
+   "FED_STRIKE_CRUISER_III",
+   "FED_COMMAND_SHIP_I",
+   "FED_COMMAND_SHIP_II",
+   "FED_COMMAND_SHIP_III",
+   "FED_TACTICAL_CRUISER"
+  ],
+  "Shipyards": [
+   "FED_SHIPYARD_I",
+   "FED_SHIPYARD_II",
+   "FED_SHIPYARD_III",
+   "FED_FLEETYARD"
+  ],
+  "SpaceStations": [
+   "FED_OUTPOST_I",
+   "FED_OUTPOST_II",
+   "FED_SCIENCE_STATION",
+   "FED_STARBASE_I",
+   "FED_STARBASE_II"
+  ]
+ },
+ "FERENGI": {
+  "Buildings": [
+   "FERENGI_COMMERCE_AUTHORITY",
+   "FERENGI_FRANCHISE_OFFICE",
+   "FERENGI_GAMING_COMMISSION",
+   "FERENGI_TOWER_OF_COMMERCE"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [
+   "FERENGI_DESTROYER_I",
+   "FERENGI_DESTROYER_II",
+   "FERENGI_MARAUDER"
+  ],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II"
+  ],
+  "SpaceStations": []
+ },
+ "FLAXIANS": {
+  "Buildings": [
+   "FLAXIAN_ASSASSIN_TEAM"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I"
+  ],
+  "SpaceStations": []
+ },
+ "GORN": {
+  "Buildings": [
+   "GORN_REPLICATOR_NET",
+   "GORN_TRADE_ALLIANCE"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II"
+  ],
+  "SpaceStations": []
+ },
+ "GRAZERITES": {
+  "Buildings": [
+   "GRAZERITE_CONCORD"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "HAAKONIANS": {
+  "Buildings": [
+   "HAAKONIAN_MILITARY"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II"
+  ],
+  "SpaceStations": []
+ },
+ "HALKANS": {
+  "Buildings": [
+   "HALKAN_DILITHIUM_CRACKING_STATION"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "HAZARI": {
+  "Buildings": [
+   "HAZARI_RAIDERS"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II"
+  ],
+  "SpaceStations": []
+ },
+ "HEKARANS": {
+  "Buildings": [
+   "HEKARAN_WARP_STUDY_GROUP"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II"
+  ],
+  "SpaceStations": []
+ },
+ "HIROGEN": {
+  "Buildings": [
+   "HIROGEN_COMMUNICATIONS_NETWORK",
+   "HIROGEN_HUNTER_CAMP"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II",
+   "MINOR_ORBITAL_BATTERY_III"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II",
+   "MINOR_SHIPYARD_III"
+  ],
+  "SpaceStations": []
+ },
+ "HORTA": {
+  "Buildings": [
+   "HORTA_ORE_EXTRACTION_PLANT"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "IYAARANS": {
+  "Buildings": [
+   "IYAARAN_CULTURAL_INTERCHANGE"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I"
+  ],
+  "SpaceStations": []
+ },
+ "JNAII": {
+  "Buildings": [
+   "JNAII_CORRECTIVE_THERAPY_CENTRE"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II"
+  ],
+  "SpaceStations": []
+ },
+ "KAELON": {
+  "Buildings": [
+   "KAELON_FUSION_GUILD"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "KAREMMA": {
+  "Buildings": [
+   "KAREMMA_HOMELAND_REVENUE_SERVICE",
+   "KAREMMA_LIAISON_OFFICE",
+   "KAREMMA_TRADE_AGENCY"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II"
+  ],
+  "SpaceStations": []
+ },
+ "KAZON": {
+  "Buildings": [
+   "KAZON_DEFENCE_POST"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I"
+  ],
+  "SpaceStations": []
+ },
+ "KELLERUN": {
+  "Buildings": [
+   "KELLERUN_WEAPONS_VAULT"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I"
+  ],
+  "SpaceStations": []
+ },
+ "KESPRYTT": {
+  "Buildings": [
+   "KESPRYTT_EARLY_WARNING_SCANNER",
+   "KESPRYTT_FORUM_ASSEMBLY"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I"
+  ],
+  "SpaceStations": []
+ },
+ "KLAESTRONIANS": {
+  "Buildings": [
+   "KLAESTRONIAN_JUSTICE_BUREAU"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I"
+  ],
+  "SpaceStations": []
+ },
+ "KLINGONS": {
+  "Buildings": [
+   "KLING_BUNKER_STATIONS",
+   "KLING_COMBAT_TESTING_CENTRE",
+   "KLING_DEEP_SPACE_RELAY",
+   "KLING_DILITHIUM_GULAG",
+   "KLING_EXECUTION_DAY",
+   "KLING_FORCED_LABOUR_FOUNDRY",
+   "KLING_GOVERNORS_HALL",
+   "KLING_GREAT_HALL",
+   "KLING_HALL_OF_WARRIORS",
+   "KLING_HOLOGRAPHIC_SIMULATOR",
+   "KLING_IMPERIAL_INTELLIGENCE",
+   "KLING_MINING_PRISON",
+   "KLING_PRAXIS_ENERGY_BASE",
+   "KLING_RECYCLING_CENTRE",
+   "KLING_TACTICAL_COLLEGE",
+   "KLING_TARG_BREEDING_GROUND"
+  ],
+  "OrbitalBatteries": [
+   "KLING_ORBITAL_BATTERY_I",
+   "KLING_ORBITAL_BATTERY_II",
+   "KLING_ORBITAL_BATTERY_III"
+  ],
+  "ProductionFacilities": [
+   "TYPE_1_HUNTING_GROUND",
+   "TYPE_2_HUNTING_GROUND",
+   "TYPE_3_HUNTING_GROUND",
+   "TYPE_4_HUNTING_GROUND",
+   "TYPE_5_HUNTING_GROUND",
+   "TYPE_6_HUNTING_GROUND",
+   "TYPE_7_HUNTING_GROUND",
+   "TYPE_8_HUNTING_GROUND",
+   "TYPE_9_HUNTING_GROUND",
+   "TYPE_10_HUNTING_GROUND",
+   "TYPE_11_HUNTING_GROUND",
+   "TYPE_1_CONSTRUCTION_HALL",
+   "TYPE_2_CONSTRUCTION_HALL",
+   "TYPE_3_CONSTRUCTION_HALL",
+   "TYPE_4_CONSTRUCTION_HALL",
+   "TYPE_5_CONSTRUCTION_HALL",
+   "TYPE_6_CONSTRUCTION_HALL",
+   "TYPE_7_CONSTRUCTION_HALL",
+   "TYPE_8_CONSTRUCTION_HALL",
+   "TYPE_9_CONSTRUCTION_HALL",
+   "TYPE_10_CONSTRUCTION_HALL",
+   "TYPE_11_CONSTRUCTION_HALL",
+   "TYPE_1_MATTER_FURNACE",
+   "TYPE_2_MATTER_FURNACE",
+   "TYPE_3_MATTER_FURNACE",
+   "TYPE_4_MATTER_FURNACE",
+   "TYPE_5_MATTER_FURNACE",
+   "TYPE_6_MATTER_FURNACE",
+   "TYPE_7_MATTER_FURNACE",
+   "TYPE_8_MATTER_FURNACE",
+   "TYPE_9_MATTER_FURNACE",
+   "TYPE_10_MATTER_FURNACE",
+   "TYPE_11_MATTER_FURNACE",
+   "TYPE_1_HALL_OF_LEARNING",
+   "TYPE_2_HALL_OF_LEARNING",
+   "TYPE_3_HALL_OF_LEARNING",
+   "TYPE_4_HALL_OF_LEARNING",
+   "TYPE_5_HALL_OF_LEARNING",
+   "TYPE_6_HALL_OF_LEARNING",
+   "TYPE_7_HALL_OF_LEARNING",
+   "TYPE_8_HALL_OF_LEARNING",
+   "TYPE_9_HALL_OF_LEARNING",
+   "TYPE_10_HALL_OF_LEARNING",
+   "TYPE_11_HALL_OF_LEARNING",
+   "TYPE_1_SECURITY_CENTRE",
+   "TYPE_2_SECURITY_CENTRE",
+   "TYPE_3_SECURITY_CENTRE",
+   "TYPE_4_SECURITY_CENTRE",
+   "TYPE_5_SECURITY_CENTRE",
+   "TYPE_6_SECURITY_CENTRE",
+   "TYPE_7_SECURITY_CENTRE",
+   "TYPE_8_SECURITY_CENTRE",
+   "TYPE_9_SECURITY_CENTRE",
+   "TYPE_10_SECURITY_CENTRE",
+   "TYPE_11_SECURITY_CENTRE"
+  ],
+  "Ships": [
+   "KLING_COLONY_SHIP_I",
+   "KLING_COLONY_SHIP_II",
+   "KLING_TRANSPORT_I",
+   "KLING_TRANSPORT_II",
+   "KLING_TRANSPORT_III",
+   "KLING_CONSTRUCTION_SHIP",
+   "KLING_SCIENCE_SHIP_I",
+   "KLING_SCIENCE_SHIP_II",
+   "KLING_SCIENCE_SHIP_III",
+   "KLING_SCOUT_I",
+   "KLING_SCOUT_II",
+   "KLING_SCOUT_III",
+   "KLING_DESTROYER_I",
+   "KLING_DESTROYER_II",
+   "KLING_DESTROYER_III",
+   "KLING_DESTROYER_IV",
+   "KLING_CRUISER_I",
+   "KLING_CRUISER_II",
+   "KLING_CRUISER_III",
+   "KLING_CRUISER_IV",
+   "KLING_STRIKE_CRUISER_I",
+   "KLING_STRIKE_CRUISER_II",
+   "KLING_COMMAND_SHIP_I",
+   "KLING_COMMAND_SHIP_II",
+   "KLING_COMMAND_SHIP_III"
+  ],
+  "Shipyards": [
+   "KLING_SHIPYARD_I",
+   "KLING_SHIPYARD_II",
+   "KLING_SHIPYARD_III",
+   "KLING_FLEETYARD"
+  ],
+  "SpaceStations": [
+   "KLING_OUTPOST_I",
+   "KLING_OUTPOST_II",
+   "KLING_SCIENCE_STATION",
+   "KLING_STARBASE_I",
+   "KLING_STARBASE_II"
+  ]
+ },
+ "KRADIN": {
+  "Buildings": [
+   "KRADIN_ARMED_FORCES"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "KREETASSANS": {
+  "Buildings": [
+   "KREETASSAN_HALL_OF_DIPLOMACY",
+   "KREETASSAN_ORE_REFINERY"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I"
+  ],
+  "SpaceStations": []
+ },
+ "KRIOSIANS": {
+  "Buildings": [
+   "KRIOSIAN_TEMPLE_OF_AKADAR"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I"
+  ],
+  "SpaceStations": []
+ },
+ "KTARIANS": {
+  "Buildings": [
+   "KTARIAN_GAME_STUDIO"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I"
+  ],
+  "SpaceStations": []
+ },
+ "LEDOSIANS": {
+  "Buildings": [
+   "LEDOSIAN_PORT_AUTHORITY"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I"
+  ],
+  "SpaceStations": []
+ },
+ "LISSEPIANS": {
+  "Buildings": [
+   "LISSEPIAN_COMMERCIAL_SUPER_HUB"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I"
+  ],
+  "SpaceStations": []
+ },
+ "LOKIRRIM": {
+  "Buildings": [
+   "LOKIRRIM_PHOTONIC_BUNKER"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II"
+  ],
+  "SpaceStations": []
+ },
+ "LURIANS": {
+  "Buildings": [
+   "LURIAN_MERCHANT_SHIPPING_AGENCY"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I"
+  ],
+  "SpaceStations": []
+ },
+ "MALCORIANS": {
+  "Buildings": [
+   "MALCORIAN_GEOSTUDIES_CENTRE",
+   "MALCORIAN_KINETICS_LABORATORY"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I"
+  ],
+  "SpaceStations": []
+ },
+ "MALON": {
+  "Buildings": [
+   "MALON_FREIGHT_NAVY",
+   "MALON_HEAVY_RECYCLING_PLANT",
+   "MALON_TRAFFICKERS"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II"
+  ],
+  "SpaceStations": []
+ },
+ "MARKALIANS": {
+  "Buildings": [
+   "MARKALIAN_SMUGGLING_CARTEL"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I"
+  ],
+  "SpaceStations": []
+ },
+ "MERIDIANS": {
+  "Buildings": [
+   "MERIDIAN_PLANETARY_RESEARCH_STATION"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "MINTAKANS": {
+  "Buildings": [
+   "MINTAKAN_COMMUNITY_FARMS"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "MIRADORN": {
+  "Buildings": [
+   "MIRADORN_GENETIC_RESEARCH_LAB"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II"
+  ],
+  "SpaceStations": []
+ },
+ "MIZARIANS": {
+  "Buildings": [
+   "MIZARIAN_MONUMENT_OF_SURRENDER"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "MOKRA": {
+  "Buildings": [
+   "MOKRA_ORDER",
+   "MOKRA_WORKSHOPS"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II"
+  ],
+  "SpaceStations": []
+ },
+ "MONEANS": {
+  "Buildings": [
+   "MONEAN_AQUACELLS",
+   "MONEAN_AQUASPHERE_RESEARCH_COMPLEX"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II"
+  ],
+  "SpaceStations": []
+ },
+ "NAUSICAANS": {
+  "Buildings": [
+   "NAUSICAAN_ASTEROID_BASE",
+   "NAUSICAAN_RECRUITMENT_CENTRE"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I"
+  ],
+  "SpaceStations": []
+ },
+ "NECHANI": {
+  "Buildings": [
+   "NECHANI_SHRINE_OF_NECHANI"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "NEZU": {
+  "Buildings": [
+   "NEZU_ASTROPHYSICS_SURVEY",
+   "NEZU_ORBITAL_TETHERS"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II"
+  ],
+  "SpaceStations": []
+ },
+ "NORCADIANS": {
+  "Buildings": [
+   "NORCADIAN_REPLICATOR_GRID",
+   "NORCADIAN_TSUNKATSE_ARENA"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "NUMIRI": {
+  "Buildings": [
+   "NUMIRI_ARMAMENTS_DIVISION"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II"
+  ],
+  "SpaceStations": []
+ },
+ "NUUBARI": {
+  "Buildings": [
+   "NUUBARI_HOLOWORKFORCE"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "NYRIANS": {
+  "Buildings": [
+   "NYRIAN_SPECIAL_OPS_BRANCH"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II"
+  ],
+  "SpaceStations": []
+ },
+ "OCAMPA": {
+  "Buildings": [
+   "OCAMPA_HYDROPONICS_PROGRAM",
+   "OCAMPA_TUNNEL_NETWORK"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "ORIONS": {
+  "Buildings": [
+   "ORION_ORION_SYNDICATE"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I"
+  ],
+  "SpaceStations": []
+ },
+ "ORNARANS": {
+  "Buildings": [
+   "ORNARAN_REHABILITATION_CENTRES"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "PAKLED": {
+  "Buildings": [
+   "PAKLED_COLLECTION_FACILITY"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I"
+  ],
+  "SpaceStations": []
+ },
+ "PARADAS": {
+  "Buildings": [
+   "PARADA_CLONE_BUNKER",
+   "PARADA_SECURITY_DIVISION"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "QUARREN": {
+  "Buildings": [
+   "QUARREN_MINISTRY_OF_HEALTH",
+   "QUARREN_RECRUITMENT_COMPOUND"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "RAKHARI": {
+  "Buildings": [
+   "RAKHARI_MINISTRY_OF_JUSTICE"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "RAKOSANS": {
+  "Buildings": [
+   "RAKOSAN_SECURITY_BUREAU",
+   "RAKOSAN_SURVEILLANCE_SYSTEM"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "RAMATIANS": {
+  "Buildings": [
+   "RAMATIAN_HALL_OF_MEDIATORS"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "RISIANS": {
+  "Buildings": [
+   "RISAN_PLEASURE_DOME"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "ROMULANS": {
+  "Buildings": [
+   "ROM_ASTROPHYSICS_ACADEMY",
+   "ROM_IMPERIAL_AFFAIRS_NETWORK",
+   "ROM_IMPERIAL_HOSPITAL",
+   "ROM_IMPERIAL_SENATE",
+   "ROM_NAVAL_ACADEMY",
+   "ROM_NIGHT_PATROL",
+   "ROM_ORGANICS_REGENERATOR",
+   "ROM_PARTICLE_SIMULATOR",
+   "ROM_PLASMA_PHYSICS_COMPLEX",
+   "ROM_REMAN_DILITHIUM_MINE",
+   "ROM_SINGULARITY_PLANT",
+   "ROM_SUBSPACE_TELESCOPE",
+   "ROM_TAL_SHIAR_HEADQUARTERS",
+   "ROM_TAL_SHIAR_SUBSTATION",
+   "ROM_TRADE_MINISTRY"
+  ],
+  "OrbitalBatteries": [
+   "ROM_ORBITAL_BATTERY_I",
+   "ROM_ORBITAL_BATTERY_II",
+   "ROM_ORBITAL_BATTERY_III"
+  ],
+  "ProductionFacilities": [
+   "TYPE_1_ORGANICS_PLANT",
+   "TYPE_2_ORGANICS_PLANT",
+   "TYPE_3_ORGANICS_PLANT",
+   "TYPE_4_ORGANICS_PLANT",
+   "TYPE_5_ORGANICS_PLANT",
+   "TYPE_6_ORGANICS_PLANT",
+   "TYPE_7_ORGANICS_PLANT",
+   "TYPE_8_ORGANICS_PLANT",
+   "TYPE_9_ORGANICS_PLANT",
+   "TYPE_10_ORGANICS_PLANT",
+   "TYPE_11_ORGANICS_PLANT",
+   "TYPE_1_FABRICATION_PLANT",
+   "TYPE_2_FABRICATION_PLANT",
+   "TYPE_3_FABRICATION_PLANT",
+   "TYPE_4_FABRICATION_PLANT",
+   "TYPE_5_FABRICATION_PLANT",
+   "TYPE_6_FABRICATION_PLANT",
+   "TYPE_7_FABRICATION_PLANT",
+   "TYPE_8_FABRICATION_PLANT",
+   "TYPE_9_FABRICATION_PLANT",
+   "TYPE_10_FABRICATION_PLANT",
+   "TYPE_11_FABRICATION_PLANT",
+   "TYPE_1_GRAVITIC_TURBINE",
+   "TYPE_2_GRAVITIC_TURBINE",
+   "TYPE_3_GRAVITIC_TURBINE",
+   "TYPE_4_GRAVITIC_TURBINE",
+   "TYPE_5_GRAVITIC_TURBINE",
+   "TYPE_6_GRAVITIC_TURBINE",
+   "TYPE_7_GRAVITIC_TURBINE",
+   "TYPE_8_GRAVITIC_TURBINE",
+   "TYPE_9_GRAVITIC_TURBINE",
+   "TYPE_10_GRAVITIC_TURBINE",
+   "TYPE_11_GRAVITIC_TURBINE",
+   "TYPE_1_LABORATORY",
+   "TYPE_2_LABORATORY",
+   "TYPE_3_LABORATORY",
+   "TYPE_4_LABORATORY",
+   "TYPE_5_LABORATORY",
+   "TYPE_6_LABORATORY",
+   "TYPE_7_LABORATORY",
+   "TYPE_8_LABORATORY",
+   "TYPE_9_LABORATORY",
+   "TYPE_10_LABORATORY",
+   "TYPE_11_LABORATORY",
+   "TYPE_1_INTEL_CENTRE",
+   "TYPE_2_INTEL_CENTRE",
+   "TYPE_3_INTEL_CENTRE",
+   "TYPE_4_INTEL_CENTRE",
+   "TYPE_5_INTEL_CENTRE",
+   "TYPE_6_INTEL_CENTRE",
+   "TYPE_7_INTEL_CENTRE",
+   "TYPE_8_INTEL_CENTRE",
+   "TYPE_9_INTEL_CENTRE",
+   "TYPE_10_INTEL_CENTRE",
+   "TYPE_11_INTEL_CENTRE"
+  ],
+  "Ships": [
+   "ROM_COLONY_SHIP_I",
+   "ROM_COLONY_SHIP_II",
+   "ROM_COLONY_SHIP_III",
+   "ROM_TRANSPORT_I",
+   "ROM_TRANSPORT_II",
+   "ROM_TRANSPORT_III",
+   "ROM_CONSTRUCTION_SHIP",
+   "ROM_MEDICAL_SHIP_I",
+   "ROM_MEDICAL_SHIP_II",
+   "ROM_SCIENCE_SHIP_I",
+   "ROM_SCIENCE_SHIP_II",
+   "ROM_SCIENCE_SHIP_III",
+   "ROM_SCOUT_I",
+   "ROM_SCOUT_II",
+   "ROM_SCOUT_III",
+   "ROM_DESTROYER_I",
+   "ROM_DESTROYER_II",
+   "ROM_DESTROYER_III",
+   "ROM_DESTROYER_IV",
+   "ROM_CRUISER_I",
+   "ROM_CRUISER_II",
+   "ROM_CRUISER_III",
+   "ROM_CRUISER_IV",
+   "ROM_STRIKE_CRUISER_I",
+   "ROM_STRIKE_CRUISER_II",
+   "ROM_STRIKE_CRUISER_III",
+   "ROM_COMMAND_SHIP_I",
+   "ROM_COMMAND_SHIP_II",
+   "ROM_COMMAND_SHIP_III"
+  ],
+  "Shipyards": [
+   "ROM_SHIPYARD_I",
+   "ROM_SHIPYARD_II",
+   "ROM_SHIPYARD_III",
+   "ROM_FLEETYARD"
+  ],
+  "SpaceStations": [
+   "ROM_OUTPOST_I",
+   "ROM_OUTPOST_II",
+   "ROM_SCIENCE_STATION",
+   "ROM_STARBASE_I",
+   "ROM_STARBASE_II"
+  ]
+ },
+ "RUTIANS": {
+  "Buildings": [
+   "RUTIAN_TRANSSPACE_SIMULATOR"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "SELAY": {
+  "Buildings": [
+   "SELAY_AQUATIC_FARMS",
+   "SELAY_MUSTERING_BASE"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "SHELIAK": {
+  "Buildings": [
+   "SHELIAK_BIOENGINEERING_CENTRE"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I"
+  ],
+  "SpaceStations": []
+ },
+ "SIKARIANS": {
+  "Buildings": [
+   "SIKARIAN_ENERGY_RESEARCH_STATION",
+   "SIKARIAN_KNOWLEDGE_LIBRARY"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II",
+   "MINOR_ORBITAL_BATTERY_III"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "SKRREEA": {
+  "Buildings": [
+   "SKRREEAN_GEOLOGICAL_SURVEY",
+   "SKRREEAN_HOLY_SANCTUARY"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "SONA": {
+  "Buildings": [
+   "SONA_SUBSPACE_STUDY_GROUP"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II",
+   "MINOR_ORBITAL_BATTERY_III"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II",
+   "MINOR_SHIPYARD_III"
+  ],
+  "SpaceStations": []
+ },
+ "SULIBAN": {
+  "Buildings": [
+   "SULIBAN_ORGANICS_LAB"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I"
+  ],
+  "SpaceStations": []
+ },
+ "TAKARANS": {
+  "Buildings": [
+   "TAKARAN_PHYSICS_INSTITUTE"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "TAKARIANS": {
+  "Buildings": [
+   "TAKARIAN_TREASURIES_OF_THE_BARON"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "TAKTAK": {
+  "Buildings": [
+   "TAK_TAK_ADVANCED_WEAPONS_LAB"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II"
+  ],
+  "SpaceStations": []
+ },
+ "TALARIANS": {
+  "Buildings": [
+   "TALARIAN_DEFENCE_NETWORK"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I"
+  ],
+  "SpaceStations": []
+ },
+ "TALAXIANS": {
+  "Buildings": [
+   "TALAXIAN_INTERSPECIES_COMMUNE"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II"
+  ],
+  "SpaceStations": []
+ },
+ "TALOSIANS": {
+  "Buildings": [
+   "TALOSIAN_INVESTIGATOR_GROUP"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "TAMARIANS": {
+  "Buildings": [
+   "TAMARIAN_MYTHOLOGY_LIBRARY",
+   "TAMARIAN_UZANIS_MONUMENT"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II"
+  ],
+  "SpaceStations": []
+ },
+ "TANUGANS": {
+  "Buildings": [
+   "TANUGAN_OUTPOST"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "TELLARITES": {
+  "Buildings": [
+   "TELLARITE_ENGINEERING_UNION"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II",
+   "MINOR_ORBITAL_BATTERY_III"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "TELLARITE_SHIPYARD",
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II",
+   "MINOR_SHIPYARD_III"
+  ],
+  "SpaceStations": []
+ },
+ "TEPLANS": {
+  "Buildings": [
+   "TEPLAN_HEALTH_EMPORIUM",
+   "TEPLAN_WORKING_PARTY"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "THOLIANS": {
+  "Buildings": [
+   "THOLIAN_ASSEMBLY",
+   "THOLIAN_METALLURGY_CENTRE"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II"
+  ],
+  "SpaceStations": []
+ },
+ "TILONIANS": {
+  "Buildings": [
+   "TILONIAN_NEURAL_CLINIC"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "TLANI": {
+  "Buildings": [
+   "TLANI_BIOTECH_COMPLEX"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I"
+  ],
+  "SpaceStations": []
+ },
+ "TRABE": {
+  "Buildings": [
+   "TRABE_SHADOW_AGENTS"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II"
+  ],
+  "SpaceStations": []
+ },
+ "TRILL": {
+  "Buildings": [
+   "TRILL_HOOBISHAN_BATHS",
+   "TRILL_RESEARCH_COMMITTEE"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II",
+   "MINOR_ORBITAL_BATTERY_III"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II",
+   "MINOR_SHIPYARD_III"
+  ],
+  "SpaceStations": []
+ },
+ "TROGORANS": {
+  "Buildings": [
+   "TROGORAN_MILITARY_SERVICE",
+   "TROGORAN_THE_CITY_OF_STEEL"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I"
+  ],
+  "SpaceStations": []
+ },
+ "TZENKETHI": {
+  "Buildings": [
+   "TZENKETHI_ADVANCED_PLANETARY_SHIELD",
+   "TZENKETHI_THE_AUTARCHS_STRONGHOLD"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II"
+  ],
+  "SpaceStations": []
+ },
+ "ULLIANS": {
+  "Buildings": [
+   "ULLIAN_PSYCHOHISTORICAL_ARCHIVE"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "VAADWAUR": {
+  "Buildings": [
+   "VAADWAUR_WARGAMES_INSTITUTE"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II",
+   "MINOR_ORBITAL_BATTERY_III"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II",
+   "MINOR_SHIPYARD_III"
+  ],
+  "SpaceStations": []
+ },
+ "VENTAXIANS": {
+  "Buildings": [
+   "VENTAXIAN_LIBRARY_VAULTS"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "VHNORI": {
+  "Buildings": [
+   "VHNORI_SANCTUM_OF_EMANATION"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "VIDIIANS": {
+  "Buildings": [
+   "VIDIIAN_SCIENCE_COMMISSION"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II",
+   "MINOR_ORBITAL_BATTERY_III"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II",
+   "MINOR_SHIPYARD_III"
+  ],
+  "SpaceStations": []
+ },
+ "VISSIANS": {
+  "Buildings": [
+   "VISSIAN_COGENITOR_FOUNDATION",
+   "VISSIAN_SCIENTIFIC_SURVEY"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II"
+  ],
+  "SpaceStations": []
+ },
+ "VORGONS": {
+  "Buildings": [
+   "VORGON_BLACK_MARKET"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II",
+   "MINOR_ORBITAL_BATTERY_III"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II",
+   "MINOR_SHIPYARD_III"
+  ],
+  "SpaceStations": []
+ },
+ "VORI": {
+  "Buildings": [
+   "VORI_PSYCHOTROPIC_LAB"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "VULCANS": {
+  "Buildings": [
+   "VULCAN_PROPULSION_LABORATORY",
+   "VULCAN_SCIENCE_ACADEMY"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II",
+   "MINOR_ORBITAL_BATTERY_III"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II",
+   "MINOR_SHIPYARD_III"
+  ],
+  "SpaceStations": []
+ },
+ "WADI": {
+  "Buildings": [
+   "WADI_CASINO_HALLS"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II",
+   "MINOR_ORBITAL_BATTERY_III"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [],
+  "SpaceStations": []
+ },
+ "XANTHANS": {
+  "Buildings": [
+   "XANTHAN_FLOATING_BAZAAR"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I"
+  ],
+  "SpaceStations": []
+ },
+ "XEPOLITES": {
+  "Buildings": [
+   "XEPOLITE_FREE_TRADE_NETWORK"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I"
+  ],
+  "SpaceStations": []
+ },
+ "XINDI": {
+  "Buildings": [
+   "XINDI_COUNCIL"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I"
+  ],
+  "SpaceStations": []
+ },
+ "XYRILLIANS": {
+  "Buildings": [
+   "XYRILLIAN_HOLOHALL",
+   "XYRILLIAN_ORGANICS_NURSERY"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II"
+  ],
+  "SpaceStations": []
+ },
+ "YADERANS": {
+  "Buildings": [
+   "YADERAN_QUADRITRONICS_LAB"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II"
+  ],
+  "SpaceStations": []
+ },
+ "YRIDIANS": {
+  "Buildings": [
+   "YRIDIAN_INTELLIGENCE_SERVICE"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I"
+  ],
+  "SpaceStations": []
+ },
+ "ZAHL": {
+  "Buildings": [
+   "ZAHL_INSTITUTE_OF_TECHNOLOGY"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II"
+  ],
+  "SpaceStations": []
+ },
+ "ZAKDORN": {
+  "Buildings": [
+   "ZAKDORN_MILITARY_ACADEMY",
+   "ZAKDORN_SURPLUS_DEPOT"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II"
+  ],
+  "SpaceStations": []
+ },
+ "ZALKONIANS": {
+  "Buildings": [
+   "ZALKONIAN_BIOELECTRONICS_GUILD"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I",
+   "MINOR_ORBITAL_BATTERY_II"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I",
+   "MINOR_SHIPYARD_II"
+  ],
+  "SpaceStations": []
+ },
+ "ZIBALIANS": {
+  "Buildings": [
+   "ZIBALIAN_EXHIBITION_HALL"
+  ],
+  "OrbitalBatteries": [
+   "MINOR_ORBITAL_BATTERY_I"
+  ],
+  "ProductionFacilities": [],
+  "Ships": [],
+  "Shipyards": [
+   "MINOR_SHIPYARD_I"
+  ],
+  "SpaceStations": []
+ }
+}
