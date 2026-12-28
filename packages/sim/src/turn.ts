@@ -9,6 +9,8 @@ import { foodPhase, productionPhase, tradePhase, researchPhase } from './economy
 import { moralePhase } from './morale.ts';
 import { diplomacyPhase } from './diplomacy.ts';
 import { victoryPhase } from './victory.ts';
+import { intelligencePhase } from './intel.ts';
+import { eventsPhase } from './events.ts';
 import { aiOrders } from './ai.ts';
 import type { Out } from './state.ts';
 import type { State, Order } from './types.ts';
@@ -19,7 +21,7 @@ function openTurn(S: State, ordersByEmpire: (Order[] | undefined)[]) {
   for (const s of S.systems) if (s.causes.length) s.causes = [];
   // 1. orders, then governors for systems left to them
   for (let e = 0; e < NE; e++) for (const o of ordersByEmpire[e] ?? []) if (!apply(S, e, o)) S.stats.rejected++;
-  for (const s of S.systems) if (s.focus && s.owner >= 0) for (const o of governorOrders(S, s)) apply(S, s.owner, o);
+  for (const s of S.systems) if (s.focus && s.owner >= 0) for (const o of governorOrders(S, s)) if (!apply(S, s.owner, o)) S.stats.rejected++;
   // 2. movement
   movementPhase(S);
   look(S);
@@ -61,9 +63,10 @@ export function resolveTurn(S: State, ordersByEmpire: (Order[] | undefined)[], o
   moralePhase(S, targets, wide);
   // 9. research
   researchPhase(S, outs);
-  // LATER: 10. intelligence
+  // 10. intelligence, 11. diplomacy, 12. events
+  intelligencePhase(S, outs);
   diplomacyPhase(S);
-  // LATER: 12. events from turn 20, using S.rand.events
+  eventsPhase(S);
   look(S);
   victoryPhase(S);
   S.turn++;

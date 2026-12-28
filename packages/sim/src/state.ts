@@ -7,7 +7,7 @@ export const WAR = 1, NEUTRAL = 2, NONAGGRESSION = 3, FRIENDSHIP = 4, DEFENSE = 
 export const isEmpire = (p: Power) => p >= 0 && p < NE;
 export const civIndex = (S: State, p: Power) => p < NE ? p : S.minors[p - NE].civ;
 export const civOf = (S: State, p: Power): Civ => CIVS[civIndex(S, p)];
-export const trait = (S: State, p: Power, k: string): number => isEmpire(p) ? CIVS[p].traits[k] ?? 0 : 0;
+export const trait = (_S: State, p: Power, k: string): number => isEmpire(p) ? CIVS[p].traits[k] ?? 0 : 0;
 export const cell = (S: State, x: number, y: number) => y * S.w + x;
 export const cheb = (ax: number, ay: number, bx: number, by: number) => Math.max(Math.abs(ax - bx), Math.abs(ay - by));
 export const sysAt = (S: State, x: number, y: number): System | null => { const i = S.cells[cell(S, x, y)]; return i < 0 ? null : S.systems[i]; };
@@ -18,10 +18,22 @@ export function isqrt(n: number) { let x = Math.floor(Math.sqrt(n)); while (x * 
 const relKey = (a: Power, b: Power) => a < b ? `${a}:${b}` : `${b}:${a}`;
 export const rel = (S: State, a: Power, b: Power): Rel | undefined => S.rel[relKey(a, b)];
 export function relMake(S: State, a: Power, b: Power): Rel {
-  return S.rel[relKey(a, b)] ??= { s: NEUTRAL, trade: false, research: false, until: 0, gift: 0 };
+  return S.rel[relKey(a, b)] ??= { s: NEUTRAL, trade: false, research: false, until: 0, tradeUntil: 0, researchUntil: 0, gift: 0 };
 }
 export const status = (S: State, a: Power, b: Power) => S.rel[relKey(a, b)]?.s ?? 0;
 export const hostile = (S: State, a: Power, b: Power) => a !== b && a >= 0 && b >= 0 && status(S, a, b) === WAR;
+
+/** Whether a power may raid another without a declared war: there must be no treaty between them. */
+export function canRaid(S: State, raider: Power, other: Power): boolean {
+  if (raider === other || raider < 0 || other < 0) return false;
+  const r = rel(S, raider, other);
+  return !r || r.s === WAR || (r.s <= NEUTRAL && !r.trade && !r.research);
+}
+/** A raider blockading this sector, against a power it may raid. */
+export const raiding = (S: State, raider: Power, other: Power, c: number): boolean => canRaid(S, raider, other)
+  && S.fleets.some(f => f.owner === raider && f.ships.length > 0 && f.order?.t === 'raid' && cell(S, f.x, f.y) === c && cell(S, f.order.x, f.order.y) === c);
+/** Two powers fight in a sector when they are at war or one of them is raiding there. */
+export const fighting = (S: State, a: Power, b: Power, c: number) => hostile(S, a, b) || raiding(S, a, b, c) || raiding(S, b, a, c);
 
 // ---- planets and population
 export function rating(civ: Civ, type: string): string {
@@ -59,7 +71,7 @@ export function growthRate(civ: Civ, sys: System): number {
 }
 
 // ---- system bonuses and output
-export type Out = { food: number; industry: number; energy: number; research: number; intel: number; demand: number; on: Set<number>; yard: number; batteries: number; bonus: Record<string, number> };
+export type Out = { food: number; industry: number; energy: number; research: number; intel: number; demand: number; on: Set<number>; yard: number; slots: number; batteries: number; bonus: Record<string, number> };
 export function moraleLabel(m: number): string {
   let l = TAB.moraleLabels[0][1];
   for (const [low, name] of TAB.moraleLabels) if (m >= low) l = name;
@@ -75,7 +87,7 @@ const facOut = (S: State, sys: System, c: number) => Math.min(sys.work[c], sys.f
 /** Buildings are powered in build order while the system's energy covers them. */
 export function output(S: State, sys: System): Out {
   const p = sys.owner, bonus: Record<string, number> = {}, on = new Set<number>();
-  if (p < 0) return { food: 0, industry: 0, energy: 0, research: 0, intel: 0, demand: 0, on, yard: -1, batteries: 0, bonus };
+  if (p < 0) return { food: 0, industry: 0, energy: 0, research: 0, intel: 0, demand: 0, on, yard: -1, slots: 0, batteries: 0, bonus };
   const add = (i: number) => { for (const [t, a] of ITEMS[i].bonus ?? []) bonus[t] = (bonus[t] ?? 0) + a; };
   // free buildings first, so free energy bonuses count toward the supply
   for (const i of sys.built) if (!(ITEMS[i].energy! > 0) && !sys.off.includes(i)) { on.add(i); add(i); }
@@ -83,12 +95,21 @@ export function output(S: State, sys: System): Out {
   let left = energy, demand = 0, yard = -1, batteries = 0;
   for (const i of sys.built) {
     const e = ITEMS[i].energy ?? 0;
-    if (e <= 0) { if (ITEMS[i].kind === 'yard') yard = i; continue; }
+    // a shipyard needs its own power plus one build slot's
+    const isYard = ITEMS[i].kind === 'yard', need = isYard ? e + ITEMS[i].slotEnergy! : e;
+    if (need <= 0) { if (isYard) yard = i; continue; }
     if (sys.off.includes(i)) continue;
-    demand += e;
-    if (e <= left) { left -= e; on.add(i); add(i); if (ITEMS[i].kind === 'yard') yard = i; }
+    demand += need;
+    if (need <= left) { left -= need; on.add(i); add(i); if (isYard) yard = i; }
   }
   for (const b of sys.batteries) { const e = ITEMS[b].energy ?? 0; demand += e; if (e <= left) { left -= e; batteries++; } }
+  // further build slots draw power only while there are ships waiting for them
+  let slots = 0;
+  if (yard >= 0) {
+    const y = ITEMS[yard], wanted = Math.min(y.slots!, sys.queue.reduce((n, q) => n + (q.k === 'item' && ITEMS[q.i].kind === 'ship' ? 1 : 0), 0));
+    slots = 1;
+    for (let k = 1; k < wanted; k++) { demand += y.slotEnergy!; if (y.slotEnergy! <= left) { left -= y.slotEnergy!; slots++; } }
+  }
   const mm = moraleMult(sys.morale);
   const calc = (c: number, flat: string, pct: string, extra: number) =>
     Math.floor(Math.floor((facOut(S, sys, c) + (bonus[flat] ?? 0)) * (100 + (bonus[pct] ?? 0) + extra) / 100) * mm / 100);
@@ -96,7 +117,7 @@ export function output(S: State, sys: System): Out {
     // RULES-GAP: morale does not reduce food, to avoid a starvation spiral
     food: Math.floor((facOut(S, sys, FOOD) + (bonus.Food ?? 0)) * (100 + (bonus.PercentFood ?? 0)) / 100),
     industry: calc(INDUSTRY, 'Industry', 'PercentIndustry', trait(S, p, 'industryPct')),
-    energy, demand, on, yard, batteries, bonus,
+    energy, demand, on, yard, slots, batteries, bonus,
     research: calc(RESEARCH, 'Research', 'PercentResearch', 0),
     intel: calc(INTEL, 'Intelligence', 'PercentIntelligence', trait(S, p, 'intelPct'))
   };
@@ -161,14 +182,17 @@ export function canBuildItem(S: State, sys: System, i: number): boolean {
   if (!it || p < 0 || it.kind === 'facility' || it.kind === 'station') return false;
   // member and conquered worlds keep their native unique buildings
   const native = it.kind === 'building' && sys.civ >= 0 && sys.civ !== civIndex(S, p) && CIVS[sys.civ].tree.buildings.includes(i) && !CIVS[sys.civ].empire;
-  if (!native && !available(S, p).has(i)) return false;
+  // a system with no shipyard can always start with a first-class one, so later ones have something to build on
+  const starter = it.kind === 'yard' && !it.pre && civOf(S, p).tree.yards.includes(i)
+    && it.tech.every((v, f) => (isEmpire(p) ? S.empires[p].level : startLevels())[f] >= v);
+  if (!native && !starter && !available(S, p).has(i)) return false;
   if (it.kind === 'building' && (sys.built.includes(i) || !restrictionOk(S, sys, i))) return false;
   if (it.kind === 'yard') {
     if (sys.built.some(b => ITEMS[b].kind === 'yard' && (b === i || ITEMS[b].tech[0] >= it.tech[0]))) return false;
   }
   if (it.kind === 'battery' && sys.batteries.length >= R.economy.maxBatteries && !sys.batteries.some(b => (it.obs ?? []).includes(b))) return false;
   if (it.kind === 'ship' && (!hasYard(sys) || (it.dil && !hasFuel(S, sys)))) return false;
-  if (it.pre && it.kind !== 'yard' && !it.pre.some(g => g.some(want => sys.built.some(b => covers(b, want))))) return false;
+  if (it.pre && !it.pre.some(g => g.some(want => sys.built.some(b => covers(b, want))))) return false;
   return true;
 }
 
@@ -185,11 +209,27 @@ export function itemCost(S: State, sys: System, q: QItem): number {
   if (q.k === 'item') return ITEMS[q.i].cost;
   const chain = civOf(S, sys.owner).tree.facilities[q.c];
   if (q.k === 'fac') return ITEMS[chain[Math.min(sys.fac[q.c] ? sys.tier[q.c] : bestTier(S, sys.owner, q.c), chain.length - 1)]].cost;
-  return sys.fac[q.c] * ITEMS[chain[Math.min(bestTier(S, sys.owner, q.c), chain.length - 1)]].cost;
+  return sys.fac[q.c] * ITEMS[chain[Math.min(sys.tier[q.c] + 1, chain.length - 1)]].cost;
 }
 export function buyCost(S: State, sys: System): number {
   return sys.queue.length ? Math.max(0, itemCost(S, sys, sys.queue[0]) - sys.prog) * R.economy.buyMult : 0;
 }
+
+/** The best shipyard a system could start building now, or undefined. */
+export function pickYard(S: State, sys: System): number | undefined {
+  let best: number | undefined;
+  for (const i of civOf(S, sys.owner).tree.yards) if (canBuildItem(S, sys, i) && (best === undefined || ITEMS[i].tech[0] > ITEMS[best].tech[0])) best = i;
+  return best;
+}
+
+// ---- building bonuses outside a system's output
+/** A bonus from one system's powered buildings. */
+export function localBonus(S: State, sys: System, type: string): number {
+  if (!sys.built.some(i => (ITEMS[i].bonus ?? []).some(b => b[0] === type))) return 0;
+  return output(S, sys).bonus[type] ?? 0;
+}
+/** The sum of a bonus over every system of a power. */
+export const empireBonus = (S: State, p: Power, type: string): number => S.systems.reduce((a, s) => a + (s.owner === p ? localBonus(S, s, type) : 0), 0);
 
 // ---- ships and fleets
 export const design = (i: number): Item => ITEMS[i];

@@ -1,6 +1,6 @@
 // Colony automation. It only ever produces orders a player could give.
 import { CIVS, ITEMS, NE, R, NC } from './data.ts';
-import { available, canQueue, civOf, hasYard, itemCost, maxPop, output, unitOut, canBuildItem, isWarship } from './state.ts';
+import { available, canQueue, civOf, hasYard, pickYard, itemCost, output, unitOut, canBuildItem, isWarship } from './state.ts';
 import type { Out } from './state.ts';
 import type { State, System, Order, QItem } from './types.ts';
 
@@ -50,11 +50,13 @@ export function pickBuild(S: State, s: System, out: Out): QItem | null {
     const q = fac(want); if (q) return q;
   }
   const c = civOf(S, s.owner), avail = available(S, s.owner);
-  if (!hasYard(s) && s.pop >= 150 && (focus === 'industry' || focus === 'defense')) {
-    for (const i of c.tree.yards) if (avail.has(i) && canBuildItem(S, s, i)) return { k: 'item', i };
+  if (s.pop >= 150 && (focus === 'industry' || focus === 'defense')) {
+    // a first shipyard, or a better one when it is not too long a job
+    const i = pickYard(S, s);
+    if (i !== undefined && (!hasYard(s) || ITEMS[i].cost <= ind * 30)) return { k: 'item', i };
   }
   if (focus === 'defense') for (const i of c.tree.batteries) if (avail.has(i) && canBuildItem(S, s, i)) return { k: 'item', i };
-  const buildings = s.civ >= 0 && s.civ !== s.owner ? [...c.tree.buildings, ...nativeBuildings(S, s)] : c.tree.buildings;
+  const buildings = s.civ >= 0 && s.civ !== s.owner ? [...c.tree.buildings, ...nativeBuildings(s)] : c.tree.buildings;
   for (const i of buildings) {
     const it = ITEMS[i];
     if (it.cost <= ind * 40 && it.bonus!.length && canBuildItem(S, s, i)) return { k: 'item', i };
@@ -62,7 +64,7 @@ export function pickBuild(S: State, s: System, out: Out): QItem | null {
   if (W > s.fac[I]) return fac(I);
   return null;
 }
-const nativeBuildings = (S: State, s: System) => CIVS[s.civ].empire ? [] : CIVS[s.civ].tree.buildings;
+const nativeBuildings = (s: System) => CIVS[s.civ].empire ? [] : CIVS[s.civ].tree.buildings;
 
 /** A minor race keeps a few warships at home. */
 function minorShip(S: State, s: System, out: Out): QItem | null {

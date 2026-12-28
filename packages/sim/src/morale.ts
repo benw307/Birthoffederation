@@ -1,5 +1,5 @@
 import { R, TAB } from './data.ts';
-import { civOf, isEmpire, moraleLabel, setOwner } from './state.ts';
+import { cheb, civIndex, civOf, isEmpire, moraleLabel, setOwner } from './state.ts';
 import type { State, System, Power } from './types.ts';
 
 export function shift(sys: System, cause: string, delta: number) {
@@ -12,6 +12,17 @@ export function event(S: State, p: Power, kind: string, extra = 0) {
   if (!isEmpire(p)) return;
   const d = (TAB.moraleEvents[p][kind] ?? 0) + extra;
   if (d) for (const s of S.systems) if (s.owner === p) shift(s, kind, d);
+}
+/** The hit for losing the capital lands once, until the capital is held again. */
+export function loseCapital(S: State, p: Power) {
+  if (!isEmpire(p) || S.empires[p].homeLost) return;
+  S.empires[p].homeLost = true;
+  event(S, p, 'loseHome');
+}
+/** A revolt only shakes the owner's systems nearby, so one loss cannot bring a whole empire down. */
+function revolt(S: State, at: System, p: Power) {
+  const d = TAB.moraleEvents[p][R.morale.revoltEvent] ?? 0;
+  for (const s of S.systems) if (s.owner === p && cheb(s.x, s.y, at.x, at.y) <= R.morale.revoltRadius) shift(s, 'rebellion', d);
 }
 export function moralePhase(S: State, targets: Map<number, number>, wide: number[]) {
   for (const s of S.systems) {
@@ -37,7 +48,8 @@ export function moralePhase(S: State, targets: Map<number, number>, wide: number
         setOwner(S, s, -1);
         s.morale = civ.moraleBase; s.focus = null;
         S.log.push({ e: p, k: 'rebellion', at: s.id });
-        event(S, p, 'rebellion');
+        revolt(S, s, p);
+        if (s.home === civIndex(S, p)) loseCapital(S, p);
       }
     } else s.unrest = 0;
   }

@@ -1,6 +1,6 @@
 // The full-caps starting position for the speed gate.
 import { CIVS, G, ITEMS, NE, R, NC, FOOD, INDUSTRY, ENERGY, RESEARCH, INTEL } from '../../packages/sim/src/data.ts';
-import { available, basePop, bestTier, cheb, isWarship, relMake, setOwner, unitOut, shipPower, canBuildItem, WAR } from '../../packages/sim/src/state.ts';
+import { available, basePop, bestTier, cheb, isWarship, relMake, setOwner, unitOut, shipPower, WAR } from '../../packages/sim/src/state.ts';
 import { look } from '../../packages/sim/src/movement.ts';
 import type { State, System } from '../../packages/sim/src/index.ts';
 
@@ -44,7 +44,8 @@ export function fullCaps(S: State, plan: number[], pct = 80, level = 'Advanced')
     E.credits = 1_000_000_000;
     mine.forEach((s, i) => {
       if (i % R.ai.systemsPerYard !== 0 || s.built.some(b => ITEMS[b].kind === 'yard')) return;
-      const yard = CIVS[e].tree.yards.find(y => canBuildItem(S, s, y));
+      // a long game has upgraded its yards: take the best the level allows
+      const yard = CIVS[e].tree.yards.filter(y => ITEMS[y].tech.every((v, f) => E.level[f] >= v)).sort((a, b) => ITEMS[b].tech[0] - ITEMS[a].tech[0])[0];
       if (yard !== undefined) s.built.push(yard);
     });
     const avail = available(S, e);

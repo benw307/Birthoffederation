@@ -1,6 +1,6 @@
 import { ITEMS, NE, R } from './data.ts';
-import { fleetPower, setOwner, status, ALLIANCE, FRIENDSHIP } from './state.ts';
-import { regard, accept } from './diplomacy.ts';
+import { fleetPower, setOwner, status, ALLIANCE, NEUTRAL } from './state.ts';
+import { regard } from './diplomacy.ts';
 import type { State } from './types.ts';
 
 export function score(S: State, e: number): number {
@@ -46,7 +46,8 @@ export function victoryPhase(S: State) {
   alive.forEach((E, i) => {
     E.weakStreak = power[i] * 100 < top * v.surrenderPct ? E.weakStreak + 1 : 0;
     if (E.weakStreak < v.surrenderTurns || S.humans.includes(E.id) || alive.length < 3) return;
-    const host = alive.filter(o => o !== E && status(S, E.id, o.id) >= FRIENDSHIP).sort((a, b) => regard(S, E.id, b.id) - regard(S, E.id, a.id) || a.id - b.id)[0];
+    // the most trusted neighbour it has met and is not fighting (rules section 12)
+    const host = alive.filter(o => o !== E && o.alive && status(S, E.id, o.id) >= NEUTRAL).sort((a, b) => regard(S, E.id, b.id) - regard(S, E.id, a.id) || a.id - b.id)[0];
     if (!host) return;
     for (const s of S.systems) if (s.owner === E.id) { setOwner(S, s, host.id); s.focus = 'industry'; }
     for (const f of S.fleets) if (f.owner === E.id) { f.owner = host.id; f.order = null; }

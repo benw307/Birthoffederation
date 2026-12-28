@@ -2,7 +2,8 @@ import type { Planet } from './data.ts';
 
 /** Owner codes: -1 none, 0..NE-1 empires, NE+m minor race m. */
 export type Power = number;
-export type QItem = { k: 'fac' | 'up'; c: number } | { k: 'item'; i: number };
+/** `p` is the progress of a ship waiting in a further build slot of the shipyard. */
+export type QItem = { k: 'fac'; c: number } | { k: 'up'; c: number } | { k: 'item'; i: number; p?: number };
 export type System = {
   id: number; x: number; y: number; name: string; star: string; planets: Planet[]; bonuses: string[];
   owner: Power; pop: number; food: number; morale: number; unrest: number;
@@ -16,19 +17,20 @@ export type Outpost = { id: number; owner: Power; x: number; y: number; d: numbe
 export type Empire = {
   id: number; alive: boolean; credits: number; res: number[]; level: number[]; sliders: number[];
   charted: number[]; known: number[]; knownPop: number[]; tactics: string | null;
-  popStreak: number; weakStreak: number; peace: number; broke: boolean;
+  popStreak: number; weakStreak: number; homeLost: boolean; security: number; ops: IntelOp[]; peace: number; broke: boolean;
   memo: { posture: string; fronts: number[] }; income: number; trade: number;
 };
+export type IntelOp = { to: number; mode: 'espionage' | 'sabotage'; weight: number };
 export type Minor = { civ: number; sys: number; member: number; subjugated: boolean };
 export type Memory = { a: Power; b: Power; k: string; w: number };
-export type Rel = { s: number; trade: boolean; research: boolean; until: number; gift: number };
-export type Proposal = { id: number; from: Power; to: Power; kind: string; third?: number; turn: number };
+export type Rel = { s: number; trade: boolean; research: boolean; until: number; tradeUntil: number; researchUntil: number; gift: number };
+export type Proposal = { id: number; from: Power; to: Power; kind: string; third?: number; turns?: number; turn: number };
 export type State = {
   v: number; seed: number; size: string; w: number; h: number; turn: number; turnLimit: number; supplyVer: number; nextId: number;
   rand: { map: number; combat: number; ai: number; events: number };
   cells: number[]; links: number[][]; systems: System[]; empires: Empire[]; minors: Minor[]; fleets: Fleet[]; outposts: Outpost[];
   rel: Record<string, Rel>; memories: Memory[]; proposals: Proposal[]; humans: number[];
-  log: { e: Power; k: string; at: number }[]; stats: { battles: number; rejected: number };
+  log: { e: Power; k: string; at: number; ev?: string }[]; stats: { battles: number; rejected: number };
   winner: { empire: number; how: string; turn: number } | null;
 };
 export type Order =
@@ -46,7 +48,8 @@ export type Order =
   | { t: 'sliders'; sliders: number[] }
   | { t: 'tactics'; order: string | null }
   | { t: 'war'; to: Power }
-  | { t: 'propose'; to: Power; kind: string; third?: number }
+  | { t: 'propose'; to: Power; kind: string; third?: number; turns?: number }
+  | { t: 'intel'; security: number; ops: IntelOp[] }
   | { t: 'reply'; id: number; accept: boolean }
   | { t: 'gift'; to: Power; amount: number }
   | { t: 'bribe'; to: Power }

@@ -2,7 +2,7 @@
 // produces orders that legal() accepts. Cost is bounded by an evaluation budget, never by time.
 import { ITEMS, NE, R } from './data.ts';
 import { mix, rng } from './rng.ts';
-import { available, basePop, cell, cheb, civOf, cloakOf, fleetPower, hasRole, hasYard, hasFuel, isEmpire, isWarship, rel, status, supply, supplyRange, shipPower, canBuildItem, output, itemCost, buyCost, canQueue, WAR, NEUTRAL, NONAGGRESSION, FRIENDSHIP, AFFILIATION, DEFENSE, MEMBERSHIP, ALLIANCE } from './state.ts';
+import { available, basePop, cell, cheb, civOf, cloakOf, fleetPower, hasRole, hasYard, hasFuel, isWarship, rel, status, supply, supplyRange, shipPower, canBuildItem, pickYard, output, itemCost, buyCost, canQueue, WAR, NONAGGRESSION, FRIENDSHIP, AFFILIATION, DEFENSE, ALLIANCE } from './state.ts';
 import { sight, visibleFleet } from './movement.ts';
 import { pickBuild } from './governor.ts';
 import { regard, strength, judge } from './diplomacy.ts';
@@ -23,7 +23,7 @@ export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 
   const civ = civOf(S, e), sup = supply(S, e), view = sight(S, e);
 
   const mine = S.systems.filter(s => s.owner === e);
-  const myFleets = S.fleets.filter(f => f.owner === e);
+  let myFleets = S.fleets.filter(f => f.owner === e);
   const enemy = (p: Power) => p >= 0 && p !== e && status(S, e, p) === WAR;
   const atWar = S.empires.some(o => o.alive && enemy(o.id)) || S.minors.some((_, i) => enemy(NE + i));
   const foes = S.fleets.filter(f => enemy(f.owner) && visibleFleet(S, f, view));
@@ -76,11 +76,21 @@ export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 
     push({ t: 'sliders', sliders });
   }
 
+  // ---- intelligence: hold most points back, and work against one rival
+  if (S.turn % A.postureEvery === 1 && others.length) {
+    const war = others.filter(o => enemy(o.id));
+    // never against a treaty partner
+    const marks = war.length ? war : others.filter(o => status(S, e, o.id) < NONAGGRESSION);
+    const mark = [...marks].sort((a, b) => seenStrength(b.id) - seenStrength(a.id) || a.id - b.id)[0];
+    push({ t: 'intel', security: A.intelSecurity, ops: mark ? [{ to: mark.id, mode: war.length ? 'sabotage' : 'espionage', weight: 100 - A.intelSecurity }] : [] });
+  }
+
   // ---- colonies: a governor focus per system
   const byPop = [...mine].sort((a, b) => b.pop - a.pop || a.id - b.id);
   byPop.forEach((s, i) => {
     const front = fronts.some(f => cheb(S.systems[f].x, S.systems[f].y, s.x, s.y) <= 4);
-    const focus = front && atWar ? 'defense' : hasYard(s) || i < 3 || i % 3 ? 'industry' : 'research';
+    // a few of the smaller systems gather intelligence
+    const focus = front && atWar ? 'defense' : hasYard(s) || i < 3 ? 'industry' : i % A.intelEvery === A.intelEvery - 1 ? 'intel' : i % 3 ? 'industry' : 'research';
     if (s.focus !== focus) push({ t: 'governor', sys: s.id, focus });
   });
 
@@ -91,12 +101,27 @@ export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 
   const count = (role: string) => {
     let n = 0;
     for (const f of myFleets) for (const s of f.ships) if (ITEMS[s.d].role === role) n++;
-    for (const s of mine) if (s.queue[0]?.k === 'item' && ITEMS[(s.queue[0] as { i: number }).i].role === role) n++;
+    for (const s of mine) for (const q of s.queue) if (q.k === 'item' && ITEMS[q.i].role === role) n++;
     return n;
   };
   let upkeep = 0;
   for (const f of myFleets) for (const s of f.ships) upkeep += ITEMS[s.d].maint!;
   for (const o of S.outposts) if (o.owner === e) upkeep += ITEMS[o.d].maint!;
+  // ---- ships the realm can no longer pay for: an empire that has lost ground must shrink its fleet, or
+  // empty coffers drag morale down until its systems revolt
+  const takings = E.income + E.trade;
+  if (E.credits < A.reserve && upkeep > takings) {
+    const gone = new Set<number>();
+    // never a colony ship: it may be the empire's way back
+    const ships = myFleets.flatMap(f => f.ships.map(s => ({ f, s }))).filter(x => ITEMS[x.s.d].maint! > 0 && ITEMS[x.s.d].role !== 'Colony')
+      .sort((a, b) => ITEMS[b.s.d].maint! - ITEMS[a.s.d].maint! || a.s.id - b.s.id);
+    for (const x of ships) {
+      if (upkeep * 100 <= takings * A.upkeepPct || !spend()) break;
+      if (push({ t: 'scrap', fleet: x.f.id, ship: x.s.id })) { upkeep -= ITEMS[x.s.d].maint!; gone.add(x.s.id); }
+    }
+    // the rest of this turn's orders must not rely on ships that are about to go
+    if (gone.size) myFleets = myFleets.map(f => ({ ...f, ships: f.ships.filter(s => !gone.has(s.id)) })).filter(f => f.ships.length);
+  }
   const room = () => upkeep * 100 < E.income * A.upkeepPct || (E.credits > 5000 && upkeep < E.income);
   const have = { Colony: count('Colony'), Scout: count('Scout'), Construction: count('Construction'), Transport: count('Transport'), Science: count('Science') };
   const wantColony = Math.min(free.length, A.colonyShips + Math.floor(mine.length / 6));
@@ -106,7 +131,7 @@ export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 
   if (yards.length < 1 + Math.floor(mine.length / A.systemsPerYard)) {
     for (const s of byPop) {
       if (hasYard(s) || (s.queue.length && s.prog > 0) || !spend()) continue;
-      const i = civ.tree.yards.find(y => avail.has(y) && canBuildItem(S, s, y));
+      const i = pickYard(S, s);
       if (i !== undefined && push({ t: 'queue', sys: s.id, queue: [{ k: 'item', i }] })) break;
     }
   }
@@ -121,6 +146,12 @@ export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 
     if (!spend()) break;
     // finish a facility already under way before switching
     if (head && s.prog > 0) continue;
+    // a better shipyard when this one can have it soon
+    const better = pickYard(S, s);
+    if (better !== undefined && ITEMS[better].cost <= Math.max(1, output(S, s).industry) * A.developTurns) {
+      push({ t: 'queue', sys: s.id, queue: [{ k: 'item', i: better }] });
+      continue;
+    }
     // develop the yard's own system while that is quick, or it never gets past its first facilities
     const out = output(S, s), dev = pickBuild(S, s, out);
     if (dev && dev.k !== 'item' && itemCost(S, s, dev) <= Math.max(1, out.industry) * (have.Colony < wantColony ? A.developTurnsExpanding : A.developTurns)) {
@@ -142,7 +173,12 @@ export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 
         if (d === undefined && mine.length > 6 && have.Science < 2 && (d = bestOf('Science')) !== undefined) have.Science++;
       }
     }
-    if (d !== undefined && canBuildItem(S, s, d)) { if (push({ t: 'queue', sys: s.id, queue: [{ k: 'item', i: d }] })) upkeep += ITEMS[d].maint!; }
+    if (d !== undefined && canBuildItem(S, s, d)) {
+      // fill a larger yard's slots with warships; the other roles are built one at a time
+      const slots = ITEMS[output(S, s).yard].slots!;
+      const n = isWarship(d) ? Math.max(1, Math.min(slots, R.economy.queueMax)) : 1;
+      if (push({ t: 'queue', sys: s.id, queue: Array.from({ length: n }, () => ({ k: 'item' as const, i: d })) })) upkeep += ITEMS[d].maint! * n;
+    }
   }
   // buy what is urgent when rich
   let purse = E.credits - A.reserve, spent = 0;
@@ -160,12 +196,13 @@ export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 
   // ---- fleets
   const busy = new Set<number>();
   // gather warships (and transports) that share a sector
-  const spot = new Map<number, Fleet>(), size = new Map<number, number>();
+  const spot = new Map<number, Fleet>(), size = new Map<number, number>(), noCloak = new Set<number>();
+  const canCloak = (f: Fleet) => f.ships.every(s => cloakOf(S, e, s.d) > 0);
   for (const f of myFleets) {
     if (!f.ships.every(s => ITEMS[s.d].group! < 3 || ITEMS[s.d].role === 'Transport')) continue;
     const c = cell(S, f.x, f.y), lead = spot.get(c);
     const joined = lead ? size.get(lead.id) ?? lead.ships.length : 0;
-    if (lead && joined + f.ships.length <= R.fleet.cap && push({ t: 'merge', fleet: f.id, into: lead.id })) { busy.add(f.id); size.set(lead.id, joined + f.ships.length); continue; }
+    if (lead && joined + f.ships.length <= R.fleet.cap && push({ t: 'merge', fleet: f.id, into: lead.id })) { busy.add(f.id); size.set(lead.id, joined + f.ships.length); if (!canCloak(f)) noCloak.add(lead.id); continue; }
     spot.set(c, f);
   }
   const claimed = new Set<number>();
@@ -270,7 +307,7 @@ export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 
       const rally = front ? mine.reduce<System | null>((b, s) => !b || cheb(front.x, front.y, s.x, s.y) < cheb(front.x, front.y, b.x, b.y) ? s : b, null) : mine.find(hasYard) ?? nearestOwn(f);
       if (rally) go(f, 'patrol', rally.x, rally.y);
     }
-    if (f.ships.every(s => cloakOf(S, e, s.d) > 0) && !f.cloak) push({ t: 'cloak', fleet: f.id, on: true });
+    if (canCloak(f) && !noCloak.has(f.id) && !f.cloak) push({ t: 'cloak', fleet: f.id, on: true });
   }
   for (const f of myFleets) {
     if (busy.has(f.id) || !hasRole(f, 'Transport')) continue;

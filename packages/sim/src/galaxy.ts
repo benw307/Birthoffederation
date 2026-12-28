@@ -80,7 +80,7 @@ function attempt(seed: number, w: number, h: number): Galaxy {
   const homes: number[] = [];
   for (let e = 0; e < NE; e++) { install(systems[e], e); homes.push(e); }
   // minor races, weighted toward the home quadrants
-  const pool = CIVS.map((c, i) => i).filter(i => !CIVS[i].empire && CIVS[i].type !== 'Empire');
+  const pool = CIVS.map((_, i) => i).filter(i => !CIVS[i].empire && CIVS[i].type !== 'Empire');
   const weight = pool.map(i => gal.homeQuadrants.includes(CIVS[i].quadrant) ? gal.homeQuadrantWeight : 1);
   const free = systems.filter(s => s.id >= NE && homes.every(e => cheb(systems[e].x, systems[e].y, s.x, s.y) >= 3)).map(s => s.id);
   const minors: { civ: number; sys: number }[] = [];
@@ -166,7 +166,7 @@ export function newGame(opts: { seed?: number; size?: string; turnLimit?: number
   for (let e = 0; e < NE; e++) {
     S.empires.push({ id: e, alive: true, credits: eco.startCredits, res: Array(6).fill(0), level: startLevels(), sliders: Array(6).fill(10),
       charted: Array(w * h).fill(0), known: Array(S.systems.length).fill(-2), knownPop: Array(S.systems.length).fill(0), tactics: null,
-      popStreak: 0, weakStreak: 0, peace: 0, broke: false, memo: { posture: 'expand', fronts: [] }, income: 0, trade: 0 });
+      popStreak: 0, weakStreak: 0, homeLost: false, security: 100, ops: [], peace: 0, broke: false, memo: { posture: 'expand', fronts: [] }, income: 0, trade: 0 });
     const s = S.systems[g.homes[e]];
     populate(s, e, e, eco.startPopPct);
     s.focus = 'industry';
