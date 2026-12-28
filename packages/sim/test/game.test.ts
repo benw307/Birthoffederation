@@ -1,0 +1,61 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { newGame, resolveTurn, allAiOrders, check, hash, legal } from '../src/index.ts';
+import { apply } from '../src/orders.ts';
+import { NE } from '../src/data.ts';
+import type { State } from '../src/index.ts';
+
+const play = (S: State, turns: number) => { for (let t = 0; t < turns; t++) resolveTurn(S, allAiOrders(S)); return S; };
+
+test('same seed gives the same hash after 100 turns', () => {
+  const a = play(newGame({ seed: 7 }), 100), b = play(newGame({ seed: 7 }), 100);
+  assert.equal(a.turn, 101);
+  assert.equal(hash(a), hash(b));
+  assert.notEqual(hash(a), hash(play(newGame({ seed: 8 }), 100)));
+});
+
+test('a game saved and loaded at turn 60 continues identically', () => {
+  const a = play(newGame({ seed: 3 }), 60), b = JSON.parse(JSON.stringify(a)) as State;
+  assert.equal(hash(play(a, 60)), hash(play(b, 60)));
+});
+
+test('invariants hold on every turn of a 200-turn small game', () => {
+  for (const seed of [1, 2, 3]) {
+    const S = newGame({ seed, size: 'Small' });
+    assert.deepEqual(check(S), []);
+    for (let t = 1; t <= 200 && !S.winner; t++) {
+      resolveTurn(S, allAiOrders(S));
+      assert.deepEqual(check(S), [], `seed ${seed} turn ${t}`);
+    }
+  }
+});
+
+test('every AI order passes legal()', () => {
+  let total = 0;
+  for (const [seed, size] of [[1, 'Small'], [5, 'Medium']] as const) {
+    const S = newGame({ seed, size });
+    for (let t = 1; t <= 200 && !S.winner; t++) {
+      const orders = allAiOrders(S);
+      for (let e = 0; e < NE; e++) {
+        // each empire's orders are checked in sequence against the state it saw
+        const copy = JSON.parse(JSON.stringify(S)) as State;
+        for (const o of orders[e]) {
+          assert.ok(legal(copy, e, o), `seed ${seed} turn ${t} empire ${e}: ${JSON.stringify(o)}`);
+          apply(copy, e, o);
+          total++;
+        }
+      }
+      resolveTurn(S, orders);
+    }
+  }
+  assert.ok(total > 1000);
+});
+
+test('illegal orders are refused and change nothing', () => {
+  const S = newGame({ seed: 1 }), other = S.fleets.find(f => f.owner === 1)!;
+  const before = hash(S);
+  assert.equal(apply(S, 0, { t: 'fleet', fleet: other.id, order: 'move', x: 0, y: 0 }), false);
+  assert.equal(apply(S, 0, { t: 'war', to: 1 }), false);
+  assert.equal(apply(S, 0, { t: 'workers', sys: 0, workers: [999, 0, 0, 0, 0] }), false);
+  assert.equal(hash(S), before);
+});

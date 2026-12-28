@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "fuelResource": "Dilithium",
+  "sizes": { "Small": [16, 12], "Medium": [25, 18], "Large": [52, 39] },
+  "galaxy": {
+    "systemPct": 25, "maxSlots": 10, "maxMinors": 30, "systemsPerMinor": 6,
+    "startGapPct": 30, "fairPct": 10, "fairRadius": 4, "fairTries": 8,
+    "specialWorth": { "Dilithium": 50, "RawMaterials": 20 },
+    "fuelPct": 12, "rawMaterialsPct": 25, "nebulaNamed": true,
+    "homeQuadrants": ["Alpha", "Beta"], "homeQuadrantWeight": 4, "wormholePairs": 2
+  },
+  "empires": [
+    { "key": "FEDERATION", "traits": { "researchPct": 15, "treatyMorale": 2, "intelPct": -15 } },
+    { "key": "KLINGONS", "traits": { "shipAttackPct": 15, "battleWinMorale": 3, "longPeaceTurns": 20 } },
+    { "key": "ROMULANS", "traits": { "cloakStrength": 4, "intelPct": 25 } },
+    { "key": "CARDASSIANS", "traits": { "industryPct": 15, "freeSubjugation": 1 } },
+    { "key": "FERENGI", "traits": { "creditsPct": 25, "tradeRoutes": 1, "bribeCostPct": 50 }, "tradePopReq": 120,
+      "compose": {
+        "facilitiesFrom": "CARDASSIANS", "stationsFrom": "CARDASSIANS",
+        "shipsFrom": "CARDASSIANS", "shipRoles": ["Scout", "Colony", "Construction", "Transport", "Science", "Medical"],
+        "rename": ["Union", "Alliance"]
+      } }
+  ],
+  "minorFacilitiesFrom": "CARDASSIANS",
+  "wheel": ["Terran", "Oceanic", "Arctic", "Barren", "Volcanic", "Desert", "Jungle"],
+  "wheelRatings": ["Ideal", "Comfortable", "Marginal", "Hostile"],
+  "startLevel": "Early",
+  "supplyRange": [[0, 2], [4, 4], [8, 6]],
+  "roleGroups": { "Command": 0, "HeavyCruiser": 0, "Cruiser": 1, "StrikeCruiser": 1, "FastAttack": 2, "Scout": 3, "Colony": 3, "Construction": 3, "Transport": 3, "Science": 3, "Medical": 3 },
+  "economy": {
+    "popPerWorker": 10, "foodPer10Pop": 10, "foodStoreTurns": 10, "startPopPct": 60, "minorPopPct": 60,
+    "taxPct": 40, "buyMult": 2, "queueMax": 5,
+    "starveFactorPct": 10,
+    "startFacilities": [0, 6, 4, 3, 1],
+    "colonyFacilities": [2, 1, 1, 0, 0],
+    "startCredits": 1000, "maxBatteries": 4, "minorShips": 3, "energyMargin": 0
+  },
+  "fleet": { "cap": 12, "startShips": ["Scout", "Scout", "Colony"] },
+  "morale": {
+    "min": 0, "max": 220,
+    "effects": { "Rebellious": -50, "Defiant": -30, "Disgruntled": -15, "Apathetic": -5, "Content": 0, "Pleased": 5, "Devoted": 10, "Loyal": 15, "Fanatic": 20 },
+    "revoltTurns": 3, "buildingTargetStep": 10, "conquered": 40, "brokePenalty": 1, "longPeaceEvery": 5,
+    "events": {
+      "colonize": "ColonizeSystem", "winBattle": "WinMinorBattle", "winMajor": "WinMajorBattle", "loseBattle": "LoseMinorBattle", "loseMajor": "LoseMajorBattle",
+      "conquer": "OccupyNonNativeSystem", "loseSystem": "LoseNonNativeSystemToInvasion", "loseHome": "LoseHomeSystemToInvasion",
+      "treaty": "SignFriendshipOrAffiliationTreaty", "alliance": "SignAlliance", "membership": "SignMembershipTreaty",
+      "declareWar": "DeclareWarOnNeutralEmpire", "warDeclared": "WarDeclaredByNeutralEmpire", "subjugate": "SubjugateSystem",
+      "eliminate": "EliminateEmpire", "breakTreaty": "BreakTreaty", "rebellion": "LoseSystemToRebellion", "bombarded": "SufferBombardmentOfSystem"
+    },
+    "majorBattleShips": 8
+  },
+  "research": { "sciencePctScale": 10, "blackHoleMult": 2, "wormholeMult": 3, "pactPct": 5 },
+  "battle": {
+    "rounds": 50, "beamBand": [50, 100, 125], "torpBand": [100, 100, 75], "evasionPerManeuver": 5, "closeEvasionPct": 50,
+    "hitMin": 10, "hitMax": 95, "cloakDamagePct": 150, "retreatRounds": 2, "slowRetreatRounds": 3,
+    "fortunePct": 45,
+    "orders": {
+      "engage": { "move": 1, "fire": 100, "evasion": 0 },
+      "strafe": { "move": 1, "fire": 100, "evasion": 20 },
+      "harry": { "move": 0, "fire": 75, "evasion": 30 },
+      "assault": { "move": 1, "fire": 100, "evasion": 0 },
+      "evade": { "move": 0, "fire": 0, "evasion": 50 },
+      "retreat": { "move": -1, "fire": 0, "evasion": 40 },
+      "ram": { "move": 1, "fire": 0, "evasion": 0 },
+      "hail": { "move": 0, "fire": 0, "evasion": 0 }
+    },
+    "forecastRuns": 200
+  },
+  "invasion": { "rollMin": 85, "rollMax": 115, "popLossPct": 25, "groundCombatPct": { "default": 100 }, "bombardPopDivisor": 40, "bombardFacilityDivisor": 300, "shieldPerBonus": 1 },
+  "trade": { "sourcePermille": 15, "targetPermille": 30 },
+  "diplomacy": {
+    "startRegard": 500, "startTrust": 500, "treatyTurns": 40, "memoryDecayPct": 3, "maxProposals": 2,
+    "thresholds": { "nonAggression": 500, "openBorders": 550, "trade": 480, "researchPact": 600, "defensiveAlliance": 750, "fullAlliance": 880, "affiliation": 700, "membership": 900, "ceaseFire": 350, "warPact": 700, "friendship": 600 },
+    "bribeCost": 1000, "giftCredits": 500, "giftRegard": 25, "maxGiftRegard": 500, "warRatioPct": 130, "peaceRatioPct": 60, "firstWarTurn": 40
+  },
+  "victory": { "turnLimit": 400, "popPct": 60, "popTurns": 10, "surrenderPct": 10, "surrenderTurns": 15 },
+  "ai": { "budget": 2000, "postureEvery": 10, "influenceEvery": 5, "maxFronts": 6, "maxTargets": 12, "upkeepPct": 50, "systemsPerYard": 5, "scouts": 2, "colonyShips": 2, "attackRatioPct": 120 }
+}

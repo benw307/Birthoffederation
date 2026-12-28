@@ -1,0 +1,11 @@
+{
+  "name": "birth-of-the-federation",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "test": "node --test \"packages/**/*.test.ts\"",
+    "soak": "node tools/soak/soak.ts",
+    "data": "node packages/data/build.ts"
+  }
+}

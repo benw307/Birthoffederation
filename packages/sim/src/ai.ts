@@ -1,0 +1,299 @@
+// Computer players (rules section 13). Uses only what its empire has charted or can see, and only
+// produces orders that legal() accepts. Cost is bounded by an evaluation budget, never by time.
+import { ITEMS, NE, R } from './data.ts';
+import { mix, rng } from './rng.ts';
+import { available, basePop, cell, cheb, civOf, cloakOf, fleetPower, hasRole, hasYard, hasFuel, isEmpire, isWarship, rel, status, supply, supplyRange, shipPower, canBuildItem, output, buyCost, canQueue, WAR, NEUTRAL, NONAGGRESSION, FRIENDSHIP, AFFILIATION, DEFENSE, MEMBERSHIP, ALLIANCE } from './state.ts';
+import { sight, visibleFleet } from './movement.ts';
+import { regard, strength, judge } from './diplomacy.ts';
+import { legal } from './orders.ts';
+import type { State, System, Fleet, Order, Power } from './types.ts';
+
+const A = R.ai;
+export type AiStats = { evaluations: number };
+
+export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 }): Order[] {
+  const E = S.empires[e];
+  if (!E.alive) return [];
+  const orders: Order[] = [];
+  let budget = A.budget;
+  const spend = () => { stats.evaluations++; return --budget >= 0; };
+  const push = (o: Order) => { if (legal(S, e, o)) { orders.push(o); return true; } return false; };
+  const rand = rng(mix(S.rand.ai, S.turn, e));
+  const civ = civOf(S, e), sup = supply(S, e), view = sight(S, e);
+
+  const mine = S.systems.filter(s => s.owner === e);
+  const myFleets = S.fleets.filter(f => f.owner === e);
+  const enemy = (p: Power) => p >= 0 && p !== e && status(S, e, p) === WAR;
+  const atWar = S.empires.some(o => o.alive && enemy(o.id)) || S.minors.some((_, i) => enemy(NE + i));
+  const foes = S.fleets.filter(f => enemy(f.owner) && visibleFleet(S, f, view));
+
+  // a rival's strength as far as this empire knows it: remembered populations and ships in sight
+  const seenStrength = (p: Power) => S.fleets.reduce((a, f) => a + (f.owner === p && visibleFleet(S, f, view) ? fleetPower(S, f) : 0), 0)
+    + S.systems.reduce((a, s) => a + (E.known[s.id] === p ? Math.floor(E.knownPop[s.id] / 10) : 0), 0);
+
+  // known free land inside supply
+  const free: System[] = [];
+  for (const s of S.systems) if (E.known[s.id] === -1 && !E.knownPop[s.id] && sup[cell(S, s.x, s.y)] && basePop(civ, s) > 0) free.push(s);
+
+  // ---- posture, every postureEvery turns
+  let { posture, fronts } = E.memo;
+  const others = S.empires.filter(o => o.alive && o.id !== e && rel(S, e, o.id));
+  const power = strength(S, e);
+  if (S.turn % A.postureEvery === 1) {
+    const rivals = others.map(o => seenStrength(o.id));
+    if (rivals.length && power > 2 * Math.max(...rivals) && S.turn > 100) posture = 'closeOut';
+    else if (atWar || (rivals.length && S.turn > R.diplomacy.firstWarTurn && power * 100 > Math.min(...rivals) * R.diplomacy.warRatioPct)) posture = 'contest';
+    else if (free.length > 2 || mine.length < 6) posture = 'expand';
+    else posture = 'buildUp';
+  }
+
+  // ---- influence map: fronts are clusters of foreign systems near our own
+  if (S.turn % A.influenceEvery === 1 || !fronts.length) {
+    const reach = supplyRange(S, e) + 4, scored: [number, number][] = [];
+    for (const s of S.systems) {
+      const o = E.known[s.id];
+      if (o < 0 || o === e) continue;
+      if (!spend()) break;
+      let near = 99;
+      for (const m of mine) near = Math.min(near, cheb(s.x, s.y, m.x, m.y));
+      if (near > reach && !enemy(o)) continue;
+      scored.push([(enemy(o) ? 1000 : 0) + E.knownPop[s.id] - near * 20, s.id]);
+    }
+    scored.sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+    fronts = [];
+    for (const [, id] of scored) {
+      if (fronts.length >= A.maxFronts) break;
+      if (fronts.every(f => cheb(S.systems[f].x, S.systems[f].y, S.systems[id].x, S.systems[id].y) > 4)) fronts.push(id);
+    }
+  }
+  push({ t: 'memo', posture, fronts });
+
+  // ---- research sliders
+  if (S.turn % A.postureEvery === 1) {
+    // BioTech, Energy, Computers, Propulsion, Construction, Weapons
+    const sliders = posture === 'expand' ? [14, 10, 10, 20, 16, 10] : posture === 'buildUp' ? [14, 14, 14, 10, 18, 10] : [8, 14, 12, 12, 14, 22];
+    push({ t: 'sliders', sliders });
+  }
+
+  // ---- colonies: a governor focus per system
+  const byPop = [...mine].sort((a, b) => b.pop - a.pop || a.id - b.id);
+  byPop.forEach((s, i) => {
+    const front = fronts.some(f => cheb(S.systems[f].x, S.systems[f].y, s.x, s.y) <= 4);
+    const focus = front && atWar ? 'defense' : hasYard(s) || i < 3 || i % 3 ? 'industry' : 'research';
+    if (s.focus !== focus) push({ t: 'governor', sys: s.id, focus });
+  });
+
+  // ---- what to build in shipyards
+  const avail = available(S, e);
+  const designs = civ.tree.ships.filter(i => avail.has(i));
+  const bestOf = (role: string) => designs.filter(i => ITEMS[i].role === role).sort((a, b) => ITEMS[b].cost - ITEMS[a].cost)[0];
+  const count = (role: string) => {
+    let n = 0;
+    for (const f of myFleets) for (const s of f.ships) if (ITEMS[s.d].role === role) n++;
+    for (const s of mine) if (s.queue[0]?.k === 'item' && ITEMS[(s.queue[0] as { i: number }).i].role === role) n++;
+    return n;
+  };
+  let upkeep = 0;
+  for (const f of myFleets) for (const s of f.ships) upkeep += ITEMS[s.d].maint!;
+  for (const o of S.outposts) if (o.owner === e) upkeep += ITEMS[o.d].maint!;
+  const room = () => upkeep * 100 < E.income * A.upkeepPct || (E.credits > 5000 && upkeep < E.income);
+  const have = { Colony: count('Colony'), Scout: count('Scout'), Construction: count('Construction'), Transport: count('Transport'), Science: count('Science') };
+  const wantColony = Math.min(free.length, A.colonyShips + Math.floor(mine.length / 6));
+  const wantBuilder = free.length < 2 && mine.length >= 1 ? 1 : 0;
+  const yards = byPop.filter(s => hasYard(s));
+  // one shipyard for every few colonies
+  if (yards.length < 1 + Math.floor(mine.length / A.systemsPerYard)) {
+    for (const s of byPop) {
+      if (hasYard(s) || (s.queue.length && s.prog > 0) || !spend()) continue;
+      const i = civ.tree.yards.find(y => avail.has(y) && canBuildItem(S, s, y));
+      if (i !== undefined && push({ t: 'queue', sys: s.id, queue: [{ k: 'item', i }] })) break;
+    }
+  }
+  for (const s of yards) {
+    const head = s.queue[0];
+    // a dark shipyard needs a power plant before anything else
+    if (output(S, s).yard < 0) {
+      if (spend() && !(head?.k === 'fac' && head.c === 2)) push({ t: 'queue', sys: s.id, queue: [{ k: 'fac', c: 2 }] });
+      continue;
+    }
+    if (head && head.k === 'item' && ITEMS[head.i].kind === 'ship') continue;
+    if (!spend()) break;
+    // finish a facility already under way before switching
+    if (head && s.prog > 0) continue;
+    let d: number | undefined;
+    if (have.Colony < wantColony && (d = bestOf('Colony')) !== undefined) have.Colony++;
+    else if (have.Scout < A.scouts && (d = bestOf('Scout')) !== undefined) have.Scout++;
+    else if (have.Construction < wantBuilder && (d = bestOf('Construction')) !== undefined) have.Construction++;
+    else if (room()) {
+      if ((atWar || posture === 'contest') && have.Transport < 2 + (mine.length >> 4) && (d = bestOf('Transport')) !== undefined) have.Transport++;
+      else {
+        const war = designs.filter(i => isWarship(i) && (!ITEMS[i].dil || hasFuel(S, s)));
+        // the strongest design this yard can finish in reasonable time
+        const ind = Math.max(1, output(S, s).industry);
+        const quick = war.filter(i => ITEMS[i].cost <= ind * 25);
+        d = (quick.length ? quick.sort((a, b) => shipPower(b) - shipPower(a) || a - b) : war.sort((a, b) => ITEMS[a].cost - ITEMS[b].cost || a - b))[0];
+        if (d === undefined && mine.length > 6 && have.Science < 2 && (d = bestOf('Science')) !== undefined) have.Science++;
+      }
+    }
+    if (d !== undefined && canBuildItem(S, s, d)) { if (push({ t: 'queue', sys: s.id, queue: [{ k: 'item', i: d }] })) upkeep += ITEMS[d].maint!; }
+  }
+  // buy what is urgent when rich
+  let purse = E.credits - 2000, spent = 0;
+  for (const s of byPop) {
+    if (orders.some(o => o.t === 'queue' && o.sys === s.id)) continue;
+    if (purse <= 0 || !s.queue.length || !canQueue(S, s, s.queue[0]) || !spend()) continue;
+    const price = buyCost(S, s);
+    if (price > 0 && price * 2 < purse && push({ t: 'buy', sys: s.id })) { purse -= price; spent += price; }
+  }
+
+  // ---- fleets
+  const busy = new Set<number>();
+  // gather warships (and transports) that share a sector
+  const spot = new Map<number, Fleet>(), size = new Map<number, number>();
+  for (const f of myFleets) {
+    if (!f.ships.every(s => ITEMS[s.d].group! < 3 || ITEMS[s.d].role === 'Transport')) continue;
+    const c = cell(S, f.x, f.y), lead = spot.get(c);
+    const joined = lead ? size.get(lead.id) ?? lead.ships.length : 0;
+    if (lead && joined + f.ships.length <= R.fleet.cap && push({ t: 'merge', fleet: f.id, into: lead.id })) { busy.add(f.id); size.set(lead.id, joined + f.ships.length); continue; }
+    spot.set(c, f);
+  }
+  const claimed = new Set<number>();
+  for (const f of myFleets) if (f.order && (f.order.t === 'colonize' || f.order.t === 'station')) claimed.add(cell(S, f.order.x, f.order.y));
+  const go = (f: Fleet, order: string, x: number, y: number) => {
+    busy.add(f.id);
+    if (f.order && f.order.t === order && f.order.x === x && f.order.y === y) return true;
+    if (order === 'explore' && f.order?.t === 'explore') return true;
+    return push({ t: 'fleet', fleet: f.id, order, x, y });
+  };
+  const nearestOwn = (f: Fleet) => mine.reduce<System | null>((b, s) => !b || cheb(f.x, f.y, s.x, s.y) < cheb(f.x, f.y, b.x, b.y) ? s : b, null);
+
+  for (const f of myFleets) {
+    if (busy.has(f.id)) continue;
+    if (hasRole(f, 'Colony')) {
+      if (f.order?.t === 'colonize') { const s = S.cells[cell(S, f.order.x, f.order.y)]; if (s >= 0 && E.known[s] === -1) continue; }
+      let best: System | null = null, score = -1e9, n = 0;
+      for (const s of free) {
+        if (claimed.has(cell(S, s.x, s.y))) continue;
+        if (n++ >= A.maxTargets * 4 || !spend()) break;
+        const v = basePop(civ, s) + (s.bonuses.includes(R.fuelResource) ? 80 : 0) - cheb(f.x, f.y, s.x, s.y) * 25;
+        if (v > score) { score = v; best = s; }
+      }
+      if (best && go(f, 'colonize', best.x, best.y)) claimed.add(cell(S, best.x, best.y));
+      else go(f, 'explore', f.x, f.y);
+    } else if (hasRole(f, 'Construction')) {
+      if (f.order?.t === 'station') { busy.add(f.id); continue; }
+      // an outpost at the edge of supply that brings the most charted worlds into range
+      const r = supplyRange(S, e);
+      let best = -1, score = 0;
+      for (let k = 0; k < A.maxTargets * 3; k++) {
+        if (!mine.length || !spend()) break;
+        const from = mine[rand(mine.length)];
+        const x = Math.max(0, Math.min(S.w - 1, from.x + rand(2 * r + 1) - r)), y = Math.max(0, Math.min(S.h - 1, from.y + rand(2 * r + 1) - r));
+        if (!sup[cell(S, x, y)] || claimed.has(cell(S, x, y))) continue;
+        let v = 0;
+        for (let j = Math.max(0, y - r); j <= Math.min(S.h - 1, y + r); j++) for (let i = Math.max(0, x - r); i <= Math.min(S.w - 1, x + r); i++) {
+          const c = cell(S, i, j), id = S.cells[c];
+          if (!sup[c]) v += !E.charted[c] ? 1 : id >= 0 && E.known[id] === -1 ? 12 : 0;
+        }
+        if (v > score) { score = v; best = cell(S, x, y); }
+      }
+      if (best >= 0 && go(f, 'station', best % S.w, Math.floor(best / S.w))) claimed.add(best);
+    } else if (hasRole(f, 'Scout') && !f.ships.some(s => isWarship(s.d))) {
+      go(f, 'explore', f.x, f.y);
+    } else if (hasRole(f, 'Science') && !f.ships.some(s => isWarship(s.d))) {
+      const own = nearestOwn(f);
+      if (own) go(f, 'survey', own.x, own.y);
+    }
+  }
+
+  // warships and transports: score targets, assign greedily
+  type Target = { x: number; y: number; need: number; value: number; sys: System | null };
+  const targets: Target[] = [];
+  const defence = (x: number, y: number) => {
+    let v = 0;
+    for (const f of foes) if (f.x === x && f.y === y) v += fleetPower(S, f);
+    return v;
+  };
+  for (const s of S.systems) {
+    const o = E.known[s.id];
+    if (o >= 0 && enemy(o)) targets.push({ x: s.x, y: s.y, sys: s, value: E.knownPop[s.id] + 100, need: defence(s.x, s.y) + (view.seen[cell(S, s.x, s.y)] ? s.batteries.reduce((a, b) => a + shipPower(b), 0) : 0) });
+    else if (o === -1 && E.knownPop[s.id] > 0) targets.push({ x: s.x, y: s.y, sys: s, value: E.knownPop[s.id], need: 0 });
+  }
+  for (const f of foes) targets.push({ x: f.x, y: f.y, sys: null, value: 150, need: fleetPower(S, f) });
+  const warFleets = myFleets.filter(f => !busy.has(f.id) && f.ships.some(s => isWarship(s.d))).sort((a, b) => fleetPower(S, b) - fleetPower(S, a) || a.id - b.id);
+  const taken = new Set<number>();
+  const assigned: { f: Fleet; t: Target }[] = [];
+  for (const f of warFleets) {
+    const mp = fleetPower(S, f);
+    let best: Target | null = null, score = 0, n = 0;
+    for (const t of targets) {
+      if (!sup[cell(S, t.x, t.y)] || taken.has(cell(S, t.x, t.y))) continue;
+      if (n >= A.maxTargets || !spend()) break;
+      n++;
+      if (mp * 100 < t.need * A.attackRatioPct) continue;
+      const v = t.value * 10 / (4 + cheb(f.x, f.y, t.x, t.y));
+      if (v > score) { score = v; best = t; }
+    }
+    if (best) {
+      taken.add(cell(S, best.x, best.y));
+      const bomb = best.sys && f.x === best.x && f.y === best.y;
+      if (go(f, bomb ? 'bombard' : 'move', best.x, best.y)) assigned.push({ f, t: best });
+    } else {
+      // gather at a front, or hold at home
+      const front = fronts.length && posture !== 'expand' ? S.systems[fronts[f.id % fronts.length]] : null;
+      const rally = front ? mine.reduce<System | null>((b, s) => !b || cheb(front.x, front.y, s.x, s.y) < cheb(front.x, front.y, b.x, b.y) ? s : b, null) : mine.find(hasYard) ?? nearestOwn(f);
+      if (rally) go(f, 'patrol', rally.x, rally.y);
+    }
+    if (f.ships.every(s => cloakOf(S, e, s.d) > 0) && !f.cloak) push({ t: 'cloak', fleet: f.id, on: true });
+  }
+  for (const f of myFleets) {
+    if (busy.has(f.id) || !hasRole(f, 'Transport')) continue;
+    let best: Target | null = null, score = -1e9, n = 0;
+    for (const t of targets) {
+      if (!t.sys || !sup[cell(S, t.x, t.y)]) continue;
+      if (n++ >= A.maxTargets || !spend()) break;
+      const v = t.value - cheb(f.x, f.y, t.x, t.y) * 30 + (assigned.some(a => a.t === t) ? 200 : 0) - t.need;
+      if (v > score) { score = v; best = t; }
+    }
+    if (best && (best.need === 0 || assigned.some(a => a.t === best)) && go(f, 'invade', best.x, best.y)) continue;
+    const home = mine.find(hasYard) ?? nearestOwn(f);
+    if (home) go(f, 'patrol', home.x, home.y);
+  }
+
+  // ---- diplomacy: answer, then at most maxProposals a turn
+  for (const q of S.proposals) if (q.to === e) push({ t: 'reply', id: q.id, accept: judge(S, q).ok });
+  let left = R.diplomacy.maxProposals;
+  const propose = (to: Power, kind: string) => {
+    if (left <= 0 || !spend()) return;
+    // only ask when the answer has a chance, and not every turn
+    if ((S.turn + to * 3 + e) % 5 !== 0) return;
+    if (push({ t: 'propose', to, kind })) left--;
+  };
+  for (const o of others) {
+    const s = status(S, e, o.id), r = regard(S, e, o.id), theirs = seenStrength(o.id);
+    if (s === WAR) { if (power * 100 < theirs * R.diplomacy.peaceRatioPct || r > 450) propose(o.id, 'ceaseFire'); continue; }
+    if (S.turn > R.diplomacy.firstWarTurn && posture !== 'expand' && left > 0 && s < DEFENSE && power * 100 > theirs * R.diplomacy.warRatioPct && (r < 520 || posture === 'closeOut') && rand(10) === 0) {
+      if (push({ t: 'war', to: o.id })) { left--; continue; }
+    }
+    const th = R.diplomacy.thresholds;
+    if (!rel(S, e, o.id)!.trade && r >= th.trade) propose(o.id, 'trade');
+    else if (s < NONAGGRESSION && r >= th.nonAggression) propose(o.id, 'nonAggression');
+    else if (s < FRIENDSHIP && r >= th.openBorders) propose(o.id, 'openBorders');
+    else if (s < DEFENSE && r >= th.defensiveAlliance) propose(o.id, 'defensiveAlliance');
+    else if (s < ALLIANCE && r >= th.fullAlliance) propose(o.id, 'fullAlliance');
+  }
+  let gifted = false;
+  for (let i = 0; i < S.minors.length; i++) {
+    const p = NE + i, m = S.minors[i];
+    if (m.member >= 0 || m.subjugated || !rel(S, e, p)) continue;
+    const s = status(S, e, p);
+    if (s === WAR) { propose(p, 'ceaseFire'); continue; }
+    const r = regard(S, p, e);
+    if (!rel(S, e, p)!.trade && r >= R.diplomacy.thresholds.trade) propose(p, 'trade');
+    if (s === AFFILIATION && r >= R.diplomacy.thresholds.membership) propose(p, 'membership');
+    else if (s < AFFILIATION && r >= R.diplomacy.thresholds.affiliation) propose(p, 'affiliation');
+    else if (s < FRIENDSHIP && r >= R.diplomacy.thresholds.friendship) propose(p, 'friendship');
+    if (!gifted && E.credits - spent > R.diplomacy.giftCredits * 4 && r < 950 && i % 7 === (S.turn >> 3) % 7) gifted = push({ t: 'gift', to: p, amount: R.diplomacy.giftCredits });
+  }
+  return orders;
+}

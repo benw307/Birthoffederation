@@ -1,0 +1,272 @@
+// Read helpers shared by rules, governors and AI. Caches live outside the state and can always be rebuilt.
+import { CIVS, G, ITEMS, NE, R, TAB, FIELDS, NC, FOOD, INDUSTRY, ENERGY, RESEARCH, INTEL } from './data.ts';
+import type { Civ, Item, Planet } from './data.ts';
+import type { State, System, Fleet, QItem, Power, Rel } from './types.ts';
+
+export const WAR = 1, NEUTRAL = 2, NONAGGRESSION = 3, FRIENDSHIP = 4, DEFENSE = 5, ALLIANCE = 6, AFFILIATION = 7, MEMBERSHIP = 8, SUBJUGATED = 9;
+export const isEmpire = (p: Power) => p >= 0 && p < NE;
+export const civIndex = (S: State, p: Power) => p < NE ? p : S.minors[p - NE].civ;
+export const civOf = (S: State, p: Power): Civ => CIVS[civIndex(S, p)];
+export const trait = (S: State, p: Power, k: string): number => isEmpire(p) ? CIVS[p].traits[k] ?? 0 : 0;
+export const cell = (S: State, x: number, y: number) => y * S.w + x;
+export const cheb = (ax: number, ay: number, bx: number, by: number) => Math.max(Math.abs(ax - bx), Math.abs(ay - by));
+export const sysAt = (S: State, x: number, y: number): System | null => { const i = S.cells[cell(S, x, y)]; return i < 0 ? null : S.systems[i]; };
+export const owned = (S: State, p: Power) => S.systems.filter(s => s.owner === p);
+export function isqrt(n: number) { let x = Math.floor(Math.sqrt(n)); while (x * x > n) x--; while ((x + 1) * (x + 1) <= n) x++; return x; }
+
+// ---- relations
+const relKey = (a: Power, b: Power) => a < b ? `${a}:${b}` : `${b}:${a}`;
+export const rel = (S: State, a: Power, b: Power): Rel | undefined => S.rel[relKey(a, b)];
+export function relMake(S: State, a: Power, b: Power): Rel {
+  return S.rel[relKey(a, b)] ??= { s: NEUTRAL, trade: false, research: false, until: 0, gift: 0 };
+}
+export const status = (S: State, a: Power, b: Power) => S.rel[relKey(a, b)]?.s ?? 0;
+export const hostile = (S: State, a: Power, b: Power) => a !== b && a >= 0 && b >= 0 && status(S, a, b) === WAR;
+
+// ---- planets and population
+export function rating(civ: Civ, type: string): string {
+  if (type === civ.homeType) return 'Ideal';
+  if (type === 'GasGiant' || type === 'Asteroids' || type === 'Crystalline' || type === 'Demon') return 'Uninhabitable';
+  if (type === 'Rogue') return 'Hostile';
+  const w: string[] = R.wheel, i = w.indexOf(civ.homeType), j = w.indexOf(type);
+  if (i < 0 || j < 0) return 'Hostile';
+  const d = Math.min(Math.abs(i - j), w.length - Math.abs(i - j));
+  return R.wheelRatings[d] ?? 'Uninhabitable';
+}
+export function planetMax(civ: Civ, p: Planet): number {
+  const row = TAB.maxPop.rows[p.size];
+  return row ? row[TAB.maxPop.cols.indexOf(rating(civ, p.type))] ?? 0 : 0;
+}
+const popCache = new WeakMap<Planet[], Map<string, number>>();
+export function basePop(civ: Civ, sys: System): number {
+  let m = popCache.get(sys.planets);
+  if (!m) popCache.set(sys.planets, m = new Map());
+  let v = m.get(civ.key);
+  if (v === undefined) { v = 0; for (const p of sys.planets) v += planetMax(civ, p); m.set(civ.key, v); }
+  return v;
+}
+export function maxPop(S: State, sys: System, p: Power = sys.owner): number {
+  // a native population keeps its own planet preferences under any ruler
+  const civ = sys.civ >= 0 ? CIVS[sys.civ] : civOf(S, p);
+  let v = basePop(civ, sys);
+  for (const i of sys.built) for (const [t, a] of ITEMS[i].bonus ?? []) if (t === 'MaxPopulationPerMoonSize') for (const pl of sys.planets) if (planetMax(civ, pl) > 0) v += pl.moons * a;
+  return v;
+}
+export function growthRate(civ: Civ, sys: System): number {
+  let g = 0;
+  for (const p of sys.planets) if (planetMax(civ, p) > 0) g = Math.max(g, TAB.growth[rating(civ, p.type)] ?? 0);
+  return g;
+}
+
+// ---- system bonuses and output
+export type Out = { food: number; industry: number; energy: number; research: number; intel: number; demand: number; on: Set<number>; yard: number; batteries: number; bonus: Record<string, number> };
+export function moraleLabel(m: number): string {
+  let l = TAB.moraleLabels[0][1];
+  for (const [low, name] of TAB.moraleLabels) if (m >= low) l = name;
+  return l;
+}
+export const moraleMult = (m: number): number => 100 + R.morale.effects[moraleLabel(m)];
+export const unitOut = (S: State, sys: System, c: number): number => {
+  const chain = civOf(S, sys.owner).tree.facilities[c];
+  return chain.length ? ITEMS[chain[Math.min(sys.tier[c], chain.length - 1)]].out! : 0;
+};
+const facOut = (S: State, sys: System, c: number) => Math.min(sys.work[c], sys.fac[c]) * unitOut(S, sys, c);
+
+/** Buildings are powered in build order while the system's energy covers them. */
+export function output(S: State, sys: System): Out {
+  const p = sys.owner, bonus: Record<string, number> = {}, on = new Set<number>();
+  if (p < 0) return { food: 0, industry: 0, energy: 0, research: 0, intel: 0, demand: 0, on, yard: -1, batteries: 0, bonus };
+  const add = (i: number) => { for (const [t, a] of ITEMS[i].bonus ?? []) bonus[t] = (bonus[t] ?? 0) + a; };
+  // free buildings first, so free energy bonuses count toward the supply
+  for (const i of sys.built) if (!(ITEMS[i].energy! > 0) && !sys.off.includes(i)) { on.add(i); add(i); }
+  const energy = Math.floor((facOut(S, sys, ENERGY) + (bonus.Energy ?? 0)) * (100 + (bonus.PercentEnergy ?? 0)) / 100);
+  let left = energy, demand = 0, yard = -1, batteries = 0;
+  for (const i of sys.built) {
+    const e = ITEMS[i].energy ?? 0;
+    if (e <= 0) { if (ITEMS[i].kind === 'yard') yard = i; continue; }
+    if (sys.off.includes(i)) continue;
+    demand += e;
+    if (e <= left) { left -= e; on.add(i); add(i); if (ITEMS[i].kind === 'yard') yard = i; }
+  }
+  for (const b of sys.batteries) { const e = ITEMS[b].energy ?? 0; demand += e; if (e <= left) { left -= e; batteries++; } }
+  const mm = moraleMult(sys.morale);
+  const calc = (c: number, flat: string, pct: string, extra: number) =>
+    Math.floor(Math.floor((facOut(S, sys, c) + (bonus[flat] ?? 0)) * (100 + (bonus[pct] ?? 0) + extra) / 100) * mm / 100);
+  return {
+    // RULES-GAP: morale does not reduce food, to avoid a starvation spiral
+    food: Math.floor((facOut(S, sys, FOOD) + (bonus.Food ?? 0)) * (100 + (bonus.PercentFood ?? 0)) / 100),
+    industry: calc(INDUSTRY, 'Industry', 'PercentIndustry', trait(S, p, 'industryPct')),
+    energy, demand, on, yard, batteries, bonus,
+    research: calc(RESEARCH, 'Research', 'PercentResearch', 0),
+    intel: calc(INTEL, 'Intelligence', 'PercentIntelligence', trait(S, p, 'intelPct'))
+  };
+}
+
+// ---- unlocks
+const availCache = new Map<string, Set<number>>();
+/** Designs of a power's tree whose tech levels are met and which no newer met design replaces. */
+export function available(S: State, p: Power): Set<number> {
+  const c = civIndex(S, p), level = isEmpire(p) ? S.empires[p].level : startLevels();
+  const key = `${c}|${level.join(',')}`;
+  let set = availCache.get(key);
+  if (set) return set;
+  const t = CIVS[c].tree, all = [...t.ships, ...t.buildings, ...t.yards, ...t.batteries, ...t.stations];
+  const met = all.filter(i => ITEMS[i].tech.every((v, f) => level[f] >= v));
+  set = new Set(met);
+  for (const i of met) { for (const o of ITEMS[i].obs ?? []) set.delete(o); }
+  for (const i of met) if ((ITEMS[i].ups ?? []).some(u => set!.has(u))) set.delete(i);
+  if (availCache.size > 4000) availCache.clear();
+  availCache.set(key, set);
+  return set;
+}
+export const startLevels = (): number[] => [...G.startLevels[R.startLevel]];
+export function bestTier(S: State, p: Power, c: number): number {
+  const chain = civOf(S, p).tree.facilities[c], level = isEmpire(p) ? S.empires[p].level : startLevels();
+  let t = 0;
+  for (let i = 0; i < chain.length; i++) if (ITEMS[chain[i]].tech.every((v, f) => level[f] >= v)) t = i;
+  return t;
+}
+/** True when `have` is the item or something that replaced it. */
+function covers(have: number, want: number): boolean { return have === want || (ITEMS[have].obs ?? []).includes(want); }
+export function hasYard(sys: System) { return sys.built.some(i => ITEMS[i].kind === 'yard'); }
+
+const FUEL: string = R.fuelResource;
+export function hasFuel(S: State, sys: System): boolean {
+  if (sys.bonuses.includes(FUEL) || sys.built.some(i => (ITEMS[i].bonus ?? []).some(b => b[0] === FUEL))) return true;
+  if (!isEmpire(sys.owner)) return true;
+  // RULES-GAP: "a trade route to one" is read as: trade between own systems, one fuel source inside supply serves them all
+  return S.systems.some(o => o.owner === sys.owner && o.bonuses.includes(FUEL));
+}
+
+function restrictionOk(S: State, sys: System, i: number): boolean {
+  const it = ITEMS[i], p = sys.owner;
+  for (const r of it.restrict ?? []) {
+    if (r === 'OnePerEmpire' && S.systems.some(o => o.owner === p && o.id !== sys.id && o.built.includes(i))) return false;
+    else if (r === 'HomeSystem' && sys.home !== civIndex(S, p)) return false;
+    else if (r === 'NativeSystem' && sys.civ !== civIndex(S, p)) return false;
+    else if (r === 'ConqueredSystem' && !(sys.civ >= 0 && sys.civ !== p)) return false;
+    else if (r === 'MemberSystem' && !S.minors.some(m => m.sys === sys.id && m.member === p)) return false;
+    else if (r === `${FUEL}Bonus` && !sys.bonuses.includes(FUEL)) return false;
+    else if (r === 'RawMaterialsBonus' && !sys.bonuses.includes('RawMaterials')) return false;
+    else if (r === 'Moons' && !sys.planets.some(pl => pl.moons > 0)) return false;
+    else if (r === 'Asteroids' && !sys.planets.some(pl => pl.type === 'Asteroids')) return false;
+    else if (r.endsWith('Planet') && !sys.planets.some(pl => pl.type === r.slice(0, -6))) return false;
+    else if (r.endsWith('Star') && sys.star !== r.slice(0, -4)) return false;
+  }
+  return true;
+}
+
+export function canBuildItem(S: State, sys: System, i: number): boolean {
+  const it = ITEMS[i], p = sys.owner;
+  if (!it || p < 0 || it.kind === 'facility' || it.kind === 'station') return false;
+  // member and conquered worlds keep their native unique buildings
+  const native = it.kind === 'building' && sys.civ >= 0 && sys.civ !== civIndex(S, p) && CIVS[sys.civ].tree.buildings.includes(i) && !CIVS[sys.civ].empire;
+  if (!native && !available(S, p).has(i)) return false;
+  if (it.kind === 'building' && (sys.built.includes(i) || !restrictionOk(S, sys, i))) return false;
+  if (it.kind === 'yard') {
+    if (sys.built.some(b => ITEMS[b].kind === 'yard' && (b === i || ITEMS[b].tech[0] >= it.tech[0]))) return false;
+  }
+  if (it.kind === 'battery' && sys.batteries.length >= R.economy.maxBatteries && !sys.batteries.some(b => (it.obs ?? []).includes(b))) return false;
+  if (it.kind === 'ship' && (!hasYard(sys) || (it.dil && !hasFuel(S, sys)))) return false;
+  if (it.pre && it.kind !== 'yard' && !it.pre.some(g => g.some(want => sys.built.some(b => covers(b, want))))) return false;
+  return true;
+}
+
+export function canQueue(S: State, sys: System, q: QItem): boolean {
+  if (sys.owner < 0) return false;
+  if (q.k === 'item') return Number.isInteger(q.i) && canBuildItem(S, sys, q.i);
+  if (!(Number.isInteger(q.c) && q.c >= 0 && q.c < NC)) return false;
+  const chain = civOf(S, sys.owner).tree.facilities[q.c];
+  if (!chain.length) return false;
+  if (q.k === 'fac') return sys.fac[q.c] < Math.ceil(maxPop(S, sys) / R.economy.popPerWorker);
+  return q.k === 'up' && sys.fac[q.c] > 0 && bestTier(S, sys.owner, q.c) > sys.tier[q.c];
+}
+export function itemCost(S: State, sys: System, q: QItem): number {
+  if (q.k === 'item') return ITEMS[q.i].cost;
+  const chain = civOf(S, sys.owner).tree.facilities[q.c];
+  if (q.k === 'fac') return ITEMS[chain[Math.min(sys.fac[q.c] ? sys.tier[q.c] : bestTier(S, sys.owner, q.c), chain.length - 1)]].cost;
+  return sys.fac[q.c] * ITEMS[chain[Math.min(bestTier(S, sys.owner, q.c), chain.length - 1)]].cost;
+}
+export function buyCost(S: State, sys: System): number {
+  return sys.queue.length ? Math.max(0, itemCost(S, sys, sys.queue[0]) - sys.prog) * R.economy.buyMult : 0;
+}
+
+// ---- ships and fleets
+export const design = (i: number): Item => ITEMS[i];
+export const fleetSpeed = (f: Fleet) => Math.min(...f.ships.map(s => ITEMS[s.d].speed!));
+export const hasRole = (f: Fleet, role: string) => f.ships.some(s => ITEMS[s.d].role === role);
+export const isWarship = (i: number) => ITEMS[i].kind === 'ship' && ITEMS[i].group! < 3;
+export function shipPower(i: number, attackPct = 100): number {
+  const d = ITEMS[i];
+  const atk = Math.floor((Math.floor(d.beam![0] * d.beam![1] * d.beam![2] / 100) + Math.floor(d.torp![0] * d.torp![1] / 2)) * attackPct / 100);
+  return isqrt(atk * (d.hull! + d.shield!));
+}
+export const fleetPower = (S: State, f: Fleet) => f.ships.reduce((a, s) => a + (isWarship(s.d) ? shipPower(s.d, 100 + trait(S, f.owner, 'shipAttackPct')) : 0), 0);
+export const cloakOf = (S: State, p: Power, i: number) => ITEMS[i].cloak || (isWarship(i) ? trait(S, p, 'cloakStrength') : 0);
+export const fleetCloak = (S: State, f: Fleet) => Math.min(...f.ships.map(s => cloakOf(S, f.owner, s.d)));
+export const fieldIndex = (name: string) => FIELDS.indexOf(name);
+
+// ---- supply and paths
+type Cache = { ver: number; supply: Map<number, Uint8Array>; paths: Map<number, Int16Array> };
+const caches = new WeakMap<State, Cache>();
+function cacheOf(S: State): Cache {
+  let c = caches.get(S);
+  if (!c || c.ver !== S.supplyVer) caches.set(S, c = { ver: S.supplyVer, supply: new Map(), paths: new Map() });
+  return c;
+}
+export function supplyRange(S: State, p: Power): number {
+  const lvl = isEmpire(p) ? S.empires[p].level[fieldIndex('Propulsion')] : 0;
+  let r = 0;
+  for (const [need, range] of R.supplyRange) if (lvl >= need) r = range;
+  return r;
+}
+export function markSquare(map: Uint8Array, w: number, h: number, x: number, y: number, r: number, v = 1) {
+  for (let j = Math.max(0, y - r); j <= Math.min(h - 1, y + r); j++)
+    for (let i = Math.max(0, x - r); i <= Math.min(w - 1, x + r); i++) if (map[j * w + i] < v) map[j * w + i] = v;
+}
+export function supply(S: State, p: Power): Uint8Array {
+  const c = cacheOf(S);
+  let m = c.supply.get(p);
+  if (!m) {
+    m = new Uint8Array(S.w * S.h);
+    const r = supplyRange(S, p);
+    for (const s of S.systems) if (s.owner === p) markSquare(m, S.w, S.h, s.x, s.y, r);
+    for (const o of S.outposts) if (o.owner === p) markSquare(m, S.w, S.h, o.x, o.y, r);
+    c.supply.set(p, m);
+  }
+  return m;
+}
+const DX = [1, 1, 0, -1, -1, -1, 0, 1], DY = [0, 1, 1, 1, 0, -1, -1, -1];
+export function neighbors(S: State, c: number, out: number[]): number[] {
+  out.length = 0;
+  const x = c % S.w, y = (c - x) / S.w;
+  for (let k = 0; k < 8; k++) { const i = x + DX[k], j = y + DY[k]; if (i >= 0 && j >= 0 && i < S.w && j < S.h) out.push(j * S.w + i); }
+  for (const [a, b] of S.links) { if (a === c) out.push(b); else if (b === c) out.push(a); }
+  return out;
+}
+/** Steps from every supplied cell to dest, staying inside the power's supply. -1 = unreachable. */
+export function pathMap(S: State, p: Power, dest: number): Int16Array {
+  const c = cacheOf(S), key = p * 65536 + dest;
+  let d = c.paths.get(key);
+  if (d) return d;
+  const sup = supply(S, p), q = new Int32Array(S.w * S.h), nb: number[] = [];
+  d = new Int16Array(S.w * S.h).fill(-1);
+  if (sup[dest]) {
+    let i = 0, j = 0; q[j++] = dest; d[dest] = 0;
+    while (i < j) { const at = q[i++]; for (const n of neighbors(S, at, nb)) if (d[n] < 0 && sup[n]) { d[n] = d[at] + 1; q[j++] = n; } }
+  }
+  if (c.paths.size > 600) c.paths.clear();
+  c.paths.set(key, d);
+  return d;
+}
+/** Takes workers off facilities when the population can no longer supply them. */
+export function trimWorkers(sys: System) {
+  let spare = sys.work.reduce((a, b) => a + b, 0) - Math.floor(sys.pop / R.economy.popPerWorker);
+  for (let c = NC - 1; c >= 0 && spare > 0; c--) { const t = Math.min(spare, sys.work[c]); sys.work[c] -= t; spare -= t; }
+}
+export function setOwner(S: State, sys: System, p: Power) {
+  sys.owner = p; sys.queue = []; sys.prog = 0; sys.unrest = 0; sys.off = [];
+  if (p >= 0 && sys.pop > 0) sys.pop = Math.max(10, Math.min(sys.pop, maxPop(S, sys)));
+  trimWorkers(sys);
+  S.supplyVer++;
+}

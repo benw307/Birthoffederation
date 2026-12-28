@@ -5,6 +5,7 @@
 | Component | Where | Source | License | Notes |
 |---|---|---|---|---|
 | BotF2 data | `packages/data/botf2` | https://github.com/BotF2/BotF2, tag `Test20181118`, `SupremacyClient/Resources` | CC BY-SA 2.0 | Converted to JSON by `tools/botf2/convert.py`. The notice is `Resources/COPYING.TXT` |
+| BotF2 data, engine form | `packages/data/game.json` | Built from `packages/data/botf2` by `packages/data/build.ts` | CC BY-SA 2.0 | Derived data, same license and credit |
 | BotF2 art and music | `assets/botf2` | Same | CC BY-SA 2.0 | Shrunk and converted by `tools/botf2/art.py`. Credits are in `assets/botf2/README.md`. Choices are in `docs/assets.md` |
 | BotF2 code | None yet | https://github.com/BotF2/BotF2 | MS-RL (its `LICENSE.md`) | Reference only so far. Any translated file will be listed here |
 

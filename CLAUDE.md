@@ -33,4 +33,6 @@ Current phase: `docs/phase-0.md`. Do not start another phase without the owner's
 
 - Convert data: `python3 tools/botf2/convert.py vendor-trial/botf2-2018/SupremacyClient/Resources packages/data/botf2`
 - Convert art and music: `python3 tools/botf2/art.py vendor-trial/botf2-2018/SupremacyClient/Resources assets/botf2` (needs Pillow and ffmpeg)
-- Engine test commands will be added by the engine work.
+- Build engine data: `npm run data` (writes `packages/data/game.json` from the BotF2 JSON and `packages/data/rules.json`)
+- Engine tests: `npm test` (Node 22.18+ runs the TypeScript directly; no dependencies)
+- AI-only soak and speed gate: `npm run soak -- <seed> <Small|Medium|Large> <turns> [csv]`
