@@ -168,7 +168,8 @@ export function newGame(opts: { seed?: number; size?: string; turnLimit?: number
   for (let e = 0; e < NE; e++) {
     S.empires.push({ id: e, alive: true, credits: eco.startCredits, res: Array(6).fill(0), level: startLevels(), sliders: Array(6).fill(10),
       charted: Array(w * h).fill(0), known: Array(S.systems.length).fill(-2), knownPop: Array(S.systems.length).fill(0), tactics: null, deadly: [],
-      popStreak: 0, weakStreak: 0, homeLost: false, security: 100, ops: [], peace: 0, broke: false, memo: { posture: 'expand', fronts: [] }, income: 0, trade: 0 });
+      popStreak: 0, weakStreak: 0, homeLost: false, security: 100, securityLock: false, ops: [], peace: 0, broke: false,
+      trust: R.diplomacy.startTrust, agents: Array.from({ length: NE }, () => ({ kind: 'General' as const })), seen: Array.from({ length: NE }, () => ({})), reports: [], frame: null, memo: { posture: 'expand', fronts: [] }, income: 0, trade: 0 });
     const s = S.systems[g.homes[e]];
     populate(s, e, e, eco.startPopPct);
     s.focus = 'industry';

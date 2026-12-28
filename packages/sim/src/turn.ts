@@ -13,6 +13,7 @@ import { intelligencePhase } from './intel.ts';
 import { eventsPhase } from './events.ts';
 import { aiOrders } from './ai.ts';
 import type { Gains } from './economy.ts';
+import { status, WAR } from './state.ts';
 import type { Out } from './state.ts';
 import type { State, Order } from './types.ts';
 
@@ -21,7 +22,10 @@ function openTurn(S: State, ordersByEmpire: (Order[] | undefined)[]) {
   S.log = [];
   for (const s of S.systems) if (s.causes.length) s.causes = [];
   // 1. orders, then governors for systems left to them
-  for (let e = 0; e < NE; e++) for (const o of ordersByEmpire[e] ?? []) if (!apply(S, e, o)) S.stats.rejected++;
+  for (let e = 0; e < NE; e++) for (const o of ordersByEmpire[e] ?? []) if (!apply(S, e, o)) {
+    // two empires may declare war in the same turn: the later one's war, gift or offer is overtaken, not refused
+    if (!((o.t === 'war' || o.t === 'gift' || o.t === 'propose') && status(S, e, o.to) === WAR)) S.stats.rejected++;
+  }
   for (const s of S.systems) if (s.focus && s.owner >= 0) for (const o of governorOrders(S, s)) if (!apply(S, s.owner, o)) S.stats.rejected++;
   // 2. movement
   movementPhase(S);

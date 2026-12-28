@@ -1,14 +1,20 @@
 import { ITEMS, NE, R, NC } from './data.ts';
 import { ORDERS } from './battle.ts';
-import { INTEL_MODES } from './intel.ts';
-import { MINOR_KINDS, EMPIRE_KINDS, accept, declareWar, remember } from './diplomacy.ts';
-import { buyCost, canQueue, canRaid, canRaidShip, armedShip, canTerraform, cheb, empireBonus, cell, cloakOf, fleetRange, hasRole, isEmpire, itemCost, localBonus, neighbors, rel, relMake, stationDesign, status, supply, fleetCount, fleetSlot, fleetsFull, refineries, scrapValue, sysAt, trait, trainCap, trainingGround, wormholeAt, WAR, MEMBERSHIP } from './state.ts';
+import { INTEL_MODES, SPECIALTIES, frame } from './intel.ts';
+import { MINOR_KINDS, EMPIRE_KINDS, accept, refuse, give, declareWar, impossible, transferable } from './diplomacy.ts';
+import { buyCost, canQueue, canRaid, canRaidShip, armedShip, canTerraform, cheb, cell, cloakOf, fleetRange, hasRole, isEmpire, itemCost, localBonus, neighbors, rel, barred, routeValid, routeSlots, stationDesign, status, supply, fleetCount, fleetSlot, fleetsFull, refineries, scrapValue, sysAt, trainCap, trainingGround, wormholeAt, WAR, MEMBERSHIP, SUBJUGATED } from './state.ts';
 import type { State, Order, Power, QItem } from './types.ts';
 
 export const FLEET_ORDERS = ['move', 'attack', 'avoid', 'engage', 'buildOutpost', 'buildStarbase', 'colonize', 'wormhole', 'intercept', 'raid', 'terraform', 'train'];
 export const FOCUS = ['industry', 'research', 'credits', 'intel', 'defense'];
 const int = (n: unknown): n is number => Number.isInteger(n);
-const BRIBE_COST: number = R.diplomacy.bribeCost;
+/** Whether a power can be dealt with: a living empire, or a minor race that is neither a member nor subjugated. */
+function reachable(S: State, p: Power, to: Power): boolean {
+  if (to === p || !rel(S, p, to)) return false;
+  if (isEmpire(to)) return S.empires[to].alive;
+  const m = S.minors[to - NE];
+  return !!m && m.member < 0 && !m.subjugated;
+}
 
 /** Whether an order from a power is allowed right now. Used for players, governors and the AI alike. */
 export function legal(S: State, p: Power, o: Order): boolean {
@@ -23,9 +29,11 @@ export function legal(S: State, p: Power, o: Order): boolean {
       if (o.order === 'avoid' || o.order === 'engage') return true;
       const here = o.x === f.x && o.y === f.y, c = cell(S, o.x, o.y), sys = sysAt(S, o.x, o.y), sup = supply(S, p, fleetRange(f));
       if (o.order === 'intercept') return here;
+      // a treaty partner's territory is closed
+      if (!here && o.order !== 'raid' && barred(S, p)[c]) return false;
       if (o.order === 'wormhole') {
         const w = here ? wormholeAt(S, c) : null;
-        return !!w && sup[w.far] === 1 && !(isEmpire(p) && S.empires[p].deadly.includes(w.link));
+        return !!w && sup[w.far] === 1 && !barred(S, p)[w.far] && !(isEmpire(p) && S.empires[p].deadly.includes(w.link));
       }
       if (o.order === 'raid') {
         // the fleet only has to come within one sector of the target
@@ -91,25 +99,56 @@ export function legal(S: State, p: Power, o: Order): boolean {
     case 'switch': { const s = system(o.sys); return !!s && s.built.includes(o.item); }
     case 'sliders': return isEmpire(p) && o.sliders.length === 6 && o.sliders.every(n => int(n) && n >= 0 && n <= 100) && o.sliders.some(n => n > 0);
     case 'tactics': return isEmpire(p) && (o.order === null || (ORDERS as readonly string[]).includes(o.order));
-    case 'war': return isEmpire(p) && o.to !== p && !!rel(S, p, o.to) && status(S, p, o.to) !== WAR && status(S, p, o.to) !== MEMBERSHIP && (!isEmpire(o.to) || S.empires[o.to].alive);
-    case 'propose': {
+    case 'war': {
       if (!isEmpire(p) || o.to === p || !rel(S, p, o.to)) return false;
-      if (o.turns !== undefined && !R.diplomacy.durationChoices.includes(o.turns)) return false;
-      if (S.proposals.some(q => q.from === p && q.to === o.to && q.kind === o.kind)) return false;
-      if (isEmpire(o.to)) return S.empires[o.to].alive && EMPIRE_KINDS.includes(o.kind) && (o.kind !== 'warPact' || (int(o.third) && o.third !== p && o.third !== o.to && !!rel(S, p, o.third!)));
-      const m = S.minors[o.to - NE];
-      return !!m && m.member < 0 && !m.subjugated && MINOR_KINDS.includes(o.kind);
+      const s = status(S, p, o.to);
+      return s !== WAR && s !== MEMBERSHIP && s !== SUBJUGATED && reachable(S, p, o.to);
     }
-    case 'reply': return S.proposals.some(q => q.id === o.id && q.to === p);
-    case 'gift': return isEmpire(p) && o.to !== p && !!rel(S, p, o.to) && status(S, p, o.to) !== WAR && int(o.amount) && o.amount > 0 && S.empires[p].credits >= o.amount;
-    case 'bribe': {
-      const m = S.minors[o.to - NE];
-      return isEmpire(p) && !!m && m.member < 0 && !!rel(S, p, o.to) && S.empires[p].credits >= Math.floor(BRIBE_COST * (trait(S, p, 'bribeCostPct') || 100) / 100);
+    case 'propose': {
+      if (!isEmpire(p) || !reachable(S, p, o.to)) return false;
+      const minor = !isEmpire(o.to);
+      if (!(minor ? MINOR_KINDS : EMPIRE_KINDS).includes(o.kind)) return false;
+      if (o.turns !== undefined && (!R.diplomacy.durationChoices.includes(o.turns) || (o.kind === 'alliance' && o.turns !== 0))) return false;
+      if (o.credits !== undefined && (!int(o.credits) || o.credits <= 0)) return false;
+      if (o.perTurn && !o.credits) return false;
+      // with a minor race the only term is credits
+      if (minor && o.system !== undefined) return false;
+      if (o.system !== undefined && (o.kind === 'request' ? S.empires[p].known[o.system] !== o.to : !transferable(S, p, o.system))) return false;
+      if (o.join && o.kind !== 'warPact') return false;
+      if (S.proposals.some(q => q.from === p && q.to === o.to && q.kind === o.kind)) return false;
+      const bad = impossible(S, { ...o, id: 0, from: p, turn: S.turn });
+      // what a request asks for is the other side's to judge
+      return bad === null || (o.kind === 'request' && !minor && (bad === 'the credits are not there' || bad === 'that system cannot change hands'));
+    }
+    case 'reply': {
+      const q = S.proposals.find(x => x.id === o.id && x.to === p);
+      return !!q && (!o.accept || impossible(S, q) === null);
+    }
+    case 'gift': {
+      if (!isEmpire(p) || !reachable(S, p, o.to) || status(S, p, o.to) === WAR || !int(o.amount) || o.amount < 0 || S.empires[p].credits < o.amount) return false;
+      return o.system === undefined ? o.amount > 0 : isEmpire(o.to) && transferable(S, p, o.system);
+    }
+    case 'route': {
+      const s = system(o.sys), d = S.systems[o.to];
+      if (!s || !isEmpire(p) || !d) return false;
+      if (!o.on) return !!s.routes?.includes(o.to);
+      // one route for each destination, and no more than the system has slots
+      return (s.routes?.length ?? 0) < routeSlots(S, s) && !S.systems.some(x => x.owner === p && x.routes?.includes(o.to)) && routeValid(S, s, d);
     }
     case 'intel': {
-      if (!isEmpire(p) || !int(o.security) || o.security < 0 || o.security > 100 || !Array.isArray(o.ops)) return false;
-      if (new Set(o.ops.map(x => x.to)).size !== o.ops.length) return false;
-      return o.ops.every(x => x.to !== p && isEmpire(x.to) && S.empires[x.to].alive && !!rel(S, p, x.to) && INTEL_MODES.includes(x.mode) && int(x.weight) && x.weight >= 0 && x.weight <= 100);
+      const share = (n: unknown) => int(n) && n >= 0 && n <= 100;
+      if (!isEmpire(p) || !share(o.security) || !Array.isArray(o.ops)) return false;
+      if (new Set(o.ops.map(x => `${x.to}:${x.mode}`)).size !== o.ops.length) return false;
+      return o.ops.every(x => x.to !== p && isEmpire(x.to) && S.empires[x.to].alive && !!rel(S, p, x.to) && INTEL_MODES.includes(x.mode) && share(x.weight));
+    }
+    case 'specialty': {
+      if (!isEmpire(p) || o.to === p || !isEmpire(o.to) || !S.empires[o.to].alive || !rel(S, p, o.to)) return false;
+      const g = S.empires[p].agents[o.to];
+      return SPECIALTIES.includes(o.kind) && o.kind !== (g.next ?? g.kind);
+    }
+    case 'frame': {
+      const f = isEmpire(p) ? S.empires[p].frame : null;
+      return !!f && isEmpire(o.blame) && o.blame !== p && o.blame !== f.victim && S.empires[o.blame].alive && !!rel(S, f.victim, o.blame);
     }
     case 'memo': return isEmpire(p) && typeof o.posture === 'string' && Array.isArray(o.fronts) && o.fronts.length <= R.ai.maxFronts;
     default: return false;
@@ -189,32 +228,38 @@ export function apply(S: State, p: Power, o: Order): boolean {
     case 'sliders': S.empires[p].sliders = o.sliders.slice(); break;
     case 'tactics': S.empires[p].tactics = o.order; break;
     case 'war': declareWar(S, p, o.to); break;
-    case 'propose': S.proposals.push({ id: S.nextId++, from: p, to: o.to, kind: o.kind, third: o.third, turns: o.turns, turn: S.turn }); break;
+    case 'propose': {
+      const { t: _, ...terms } = o;
+      S.proposals.push({ ...terms, id: S.nextId++, from: p, turn: S.turn });
+      break;
+    }
     case 'reply': {
       const q = S.proposals.find(x => x.id === o.id)!;
       S.proposals = S.proposals.filter(x => x !== q);
-      if (o.accept) accept(S, q); else remember(S, q.from, p, 'RejectedTreaty');
+      if (o.accept) accept(S, q); else refuse(S, q);
       break;
     }
-    case 'gift': {
-      S.empires[p].credits -= o.amount;
-      if (isEmpire(o.to)) { S.empires[o.to].credits += o.amount; remember(S, o.to, p, 'GaveGift'); }
-      else {
-        const r = relMake(S, p, o.to);
-        r.gift = Math.min(R.diplomacy.maxGiftRegard, r.gift + Math.floor(o.amount * R.diplomacy.giftRegard / R.diplomacy.giftCredits));
-        remember(S, o.to, p, 'GaveGift');
-      }
+    case 'gift': give(S, p, o.to, o.amount, o.system); break;
+    case 'route': {
+      const s = S.systems[o.sys], list = (s.routes ?? []).filter(id => id !== o.to);
+      if (o.on) list.push(o.to);
+      if (list.length) s.routes = list; else delete s.routes;
       break;
     }
-    case 'bribe': {
-      S.empires[p].credits -= Math.floor(BRIBE_COST * (trait(S, p, 'bribeCostPct') || 100) / 100);
-      for (let e = 0; e < NE; e++) if (e !== p) {
-        const r = rel(S, e, o.to);
-        if (r) r.gift = Math.max(0, r.gift - Math.floor(100 * 100 / (100 + empireBonus(S, e, 'PercentBribeResistanceEmpireWide'))));
-      }
+    case 'intel': {
+      const E = S.empires[p];
+      E.security = o.security; E.securityLock = !!o.securityLock;
+      E.ops = o.ops.map(x => ({ to: x.to, mode: x.mode, weight: x.weight, ...(x.lock ? { lock: true } : {}) }));
       break;
     }
-    case 'intel': S.empires[p].security = o.security; S.empires[p].ops = o.ops.map(x => ({ to: x.to, mode: x.mode, weight: x.weight })); break;
+    case 'specialty': {
+      const g = S.empires[p].agents[o.to];
+      // ordering the present specialty cancels a training in progress
+      if (o.kind === g.kind) { delete g.next; delete g.ready; }
+      else { g.next = o.kind; g.ready = S.turn + R.intel.retrainTurns; }
+      break;
+    }
+    case 'frame': frame(S, p, o.blame); break;
     case 'memo': S.empires[p].memo = { posture: o.posture, fronts: o.fronts.slice() }; break;
   }
   return true;

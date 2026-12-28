@@ -15,7 +15,7 @@
       "cloakClasses": ["K'Vort", "B'rel"], "cloakClassStrength": 4 },
     { "key": "ROMULANS", "traits": { "cloakStrength": 4, "intelPct": 25 } },
     { "key": "CARDASSIANS", "traits": { "industryPct": 15, "freeSubjugation": 1 } },
-    { "key": "FERENGI", "traits": { "creditsPct": 25, "tradeRoutes": 1, "bribeCostPct": 50 }, "tradePopReq": 120,
+    { "key": "FERENGI", "traits": { "creditsPct": 25, "tradeRoutes": 1, "bribeCostPct": 50, "freeTrade": 1 }, "tradePopReq": 125,
       "compose": {
         "facilitiesFrom": "CARDASSIANS", "stationsFrom": "CARDASSIANS",
         "shipsFrom": "CARDASSIANS", "shipRoles": ["Scout", "Colony", "Transport"],
@@ -72,7 +72,6 @@
     "majorBattleShips": 8,
     "unrest": { "chancePct": 5, "riotStructures": 2 }
   },
-  "research": { "pactPct": 5 },
   "battle": {
     "rounds": 50, "beamBand": [50, 100, 125], "torpBand": [100, 100, 75], "evasionPerManeuver": 5, "closeEvasionPct": 50,
     "hitMin": 10, "hitMax": 95, "cloakDamagePct": 150, "retreatRounds": 2, "slowRetreatRounds": 3,
@@ -96,14 +95,33 @@
   "trade": { "sourcePermille": 15, "targetPermille": 30 },
   "diplomacy": {
     "startRegard": 500, "startTrust": 500,
-    "durations": { "nonAggression": 40, "openBorders": 60, "trade": 60, "researchPact": 60, "defensiveAlliance": 80, "fullAlliance": 0, "ceaseFire": 20, "warPact": 0, "friendship": 0, "affiliation": 0, "membership": 0 },
-    "durationChoices": [0, 20, 40, 60, 80], "memoryDecayPct": 3, "maxProposals": 2,
-    "thresholds": { "nonAggression": 500, "openBorders": 550, "trade": 480, "researchPact": 600, "defensiveAlliance": 750, "fullAlliance": 880, "affiliation": 700, "membership": 900, "ceaseFire": 350, "warPact": 700, "friendship": 600 },
-    "bribeCost": 1000, "giftCredits": 500, "giftRegard": 25, "maxGiftRegard": 500, "warRatioPct": 150, "peaceRatioPct": 60, "firstWarTurn": 95
+    "sympathy": [[0, "Enraged"], [112, "Hostile"], [223, "Icy"], [334, "Uncooperative"], [445, "Neutral"], [556, "Receptive"], [667, "Cordial"], [778, "Enthusiastic"], [889, "Worshipful"]],
+    "durations": { "nonAggression": 50, "friendship": 0, "affiliation": 0, "alliance": 0, "membership": 0, "ceaseFire": 25, "warPact": 50, "request": 25 },
+    "durationChoices": [0, 25, 50, 100],
+    "thresholds": { "nonAggression": 500, "friendship": 560, "affiliation": 650, "alliance": 780, "membership": 900, "ceaseFire": 350, "warPact": 650 },
+    "attitudeStep": 25, "courtMargin": 60, "attitudeFloor": { "NONE": 0, "FURIOUS": 111, "ANNOYED": 333, "CAUTIOUS": 444, "PLEASED": 555, "FRIENDLY": 666 },
+    "attitudeRows": { "nonAggression": "OpenBordersRefuseAttitude", "friendship": "OpenBordersRefuseAttitude", "affiliation": "DefensivepactRefuseAttitude", "alliance": "PermanentAllianceRefuseAttitude", "warPact": "DeclareWarRefuseAttitude" },
+    "aimPenalty": 100, "trustPct": 20, "trustKept": 25, "trustBroken": 200,
+    "extraMemory": { "BrokeTreaty": [-40, 5], "Slandered": [-20, 5] },
+    "tradeSympathy": { "perTurn": 1, "max": 150 },
+    "sweetenerPer500": 40, "maxSweetener": 200, "perTurnValueTurns": 25, "systemValue": 1000,
+    "requestRatioPct": 200, "requestWarPct": 25, "requestCredits": 500,
+    "memoryDecayPct": 3, "maxProposals": 2,
+    "bribeCost": 1000, "bribeSympathy": 100, "giftCredits": 500, "giftRegard": 25, "maxGiftRegard": 500, "warRatioPct": 150, "peaceRatioPct": 60, "firstWarTurn": 95
   },
   "intel": {
     "levelField": "Computers", "maxAttempts": 4, "basePct": 40, "perLevelPct": 8, "minPct": 10, "maxPct": 85, "tracePct": 30,
-    "stealResearch": 150, "stealCreditsPct": 10, "stealCreditsMax": 1000, "facilitiesLost": 1, "moraleHit": 6, "unrestHit": 10
+    "retrainTurns": 3, "framePct": 50, "frameCredits": 500, "reportCap": 30,
+    "stealResearch": 150, "stealCreditsPct": 10, "stealCreditsMax": 1000, "facilitiesLost": 1, "moraleHit": 6, "populationPct": 5, "shipDamagePct": 50, "stationDamagePct": 50,
+    "specialties": {
+      "General": {
+        "espionage": ["economy", "science", "military", "diplomacy", "morale", "system", "map"],
+        "sabotage": ["credits", "trade", "economyStructure", "research", "scienceStructure", "shipbuilding", "intelStructure", "defence", "shipDamage", "shipDestroy", "shipSteal", "population", "relations", "starbase", "morale"]
+      },
+      "Economy": { "espionage": ["economy", "system"], "sabotage": ["credits", "trade", "economyStructure", "population"] },
+      "Science": { "espionage": ["science"], "sabotage": ["research", "scienceStructure"] },
+      "Military": { "espionage": ["military"], "sabotage": ["shipbuilding", "intelStructure", "defence", "shipDamage", "shipDestroy", "shipSteal", "starbase"] }
+    }
   },
   "events": { "startTurn": 20, "chancePct": 25 },
   "bonuses": { "experienceRank": 2 },
@@ -121,5 +139,5 @@
     "JammingRange": "No rule lets a building jam an enemy's scans."
   },
   "victory": { "turnLimit": 400, "popPct": 60, "popTurns": 10, "surrenderPct": 10, "surrenderTurns": 15, "surrenderPopDivisor": 2 },
-  "ai": { "budget": 2000, "postureEvery": 10, "influenceEvery": 5, "maxFronts": 6, "maxTargets": 12, "upkeepPct": 50, "systemsPerYard": 5, "scouts": 2, "transports": 1, "systemsPerStarbase": 10, "raidPct": 40, "fuelValue": 150, "spareRefineries": 3, "raidWithFleets": 2, "outpostWhenFree": 10, "colonyShips": 2, "intelSecurity": 60, "intelEvery": 8, "developTurns": 12, "developTurnsExpanding": 5, "reserve": 800, "attackRatioPct": 150 }
+  "ai": { "budget": 2000, "postureEvery": 10, "influenceEvery": 5, "maxFronts": 6, "maxTargets": 12, "upkeepPct": 50, "systemsPerYard": 5, "scouts": 2, "transports": 1, "systemsPerStarbase": 10, "raidPct": 40, "fuelValue": 150, "spareRefineries": 3, "raidWithFleets": 2, "outpostWhenFree": 10, "colonyShips": 2, "intelSecurity": 60, "sabotagePct": 60, "intelEvery": 8, "developTurns": 12, "developTurnsExpanding": 5, "reserve": 800, "attackRatioPct": 150 }
 }

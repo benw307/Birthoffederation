@@ -3,7 +3,7 @@ import { ITEMS, NE, R, NC, FIELDS } from './data.ts';
 import { stream, mix } from './rng.ts';
 import { makeShip, autoPolicy, fixedPolicy, makeMelee, choose, round, result, fortune, allowed, present, targetable, isCommand, isStation, groupOf, hasScout, attackOf } from './battle.ts';
 import type { Side, BOrder, BShip, Choice, BattleOrders, Melee } from './battle.ts';
-import { cell, empireBonus, startLevels, civOf, civIndex, cloakOf, fighting, raiding, hostile, isEmpire, neighbors, output, setOwner, supply, sysAt, trait, isWarship, status, WAR, SUBJUGATED, relMake, armedShip, fleetRange, willing } from './state.ts';
+import { cell, empireBonus, startLevels, civOf, civIndex, cloakOf, fighting, raiding, hostile, isEmpire, neighbors, output, setOwner, supply, sysAt, trait, isWarship, status, WAR, SUBJUGATED, relMake, rel, armedShip, fleetRange, willing, barred, NEUTRAL } from './state.ts';
 import { event, loseCapital } from './morale.ts';
 import { remember } from './diplomacy.ts';
 import type { State, Fleet, Power, System } from './types.ts';
@@ -29,7 +29,8 @@ export function sideAt(S: State, p: Power, x: number, y: number, against: Power)
 
 function retreatStep(S: State, f: Fleet, foe: Power) {
   const sup = supply(S, f.owner, fleetRange(f)), nb: number[] = [], at = cell(S, f.x, f.y);
-  const options = neighbors(S, at, nb).filter(c => sup[c] && !S.fleets.some(o => o.owner === foe && cell(S, o.x, o.y) === c));
+  const no = barred(S, f.owner);
+  const options = neighbors(S, at, nb).filter(c => sup[c] && !no[c] && !S.fleets.some(o => o.owner === foe && cell(S, o.x, o.y) === c));
   if (!options.length) return;
   const c = options[stream(S.rand, 'combat')(options.length)];
   f.x = c % S.w; f.y = (c - f.x) / S.w; f.order = null;
@@ -296,6 +297,12 @@ export function conquer(S: State, sys: System, p: Power) {
     if (!isEmpire(old)) {
       const m = S.minors[old - NE];
       m.subjugated = true;
+      m.member = -1;
+      // there is no diplomacy with a subjugated race, so its other ties end
+      for (let e = 0; e < NE; e++) if (e !== p) {
+        const r = rel(S, e, old);
+        if (r && r.s !== WAR) { r.s = NEUTRAL; r.gift = 0; delete r.pay; }
+      }
       relMake(S, p, old).s = SUBJUGATED;
       S.supplyVer++;
       if (!trait(S, p, 'freeSubjugation')) event(S, p, 'subjugate');

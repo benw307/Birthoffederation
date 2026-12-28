@@ -1,13 +1,24 @@
 import { ITEMS, R, NC } from './data.ts';
-import { cell, cheb, civOf, localBonus, cloakOf, fleetSpeed, fleetRange, markSquare, neighbors, pathMap, setOwner, supply, sysAt, bestTier, basePop, hasYard, isEmpire, hostile, canRaid, raidTarget, stationDesign, canTerraform, terraformRate, trainingGround, trainCap, wormholeAt, WAR, status } from './state.ts';
+import { cell, cheb, civOf, localBonus, cloakOf, fleetSpeed, fleetRange, markSquare, neighbors, pathMap, setOwner, supply, sysAt, bestTier, basePop, hasYard, isEmpire, hostile, canRaid, raidTarget, stationDesign, canTerraform, terraformRate, trainingGround, trainCap, wormholeAt, barred, sharesIntel, WAR, status } from './state.ts';
 import { rankOf } from './battle.ts';
 import { event } from './morale.ts';
 import { contact } from './diplomacy.ts';
 import type { State, Fleet, Power } from './types.ts';
 
 export type Sight = { seen: Uint8Array; scan: Uint8Array };
-/** What a power can observe now: a map of seen cells and the best scan power covering each. */
+/** What a power can observe now, with what its allies share: a map of seen cells and the best scan power covering each. */
 export function sight(S: State, p: Power): Sight {
+  const v = ownSight(S, p);
+  for (const o of S.empires) if (o.alive && sharesIntel(S, p, o.id)) join(v, ownSight(S, o.id));
+  return v;
+}
+function join(into: Sight, from: Sight) {
+  for (let c = 0; c < into.seen.length; c++) {
+    if (from.seen[c]) into.seen[c] = 1;
+    if (from.scan[c] > into.scan[c]) into.scan[c] = from.scan[c];
+  }
+}
+function ownSight(S: State, p: Power): Sight {
   const seen = new Uint8Array(S.w * S.h), scan = new Uint8Array(S.w * S.h);
   const add = (x: number, y: number, r: number, power: number) => { markSquare(seen, S.w, S.h, x, y, r); if (power) markSquare(scan, S.w, S.h, x, y, r, power); };
   for (const s of S.systems) if (s.owner === p) {
@@ -28,17 +39,31 @@ export function visibleFleet(S: State, f: Fleet, s: Sight): boolean {
   if (!s.seen[c]) return false;
   return !f.cloak || s.scan[c] > Math.min(...f.ships.map(x => cloakOf(S, f.owner, x.d)));
 }
-/** Records charted sectors, last-known owners and first contacts. */
+/** Records charted sectors, last-known owners and first contacts, and passes charts between allies. */
 export function look(S: State) {
+  const own = S.empires.map(E => E.alive ? ownSight(S, E.id) : null);
   for (const E of S.empires) {
-    if (!E.alive) continue;
-    const v = sight(S, E.id);
+    const v = own[E.id];
+    if (!v) continue;
     for (let c = 0; c < v.seen.length; c++) if (v.seen[c]) E.charted[c] = 1;
     for (const s of S.systems) if (v.seen[cell(S, s.x, s.y)]) {
       E.known[s.id] = s.owner; E.knownPop[s.id] = s.pop;
       if (s.owner >= 0) contact(S, E.id, s.owner);
     }
+    // meetings come only from what an empire sees for itself
     for (const f of S.fleets) if (f.owner !== E.id && visibleFleet(S, f, v)) contact(S, E.id, f.owner);
+  }
+  for (const E of S.empires) {
+    if (!E.alive) continue;
+    for (const o of S.empires) {
+      const v = own[o.id];
+      if (!v || !sharesIntel(S, E.id, o.id)) continue;
+      for (let c = 0; c < v.seen.length; c++) if (o.charted[c]) E.charted[c] = 1;
+      for (const s of S.systems) {
+        if (v.seen[cell(S, s.x, s.y)]) { E.known[s.id] = s.owner; E.knownPop[s.id] = s.pop; }
+        else if (E.known[s.id] === -2 && o.known[s.id] !== -2) { E.known[s.id] = o.known[s.id]; E.knownPop[s.id] = o.knownPop[s.id]; }
+      }
+    }
   }
 }
 
@@ -46,12 +71,12 @@ export function look(S: State) {
 function travel(S: State, f: Fleet, dest: number): boolean {
   let at = cell(S, f.x, f.y);
   if (at === dest) return true;
-  const range = fleetRange(f), sup = supply(S, f.owner, range);
-  if (!sup[dest]) return false;
+  const range = fleetRange(f), sup = supply(S, f.owner, range), no = barred(S, f.owner);
+  if (!sup[dest] || no[dest]) return false;
   const tx = dest % S.w, ty = Math.floor(dest / S.w), nb: number[] = [];
   // the straight line usually stays in supply; only search when it does not
   let straight = true;
-  for (let x = f.x, y = f.y; x !== tx || y !== ty;) { x += Math.sign(tx - x); y += Math.sign(ty - y); if (!sup[y * S.w + x]) { straight = false; break; } }
+  for (let x = f.x, y = f.y; x !== tx || y !== ty;) { x += Math.sign(tx - x); y += Math.sign(ty - y); if (!sup[y * S.w + x] || no[y * S.w + x]) { straight = false; break; } }
   const d = straight ? null : pathMap(S, f.owner, range, dest);
   for (let step = fleetSpeed(f); step > 0 && at !== dest; step--) {
     let best = -1, score = 1e9;
@@ -130,7 +155,7 @@ function train(S: State, f: Fleet) {
 function wormhole(S: State, f: Fleet) {
   const w = wormholeAt(S, cell(S, f.x, f.y));
   f.order = null;
-  if (!w || !supply(S, f.owner, fleetRange(f))[w.far]) return;
+  if (!w || !supply(S, f.owner, fleetRange(f))[w.far] || barred(S, f.owner)[w.far]) return;
   if (S.unstable.includes(w.link)) {
     f.ships = [];
     if (isEmpire(f.owner) && !S.empires[f.owner].deadly.includes(w.link)) S.empires[f.owner].deadly.push(w.link);

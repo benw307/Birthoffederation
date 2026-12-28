@@ -2,12 +2,12 @@
 // produces orders that legal() accepts. Cost is bounded by an evaluation budget, never by time.
 import { ITEMS, NE, R } from './data.ts';
 import { mix, rng } from './rng.ts';
-import { available, basePop, cell, cheb, civOf, cloakOf, fleetPower, fleetRange, hasRole, hasYard, refineries, slotShips, freeSupport, upkeep as paid, isWarship, rel, status, supply, shipPower, canRaidShip, canTerraform, stationDesign, trainingGround, trainCap, canBuildItem, pickYard, output, itemCost, buyCost, canQueue, WAR, NONAGGRESSION, FRIENDSHIP, AFFILIATION, DEFENSE, ALLIANCE } from './state.ts';
+import { available, basePop, cell, cheb, civOf, cloakOf, fleetPower, fleetRange, hasRole, hasYard, refineries, slotShips, freeSupport, upkeep as paid, isWarship, rel, status, barred, supply, shipPower, canRaidShip, canTerraform, stationDesign, trainingGround, trainCap, canBuildItem, pickYard, output, itemCost, buyCost, canQueue, WAR, NEUTRAL, NONAGGRESSION, FRIENDSHIP, AFFILIATION, ALLIANCE, MEMBERSHIP } from './state.ts';
 import { sight, visibleFleet } from './movement.ts';
 import { pickBuild, REFINERY } from './governor.ts';
-import { regard, strength, judge } from './diplomacy.ts';
+import { regard, strength, judge, aims, patron, bribePrice } from './diplomacy.ts';
 import { legal } from './orders.ts';
-import type { State, System, Fleet, Order, Power } from './types.ts';
+import type { State, System, Fleet, Order, Power, Terms, Specialty } from './types.ts';
 
 const A = R.ai;
 // colony ships and transports set the reach that matters for settling and building
@@ -84,7 +84,18 @@ export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 
     // never against a treaty partner
     const marks = war.length ? war : others.filter(o => status(S, e, o.id) < NONAGGRESSION);
     const mark = [...marks].sort((a, b) => seenStrength(b.id) - seenStrength(a.id) || a.id - b.id)[0];
-    push({ t: 'intel', security: A.intelSecurity, ops: mark ? [{ to: mark.id, mode: war.length ? 'sabotage' : 'espionage', weight: 100 - A.intelSecurity }] : [] });
+    const spare = 100 - A.intelSecurity, sabotage = war.length ? Math.floor(spare * A.sabotagePct / 100) : 0;
+    push({ t: 'intel', security: A.intelSecurity, ops: !mark ? [] : [{ to: mark.id, mode: 'espionage' as const, weight: spare - sabotage }, ...(sabotage ? [{ to: mark.id, mode: 'sabotage' as const, weight: sabotage }] : [])] });
+    if (mark) {
+      const sum = (l: number[]) => l.reduce((a, b) => a + b, 0), seen = E.seen[mark.id].science;
+      const kind: Specialty = war.length ? 'Military' : seen !== undefined && seen > sum(E.level) ? 'Science' : posture === 'buildUp' ? 'Economy' : 'General';
+      push({ t: 'specialty', to: mark.id, kind });
+    }
+  }
+  // a damaging act is blamed on the strongest third party
+  if (E.frame) {
+    const blame = others.filter(o => o.id !== E.frame!.victim && status(S, e, o.id) !== ALLIANCE).sort((a, b) => seenStrength(b.id) - seenStrength(a.id) || a.id - b.id);
+    if (blame.length) push({ t: 'frame', blame: blame[0].id });
   }
 
   // ---- colonies: a governor focus per system
@@ -236,13 +247,14 @@ export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 
     return push({ t: 'fleet', fleet: f.id, order, x, y, ...(arg === undefined ? {} : { arg }) });
   };
   const nearestOwn = (f: Fleet) => mine.reduce<System | null>((b, s) => !b || cheb(f.x, f.y, s.x, s.y) < cheb(f.x, f.y, b.x, b.y) ? s : b, null);
+  const closed = barred(S, e);
   /** Sends a fleet to the nearest uncharted sector its range allows. */
   const explore = (f: Fleet) => {
     const reach = supOf(f), o = f.order;
     if (o?.t === 'move') { const c = cell(S, o.x, o.y); if (!E.charted[c] && reach[c]) { busy.add(f.id); return; } }
     let best = -1, bd = 1e9;
     for (let c = 0; c < reach.length; c++) {
-      if (!reach[c] || E.charted[c]) continue;
+      if (!reach[c] || E.charted[c] || closed[c]) continue;
       const x = c % S.w, y = (c - x) / S.w;
       const d = cheb(f.x, f.y, x, y) * 16 + ((c * 7919 + f.id * 131) % 16);
       if (d < bd) { bd = d; best = c; }
@@ -393,40 +405,63 @@ export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 
   }
 
   // ---- diplomacy: answer, then at most maxProposals a turn
+  const D = R.diplomacy, th = D.thresholds;
+  // what this turn's earlier orders have already spent
+  let purseLeft = E.credits - spent;
   for (const q of S.proposals) if (q.to === e) push({ t: 'reply', id: q.id, accept: judge(S, q).ok });
-  let left = R.diplomacy.maxProposals;
-  const propose = (to: Power, kind: string) => {
+  let left = D.maxProposals;
+  const propose = (to: Power, kind: string, terms: Terms = {}) => {
     if (left <= 0 || !spend()) return;
     // only ask when the answer has a chance, and not every turn
     if ((S.turn + to * 3 + e) % 5 !== 0) return;
-    if (push({ t: 'propose', to, kind })) left--;
+    const cost = terms.credits && !terms.perTurn && kind !== 'request' ? terms.credits : kind === 'request' && to >= NE ? terms.credits! : 0;
+    if (cost > purseLeft) return;
+    if (push({ t: 'propose', to, kind, ...terms })) { left--; purseLeft -= cost; }
   };
-  for (const o of others) {
-    const s = status(S, e, o.id), r = regard(S, e, o.id), theirs = seenStrength(o.id);
-    if (s === WAR) { if (power * 100 < theirs * R.diplomacy.peaceRatioPct || r > 450) propose(o.id, 'ceaseFire'); continue; }
+  const aim = aims(S, e);
+  let gifted = false, declared = false;
+  // the empire it is aiming at comes first
+  for (const o of [...others].sort((a, b) => Number(b.id === aim.enemy) - Number(a.id === aim.enemy))) {
+    // a new war draws allies in, so nothing more is said to empires this turn
+    if (declared) break;
+    const s = status(S, e, o.id), r = regard(S, e, o.id), theirs = seenStrength(o.id), deal = rel(S, e, o.id)!;
+    if (s === WAR) { if (power * 100 < theirs * D.peaceRatioPct || r > 450) propose(o.id, 'ceaseFire'); continue; }
     // one war at a time, and a treaty or cease-fire is honoured while it runs
-    if (S.turn > R.diplomacy.firstWarTurn && posture !== 'expand' && left > 0 && s < DEFENSE && !others.some(x => status(S, e, x.id) === WAR) && rel(S, e, o.id)!.until < S.turn && power * 100 > theirs * R.diplomacy.warRatioPct && (r < 520 || posture === 'closeOut') && rand(10) === 0) {
-      if (push({ t: 'war', to: o.id })) { left--; continue; }
+    if (S.turn > D.firstWarTurn && posture !== 'expand' && left > 0 && s < AFFILIATION && !others.some(x => status(S, e, x.id) === WAR) && deal.until < S.turn && power * 100 > theirs * D.warRatioPct && (r < 520 || posture === 'closeOut') && rand(10) === 0) {
+      if (push({ t: 'war', to: o.id })) { declared = true; continue; }
     }
-    const th = R.diplomacy.thresholds;
-    if (!rel(S, e, o.id)!.trade && r >= th.trade) propose(o.id, 'trade');
-    else if (s < NONAGGRESSION && r >= th.nonAggression) propose(o.id, 'nonAggression');
-    else if (s < FRIENDSHIP && r >= th.openBorders) propose(o.id, 'openBorders');
-    else if (s < DEFENSE && r >= th.defensiveAlliance) propose(o.id, 'defensiveAlliance');
-    else if (s < ALLIANCE && r >= th.fullAlliance) propose(o.id, 'fullAlliance');
+    // a partner is asked to join against the enemy
+    const foe = others.find(x => x.id !== o.id && status(S, e, x.id) === WAR);
+    if (foe && !deal.pact && s >= FRIENDSHIP && s < ALLIANCE) propose(o.id, 'warPact', { third: foe.id, ...(purseLeft > D.giftCredits * 3 ? { credits: D.giftCredits } : {}) });
+    if (s < NONAGGRESSION && r >= th.nonAggression) propose(o.id, 'nonAggression');
+    else if (s < FRIENDSHIP && r >= th.friendship) propose(o.id, 'friendship');
+    // its own sympathy stands in for theirs, which it cannot know, so it tries a little early
+    else if (s < AFFILIATION && r >= th.affiliation - D.courtMargin) propose(o.id, 'affiliation');
+    else if (s === AFFILIATION && r >= th.alliance - D.courtMargin) propose(o.id, 'alliance');
+    else if (s === NEUTRAL && r < D.startRegard && power * 100 > theirs * D.requestRatioPct && rand(20) === 0) propose(o.id, 'request', { credits: D.requestCredits });
+    // a rich realm smooths things over with a stronger neighbour, and courts its friends
+    if (!gifted && o.id !== aim.enemy && ((power < theirs && r < 600) || (s >= FRIENDSHIP && s < ALLIANCE)) && purseLeft > D.giftCredits * 6 && rand(15) === 0 && push({ t: 'gift', to: o.id, amount: D.giftCredits })) { gifted = true; purseLeft -= D.giftCredits; }
   }
-  let gifted = false;
+  gifted = false;
   for (let i = 0; i < S.minors.length; i++) {
     const p = NE + i, m = S.minors[i];
     if (m.member >= 0 || m.subjugated || !rel(S, e, p)) continue;
     const s = status(S, e, p);
     if (s === WAR) { propose(p, 'ceaseFire'); continue; }
+    const bound = patron(S, p);
+    if (bound >= 0 && bound !== e) {
+      // pay a race to leave an empire it wants weakened
+      if (bound === aim.enemy || enemy(bound)) {
+        const price = bribePrice(S, e, bound);
+        if (purseLeft > price + A.reserve) propose(p, 'request', { third: bound, credits: price });
+      }
+      continue;
+    }
     const r = regard(S, p, e);
-    if (!rel(S, e, p)!.trade && r >= R.diplomacy.thresholds.trade) propose(p, 'trade');
-    if (s === AFFILIATION && r >= R.diplomacy.thresholds.membership) propose(p, 'membership');
-    else if (s < AFFILIATION && r >= R.diplomacy.thresholds.affiliation) propose(p, 'affiliation');
-    else if (s < FRIENDSHIP && r >= R.diplomacy.thresholds.friendship) propose(p, 'friendship');
-    if (!gifted && E.credits - spent > R.diplomacy.giftCredits * 4 && r < 950 && i % 7 === (S.turn >> 3) % 7) gifted = push({ t: 'gift', to: p, amount: R.diplomacy.giftCredits });
+    if (s === AFFILIATION && r >= th.membership) propose(p, 'membership');
+    else if (s < AFFILIATION && r >= th.affiliation) propose(p, 'affiliation');
+    else if (s < FRIENDSHIP && r >= th.friendship) propose(p, 'friendship');
+    if (!gifted && purseLeft > D.giftCredits * 4 && s < MEMBERSHIP && r < 950 && i % 7 === (S.turn >> 3) % 7 && push({ t: 'gift', to: p, amount: D.giftCredits })) { gifted = true; purseLeft -= D.giftCredits; }
   }
   return orders;
 }

@@ -40,6 +40,9 @@ export function check(S: State): string[] {
     if (E.credits < 0) bad.push(`empire ${E.id}: negative credits`);
     for (const v of E.res) int(v, `empire ${E.id} research`);
     for (const v of E.level) if (v < 0 || v > 12) bad.push(`empire ${E.id}: level ${v}`);
+    int(E.trust, `empire ${E.id} trust`);
+    if (E.trust < 0 || E.trust > 1000) bad.push(`empire ${E.id}: trust ${E.trust}`);
+    if (E.reports.length > R.intel.reportCap) bad.push(`empire ${E.id}: ${E.reports.length} reports`);
   }
   return bad;
 }

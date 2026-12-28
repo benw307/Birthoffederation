@@ -5,7 +5,7 @@ import { apply } from '../src/orders.ts';
 import { upgradePhase, tradePhase } from '../src/economy.ts';
 import { movementPhase } from '../src/movement.ts';
 import { CIVS, ITEMS, NE, R, TAB } from '../src/data.ts';
-import { relMake, cell, cheb, fleetRange, supply, stationDesign, cloakOf, canTerraform, pathMap, WAR, NEUTRAL, DEFENSE } from '../src/state.ts';
+import { relMake, cell, cheb, fleetRange, supply, stationDesign, cloakOf, canTerraform, pathMap, WAR, NEUTRAL, AFFILIATION } from '../src/state.ts';
 
 const design = (e: number, role: string) => CIVS[e].tree.ships.filter(i => ITEMS[i].role === role).sort((a, b) => ITEMS[a].cost - ITEMS[b].cost)[0];
 const home = (S: State, e: number) => S.systems.find(s => s.owner === e)!;
@@ -50,7 +50,7 @@ test('a partner\'s shipyard extends supply', () => {
   const { S } = quiet(), other = home(S, 1);
   relMake(S, 0, 1);
   const before = supply(S, 0, 3)[cell(S, other.x, other.y)];
-  relMake(S, 0, 1).s = DEFENSE;
+  relMake(S, 0, 1).s = AFFILIATION;
   S.supplyVer++;
   assert.strictEqual(before, 0);
   assert.strictEqual(supply(S, 0, 3)[cell(S, other.x, other.y)], 1);

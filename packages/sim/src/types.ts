@@ -9,6 +9,8 @@ export type System = {
   owner: Power; pop: number; food: number; morale: number; unrest: number;
   fac: number[]; tier: number[]; work: number[]; built: number[]; off: number[]; batteries: number[];
   queue: QItem[]; prog: number; focus: string | null; civ: number; home: number; causes: [string, number][];
+  /** Trade routes the owner has chosen from here: destination system ids. Other slots fill themselves. */
+  routes?: number[];
 };
 export type Ship = { id: number; d: number; hull: number; xp: number };
 export type FleetOrder = { t: string; x: number; y: number; arg?: number; work?: number };
@@ -18,14 +20,32 @@ export type Empire = {
   id: number; alive: boolean; credits: number; res: number[]; level: number[]; sliders: number[];
   charted: number[]; known: number[]; knownPop: number[]; tactics: string | null;
   deadly: number[]; // wormhole links this empire has lost ships in
-  popStreak: number; weakStreak: number; homeLost: boolean; security: number; ops: IntelOp[]; peace: number; broke: boolean;
+  popStreak: number; weakStreak: number; homeLost: boolean; security: number; securityLock: boolean; ops: IntelOp[]; peace: number; broke: boolean;
+  /** How far others trust this empire's promises, 0 to 1,000. */
+  trust: number;
+  agents: Agent[]; // one per empire, by id
+  seen: Partial<Status>[]; // what espionage has learned about each empire, by id
+  reports: Report[];
+  /** The latest especially damaging sabotage, which may still be blamed on someone else. */
+  frame: { victim: number; turn: number } | null;
   memo: { posture: string; fronts: number[] }; income: number; trade: number;
 };
-export type IntelOp = { to: number; mode: 'espionage' | 'sabotage'; weight: number };
+export type IntelOp = { to: number; mode: 'espionage' | 'sabotage'; weight: number; lock?: boolean };
+export type Specialty = 'General' | 'Economy' | 'Science' | 'Military';
+/** `next` is the specialty being trained, in use from turn `ready`. */
+export type Agent = { kind: Specialty; next?: Specialty; ready?: number };
+/** The six Empire Status bars. */
+export type Status = { economic: number; science: number; military: number; minors: number; systems: { total: number; fuel: number }; morale: { average: number; unrest: number } };
+/** `source` is who the report came from (-1 unknown), `target` who it is about, `at` a system or -1. */
+export type Report = { turn: number; source: Power; dept: Specialty; target: Power; at: number; k: string; v?: number };
 export type Minor = { civ: number; sys: number; member: number; subjugated: boolean };
-export type Memory = { a: Power; b: Power; k: string; w: number };
-export type Rel = { s: number; trade: boolean; research: boolean; until: number; tradeUntil: number; researchUntil: number; gift: number };
-export type Proposal = { id: number; from: Power; to: Power; kind: string; third?: number; turns?: number; turn: number };
+export type Memory = { a: Power; b: Power; k: string; w: number; on?: number };
+/** A per-turn payment: it stops at `until` (0 never) or when the treaty falls below `min`, or with its war pact. */
+export type Payment = { from: Power; amount: number; until: number; min: number; pact?: true };
+export type Rel = { s: number; until: number; gift: number; pay?: Payment[]; pact?: { third: Power; until: number } };
+/** `third` is the enemy named, `join` that the proposer declares war too, `system` a system given (demanded in a request). */
+export type Terms = { third?: number; turns?: number; credits?: number; perTurn?: boolean; system?: number; join?: boolean };
+export type Proposal = { id: number; from: Power; to: Power; kind: string; turn: number } & Terms;
 export type State = {
   v: number; seed: number; size: string; w: number; h: number; turn: number; turnLimit: number; supplyVer: number; nextId: number;
   rand: { map: number; combat: number; ai: number; events: number };
@@ -51,9 +71,11 @@ export type Order =
   | { t: 'sliders'; sliders: number[] }
   | { t: 'tactics'; order: string | null }
   | { t: 'war'; to: Power }
-  | { t: 'propose'; to: Power; kind: string; third?: number; turns?: number }
-  | { t: 'intel'; security: number; ops: IntelOp[] }
+  | ({ t: 'propose'; to: Power; kind: string } & Terms)
+  | { t: 'route'; sys: number; to: number; on: boolean }
+  | { t: 'intel'; security: number; ops: IntelOp[]; securityLock?: boolean }
+  | { t: 'specialty'; to: Power; kind: Specialty }
+  | { t: 'frame'; blame: Power }
   | { t: 'reply'; id: number; accept: boolean }
-  | { t: 'gift'; to: Power; amount: number }
-  | { t: 'bribe'; to: Power }
+  | { t: 'gift'; to: Power; amount: number; system?: number }
   | { t: 'memo'; posture: string; fronts: number[] };

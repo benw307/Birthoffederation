@@ -174,7 +174,9 @@ const game = {
     damageControl: rankNames.map(r => pct(sh.DamageControlModifiers, r[1])),
     ranks: rankNames.map(r => r[0]), rankNames: rankNames.map(r => r[1]),
     memory: Object.fromEntries(Object.entries<any>(T.DiplomacyTables.RelationshipMemoryWeights.rows).map(([k, v]) => [k, v])),
-    regard: rows(T.DiplomacyTables.RegardLevels)
+    regard: rows(T.DiplomacyTables.RegardLevels),
+    // each row is a range: [most, least]
+    attitude: rows(T.LeaderTables.AttitudeModifiers).BaseAttitude, refuseAttitude: rows(T.LeaderTables.AttitudeThresholds)
   },
   starNames: read('botf2/starNames.json'), nebulaNames: read('botf2/nebulaNames.json'),
   events: read('events.json'),

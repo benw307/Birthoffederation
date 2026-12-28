@@ -9,7 +9,7 @@ import { eventsPhase } from '../src/events.ts';
 import { productionPhase } from '../src/economy.ts';
 import { look } from '../src/movement.ts';
 import { CIVS, ITEMS, NE, R, G, TAB } from '../src/data.ts';
-import { relMake, status, cell, cheb, canBuildItem, output, pickYard, itemCost, bestTier, setOwner, WAR, NEUTRAL, NONAGGRESSION, DEFENSE, ALLIANCE } from '../src/state.ts';
+import { relMake, status, cell, cheb, canBuildItem, output, pickYard, itemCost, bestTier, setOwner, WAR, NEUTRAL, NONAGGRESSION, ALLIANCE } from '../src/state.ts';
 
 const home = (S: State, e: number) => S.systems.find(s => s.owner === e)!;
 const play = (S: State, turns: number) => { for (let t = 0; t < turns && !S.winner; t++) resolveTurn(S, allAiOrders(S)); return S; };
@@ -82,30 +82,28 @@ test('intelligence: attempts, chance, effects and tracing', () => {
 test('treaties lapse after their term, and a term of 0 lasts', () => {
   const S = newGame({ seed: 1 });
   S.turn = 10;
-  accept(S, { id: 1, from: 0, to: 1, kind: 'nonAggression', turns: 20, turn: 10 });
-  accept(S, { id: 2, from: 0, to: 1, kind: 'trade', turns: 40, turn: 10 });
-  accept(S, { id: 3, from: 2, to: 3, kind: 'fullAlliance', turn: 10 });
-  S.turn = 29; expireTreaties(S);
+  for (const [a, b] of [[0, 1], [2, 3]]) relMake(S, a, b);
+  assert.ok(accept(S, { id: 1, from: 0, to: 1, kind: 'nonAggression', turns: 25, turn: 10 }));
+  assert.ok(accept(S, { id: 3, from: 2, to: 3, kind: 'alliance', turn: 10 }));
+  S.turn = 34; expireTreaties(S);
   assert.strictEqual(status(S, 0, 1), NONAGGRESSION);
-  S.turn = 30; expireTreaties(S);
+  S.turn = 35; expireTreaties(S);
   assert.strictEqual(status(S, 0, 1), NEUTRAL);
-  assert.strictEqual(S.rel['0:1'].trade, true);
-  S.turn = 50; expireTreaties(S);
-  assert.strictEqual(S.rel['0:1'].trade, false);
   S.turn = 5000; expireTreaties(S);
   assert.strictEqual(status(S, 2, 3), ALLIANCE);
 });
 
 test('allies join wars', () => {
   const S = newGame({ seed: 1 });
-  relMake(S, 1, 2).s = DEFENSE;  // defends 1
+  relMake(S, 1, 2).s = ALLIANCE; // defends 1
   relMake(S, 0, 3).s = ALLIANCE; // follows 0
-  relMake(S, 1, 4).s = DEFENSE; relMake(S, 0, 4).s = ALLIANCE; // bound to both
+  relMake(S, 1, 4).s = ALLIANCE; relMake(S, 0, 4).s = ALLIANCE; // bound to both
+  relMake(S, 0, 1);
   declareWar(S, 0, 1);
   assert.strictEqual(status(S, 2, 0), WAR);
   assert.strictEqual(status(S, 3, 1), WAR);
   assert.strictEqual(status(S, 4, 0), ALLIANCE);
-  assert.notStrictEqual(status(S, 4, 1), WAR);
+  assert.strictEqual(status(S, 4, 1), ALLIANCE);
 });
 
 test('a raid starts a battle without a war, but never against a treaty partner', () => {

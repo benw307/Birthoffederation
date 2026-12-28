@@ -1,8 +1,8 @@
 // Population and food, production and maintenance, trade, research.
 import { CIVS, G, ITEMS, R, TAB, FIELDS } from './data.ts';
-import { civOf, growthRate, isEmpire, isqrt, itemCost, maxPop, moraleMult, output, trait, canQueue, bestTier, supply, cell, raidTarget, canRaidShip, shipPower, rel, trimWorkers, fleetSlot, localBonus, empireBonus, available, canBuildItem, slotShips, upkeep, TRADE_RANGE, FRIENDSHIP, AFFILIATION, WAR } from './state.ts';
+import { civOf, growthRate, isEmpire, isqrt, itemCost, maxPop, moraleMult, output, trait, canQueue, bestTier, raidTarget, canRaidShip, shipPower, trimWorkers, fleetSlot, localBonus, empireBonus, available, canBuildItem, slotShips, upkeep, tradePartner, routeValid, routeSlots } from './state.ts';
 import { rng, mix } from './rng.ts';
-import { remember } from './diplomacy.ts';
+import { remember, warm } from './diplomacy.ts';
 import type { Out } from './state.ts';
 import type { State, System, Power, QItem } from './types.ts';
 
@@ -179,6 +179,10 @@ function raids(S: State, gains: Gains): Map<number, Power> {
   return out;
 }
 
+/**
+ * Trade routes: first the ones their owners chose, then every free slot takes the most populous free partner.
+ * Income goes to the exporter, or to a raider at either end, and the receiver grows warmer to the exporter.
+ */
 export function tradePhase(S: State, outs: Map<number, Out>, gains: Gains = new Map()) {
   const t = R.trade;
   const byPop = S.systems.filter(s => s.owner >= 0).sort((a, b) => b.pop - a.pop || a.id - b.id);
@@ -186,35 +190,35 @@ export function tradePhase(S: State, outs: Map<number, Out>, gains: Gains = new 
   const raided = raids(S, gains);
   for (const E of S.empires) {
     if (!E.alive) continue;
-    const e = E.id, civ = civOf(S, e), sup = supply(S, e, TRADE_RANGE);
-    const partners = byPop.filter(s => {
-      const o = s.owner;
-      if (o === e) return false;
-      const r = rel(S, e, o);
-      if (!r || r.s === WAR || !(r.trade || (!isEmpire(o) && (r.s === FRIENDSHIP || r.s === AFFILIATION)))) return false;
-      return sup[cell(S, s.x, s.y)] === 1;
-    });
-    if (!partners.length) continue;
-    const taken = new Set<number>();
-    for (const s of byPop) {
-      if (s.owner !== e) continue;
+    const e = E.id;
+    const partners = byPop.filter(s => tradePartner(S, e, s.owner));
+    const sources = byPop.filter(s => s.owner === e);
+    const taken = new Set<number>(), warmed = new Set<Power>(), used = new Map<number, number>();
+    const slots = new Map(sources.map(s => [s.id, routeSlots(S, s, outs.get(s.id)?.bonus ?? {})]));
+    const run = (s: System, d: System) => {
+      taken.add(d.id); used.set(s.id, (used.get(s.id) ?? 0) + 1);
       const out = outs.get(s.id);
-      let routes = Math.floor(s.pop / civ.tradePopReq) + (out?.bonus.TradeRoutes ?? 0) + trait(S, e, 'tradeRoutes');
-      if (s.pop < civ.tradePopReq) routes = out?.bonus.TradeRoutes ?? 0;
-      for (const d of partners) {
-        if (routes <= 0) break;
-        if (taken.has(d.id) || !supply(S, d.owner, TRADE_RANGE)[cell(S, s.x, s.y)]) continue;
-        taken.add(d.id); routes--;
-        const income = Math.floor(Math.floor((s.pop * t.sourcePermille + d.pop * t.targetPermille) / 1000) * (100 + (out?.bonus.PercentTradeIncome ?? 0)) / 100);
-        // a raided system's routes pay the raider; routes into a raided system pay nobody
-        const raider = raided.get(s.id);
-        if (raider !== undefined) S.empires[raider].trade += income;
-        else if (!raided.has(d.id)) {
-          E.trade += income;
-          const g = gains.get(s.id);
-          if (g) g.total += income;
-        }
-      }
+      const income = Math.floor(Math.floor((s.pop * t.sourcePermille + d.pop * t.targetPermille) / 1000) * (100 + (out?.bonus.PercentTradeIncome ?? 0)) / 100);
+      if (!warmed.has(d.owner)) { warmed.add(d.owner); warm(S, d.owner, e); }
+      // a raider at either end takes the whole of the route's credits
+      const raider = raided.get(s.id) ?? raided.get(d.id);
+      if (raider !== undefined) { S.empires[raider].trade += income; return; }
+      E.trade += income;
+      const g = gains.get(s.id);
+      if (g) g.total += income;
+    };
+    const room = (s: System) => slots.get(s.id)! - (used.get(s.id) ?? 0);
+    for (const s of sources) {
+      if (!s.routes) continue;
+      // a chosen route that can no longer run is dropped
+      s.routes = s.routes.filter(id => routeValid(S, s, S.systems[id]));
+      for (const id of s.routes) if (room(s) > 0 && !taken.has(id)) run(s, S.systems[id]);
+      if (!s.routes.length) delete s.routes;
+    }
+    if (!partners.length) continue;
+    for (const s of sources) for (const d of partners) {
+      if (room(s) <= 0) break;
+      if (!taken.has(d.id) && routeValid(S, s, d)) run(s, d);
     }
   }
   for (const E of S.empires) E.credits += E.trade;
@@ -268,8 +272,7 @@ export function researchPhase(S: State, outs: Map<number, Out>) {
       wide += out.bonus.PercentResearchEmpireWide ?? 0;
       for (let f = 0; f < FIELDS.length; f++) field[f] += out.bonus[FIELD_BONUS[f]] ?? 0;
     }
-    const pacts = S.empires.filter(o => o.id !== E.id && rel(S, E.id, o.id)?.research).length;
-    pts = Math.floor(pts * (100 + trait(S, E.id, 'researchPct') + wide + pacts * R.research.pactPct) / 100);
+    pts = Math.floor(pts * (100 + trait(S, E.id, 'researchPct') + wide) / 100);
     const total = E.sliders.reduce((a, b) => a + b, 0) || 1;
     for (let f = 0; f < FIELDS.length; f++) {
       E.res[f] += Math.floor(Math.floor(pts * E.sliders[f] / total) * (100 + field[f]) / 100);

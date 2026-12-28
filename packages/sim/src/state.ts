@@ -3,7 +3,8 @@ import { CIVS, G, ITEMS, NE, R, TAB, FIELDS, NC, FOOD, INDUSTRY, ENERGY, RESEARC
 import type { Civ, Item, Planet } from './data.ts';
 import type { State, System, Fleet, QItem, Power, Rel } from './types.ts';
 
-export const WAR = 1, NEUTRAL = 2, NONAGGRESSION = 3, FRIENDSHIP = 4, DEFENSE = 5, ALLIANCE = 6, AFFILIATION = 7, MEMBERSHIP = 8, SUBJUGATED = 9;
+/** Treaty statuses, in order of closeness from Non-Aggression to Alliance. No entry means No Contact. */
+export const WAR = 1, NEUTRAL = 2, NONAGGRESSION = 3, FRIENDSHIP = 4, AFFILIATION = 5, ALLIANCE = 6, MEMBERSHIP = 7, SUBJUGATED = 8;
 export const isEmpire = (p: Power) => p >= 0 && p < NE;
 export const civIndex = (S: State, p: Power) => p < NE ? p : S.minors[p - NE].civ;
 export const civOf = (S: State, p: Power): Civ => CIVS[civIndex(S, p)];
@@ -18,7 +19,7 @@ export function isqrt(n: number) { let x = Math.floor(Math.sqrt(n)); while (x * 
 const relKey = (a: Power, b: Power) => a < b ? `${a}:${b}` : `${b}:${a}`;
 export const rel = (S: State, a: Power, b: Power): Rel | undefined => S.rel[relKey(a, b)];
 export function relMake(S: State, a: Power, b: Power): Rel {
-  return S.rel[relKey(a, b)] ??= { s: NEUTRAL, trade: false, research: false, until: 0, tradeUntil: 0, researchUntil: 0, gift: 0 };
+  return S.rel[relKey(a, b)] ??= { s: NEUTRAL, until: 0, gift: 0 };
 }
 export const status = (S: State, a: Power, b: Power) => S.rel[relKey(a, b)]?.s ?? 0;
 export const hostile = (S: State, a: Power, b: Power) => a !== b && a >= 0 && b >= 0 && status(S, a, b) === WAR;
@@ -27,7 +28,7 @@ export const hostile = (S: State, a: Power, b: Power) => a !== b && a >= 0 && b 
 export function canRaid(S: State, raider: Power, other: Power): boolean {
   if (raider === other || raider < 0 || other < 0) return false;
   const r = rel(S, raider, other);
-  return !r || r.s === WAR || (r.s <= NEUTRAL && !r.trade && !r.research);
+  return !r || r.s <= NEUTRAL;
 }
 /** The system a fleet is raiding now: the foreign target of its raid order, at most one sector away. */
 export function raidTarget(S: State, f: Fleet): System | null {
@@ -303,21 +304,44 @@ export const fleetCloak = (S: State, f: Fleet) => Math.min(...f.ships.map(s => c
 export const fieldIndex = (name: string) => FIELDS.indexOf(name);
 
 // ---- supply and paths
-type Cache = { ver: number; supply: Map<number, Uint8Array>; paths: Map<number, Int16Array> };
+type Cache = { ver: number; supply: Map<number, Uint8Array>; paths: Map<number, Int16Array>; barred: Map<number, Uint8Array> };
 const caches = new WeakMap<State, Cache>();
 function cacheOf(S: State): Cache {
   let c = caches.get(S);
-  if (!c || c.ver !== S.supplyVer) caches.set(S, c = { ver: S.supplyVer, supply: new Map(), paths: new Map() });
+  if (!c || c.ver !== S.supplyVer) caches.set(S, c = { ver: S.supplyVer, supply: new Map(), paths: new Map(), barred: new Map() });
   return c;
 }
 export const rangeOf = (i: number): number => R.ships.ranges[R.ships.range[ITEMS[i].type!]];
 /** A task force goes only as far as its shortest-ranged ship. */
 export const fleetRange = (f: Fleet) => Math.min(...f.ships.map(s => rangeOf(s.d)));
 export const TRADE_RANGE: number = R.ships.ranges[R.ships.tradeRange];
-/** Partners whose shipyards supply our ships. */
+/** Partners whose shipyards, outposts and starbases supply our ships. */
 export function sharesYards(S: State, a: Power, b: Power): boolean {
   const s = status(S, a, b);
-  return s === DEFENSE || s === ALLIANCE || s === AFFILIATION || s === MEMBERSHIP;
+  return s === AFFILIATION || s === ALLIANCE || s === MEMBERSHIP;
+}
+/** Allies and partners in a war pact see what the other sees. */
+export function sharesIntel(S: State, a: Power, b: Power): boolean {
+  if (a === b || !isEmpire(a) || !isEmpire(b)) return false;
+  const r = rel(S, a, b);
+  return !!r && r.s !== WAR && (r.s === ALLIANCE || !!r.pact);
+}
+/** Trade needs Friendship or closer; a power with the free-trade trait needs only to have met and not be at war. */
+export function tradePartner(S: State, exporter: Power, other: Power): boolean {
+  if (exporter === other || other < 0) return false;
+  const r = rel(S, exporter, other);
+  if (!r || r.s === WAR) return false;
+  return !!trait(S, exporter, 'freeTrade') || (r.s >= FRIENDSHIP && r.s <= ALLIANCE);
+}
+/** A route runs from a system to a partner's system, each inside the other side's supply. */
+export function routeValid(S: State, from: System, to: System): boolean {
+  return tradePartner(S, from.owner, to.owner) && to.pop > 0
+    && supply(S, from.owner, TRADE_RANGE)[cell(S, to.x, to.y)] === 1 && supply(S, to.owner, TRADE_RANGE)[cell(S, from.x, from.y)] === 1;
+}
+export function routeSlots(S: State, sys: System, bonus: Record<string, number> = output(S, sys).bonus): number {
+  if (!isEmpire(sys.owner)) return 0;
+  const req = CIVS[sys.owner].tradePopReq, extra = bonus.TradeRoutes ?? 0;
+  return sys.pop < req ? extra : Math.floor(sys.pop / req) + extra + trait(S, sys.owner, 'tradeRoutes');
 }
 export function markSquare(map: Uint8Array, w: number, h: number, x: number, y: number, r: number, v = 1) {
   for (let j = Math.max(0, y - r); j <= Math.min(h - 1, y + r); j++)
@@ -330,8 +354,22 @@ export function supply(S: State, p: Power, r: number): Uint8Array {
   if (!m) {
     m = new Uint8Array(S.w * S.h);
     for (const s of S.systems) if (s.owner === p || (s.owner >= 0 && hasYard(s) && sharesYards(S, p, s.owner))) markSquare(m, S.w, S.h, s.x, s.y, r);
-    for (const o of S.outposts) if (o.owner === p) markSquare(m, S.w, S.h, o.x, o.y, r);
+    for (const o of S.outposts) if (o.owner === p || sharesYards(S, p, o.owner)) markSquare(m, S.w, S.h, o.x, o.y, r);
     c.supply.set(key, m);
+  }
+  return m;
+}
+/** System sectors a power's ships may not enter: those of an empire it has a non-aggression or friendship treaty with. */
+export function barred(S: State, p: Power): Uint8Array {
+  const c = cacheOf(S);
+  let m = c.barred.get(p);
+  if (!m) {
+    m = new Uint8Array(S.w * S.h);
+    if (isEmpire(p)) for (const s of S.systems) if (s.owner !== p && isEmpire(s.owner)) {
+      const t = status(S, p, s.owner);
+      if (t === NONAGGRESSION || t === FRIENDSHIP) m[cell(S, s.x, s.y)] = 1;
+    }
+    c.barred.set(p, m);
   }
   return m;
 }
@@ -356,11 +394,11 @@ export function pathMap(S: State, p: Power, r: number, dest: number): Int16Array
   const c = cacheOf(S), key = (p * 16 + r) * 65536 + dest;
   let d = c.paths.get(key);
   if (d) return d;
-  const sup = supply(S, p, r), q = new Int32Array(S.w * S.h), nb: number[] = [];
+  const sup = supply(S, p, r), no = barred(S, p), q = new Int32Array(S.w * S.h), nb: number[] = [];
   d = new Int16Array(S.w * S.h).fill(-1);
-  if (sup[dest]) {
+  if (sup[dest] && !no[dest]) {
     let i = 0, j = 0; q[j++] = dest; d[dest] = 0;
-    while (i < j) { const at = q[i++]; for (const n of neighbors(S, at, nb)) if (d[n] < 0 && sup[n]) { d[n] = d[at] + 1; q[j++] = n; } }
+    while (i < j) { const at = q[i++]; for (const n of neighbors(S, at, nb)) if (d[n] < 0 && sup[n] && !no[n]) { d[n] = d[at] + 1; q[j++] = n; } }
   }
   if (c.paths.size > 1200) c.paths.clear();
   c.paths.set(key, d);
@@ -401,6 +439,7 @@ export function trimWorkers(sys: System) {
 }
 export function setOwner(S: State, sys: System, p: Power) {
   sys.owner = p; sys.queue = []; sys.prog = 0; sys.unrest = 0; sys.off = [];
+  delete sys.routes;
   if (p >= 0 && sys.pop > 0) sys.pop = Math.max(10, Math.min(sys.pop, maxPop(S, sys)));
   trimWorkers(sys);
   S.supplyVer++;

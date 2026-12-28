@@ -4,7 +4,8 @@ export { startBattle, playerBattles, stepBattle, hailBattle, battleView, battleO
 export type { BattleState, BattleForecast } from './combat.ts';
 export type { BattleOrders, Choice } from './battle.ts';
 export { aiOrders } from './ai.ts';
-export { intelChance } from './intel.ts';
+export { intelChance, empireStatus } from './intel.ts';
+export { judge, aims, sympathy, sympathyWord } from './diplomacy.ts';
 export { EVENTS } from './events.ts';
 export { legal } from './orders.ts';
 export { check, hash } from './check.ts';
