@@ -98,7 +98,8 @@ Tasks:
    - pinch, pan and zoom, with culling
 3. New-game screen: map size, starting tech, minor race count, and empire choice (five empires with their insignias). The difficulty bonus, if any, must be shown.
 4. PWA: installable, works offline, an Add to Home Screen prompt on iOS, and navigator.storage.persist() with its result shown.
-5. Layout shells for iPhone (full-screen map, bottom sheet, large End Turn button), iPad (map plus side panel) and computer (side panel plus turn report). Follow safe areas, 44-point touch targets, text scaling and reduced motion. No hover dependence.
+5. Follow the screen mocks in docs/mocks/ (start with docs/mocks/index.html) for layout and look.
+6. Layout shells for iPhone (full-screen map, bottom sheet, large End Turn button), iPad (map plus side panel) and computer (side panel plus turn report). Follow safe areas, 44-point touch targets, text scaling and reduced motion. No hover dependence.
 
 Checks:
 - The same seed gives the same map hash in Chromium and WebKit (Playwright). If cdn.playwright.dev is blocked, say so in the report, and test WebKit with the WebKitGTK MiniBrowser and WebDriver instead.
