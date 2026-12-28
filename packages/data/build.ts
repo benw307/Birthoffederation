@@ -95,6 +95,9 @@ const items = keys.map(k => {
   return it;
 });
 
+// ---- buildings the rules add to every civilization's list (rules sections 3 and 4)
+const added: number[] = R.addedBuildings.map((a: any) => items.push({ kind: 'building', tech: FIELDS.map(() => 0), ...a }) - 1);
+
 // ---- civilizations
 const civOut = civKeys.map(c => {
   const civ = civs[c], home = homes[c], emp = R.empires.find((e: any) => e.key === c);
@@ -117,7 +120,7 @@ const civOut = civKeys.map(c => {
       name: home?.name ?? civ.homeSystemName, star: home?.star ?? 'Yellow', bonuses: home?.bonuses ?? [],
       planets: (home?.planets ?? []).map((p: any) => p.MinNumberOfPlanets ? { random: [Number(p.MinNumberOfPlanets), Number(p.MaxNumberOfPlanets)] } : { size: p.Size, type: p.Type, moons: p.moons?.length ?? 0 })
     },
-    tree: { ships: map(l.ships), buildings: map(l.buildings), yards: map(l.yards), batteries: map(l.batteries), stations: map(l.stations), facilities: fac }
+    tree: { ships: map(l.ships), buildings: [...map(l.buildings), ...added], yards: map(l.yards), batteries: map(l.batteries), stations: map(l.stations), facilities: fac }
   };
 }).filter(c => c.home.planets.length);
 
@@ -149,7 +152,8 @@ const moraleEvents = civOut.map(c => {
   const col = Math.max(0, me.columns.indexOf(c.key));
   return Object.fromEntries(Object.entries<string>(R.morale.events).map(([k, row]) => [k, me.rows[row]?.[col] ?? 0]));
 }).slice(0, R.empires.length);
-const labels = Object.values<any>(T.MoraleTables.MoraleLabels.rows).map(r => [r[0], r[1]]).sort((a, b) => a[0] - b[0]);
+// a label with no effect of its own is not a level: its band joins the one below
+const labels = Object.values<any>(T.MoraleTables.MoraleLabels.rows).map(r => [r[0], r[1]]).sort((a, b) => a[0] - b[0]).filter(r => r[1] in R.morale.effects);
 const sh = T.ShipTables;
 const rankNames = Object.values<any>(sh.ExperienceRanks.rows).sort((a, b) => a[0] - b[0]);
 const pct = (t: any, k: string) => Math.round(t.rows[k][0] * 100);

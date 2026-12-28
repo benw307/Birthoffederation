@@ -6,12 +6,13 @@ import { movementPhase, look } from './movement.ts';
 import { battlePhase, invasionPhase, playerBattles } from './combat.ts';
 import type { BattleState } from './combat.ts';
 import { foodPhase, productionPhase, tradePhase, researchPhase, upgradePhase } from './economy.ts';
-import { moralePhase } from './morale.ts';
+import { moralePhase, unrestPhase } from './morale.ts';
 import { diplomacyPhase } from './diplomacy.ts';
 import { victoryPhase } from './victory.ts';
 import { intelligencePhase } from './intel.ts';
 import { eventsPhase } from './events.ts';
 import { aiOrders } from './ai.ts';
+import type { Gains } from './economy.ts';
 import type { Out } from './state.ts';
 import type { State, Order } from './types.ts';
 
@@ -50,8 +51,9 @@ export function resolveTurn(S: State, ordersByEmpire: (Order[] | undefined)[], o
   // 5-7. population and food, production and maintenance, trade
   foodPhase(S);
   const outs = new Map<number, Out>();
-  productionPhase(S, outs);
-  tradePhase(S, outs);
+  const gains: Gains = new Map();
+  productionPhase(S, outs, gains);
+  tradePhase(S, outs, gains);
   // 8. morale
   const targets = new Map<number, number>(), wide: number[] = Array(NE).fill(0);
   for (const s of S.systems) {
@@ -61,6 +63,7 @@ export function resolveTurn(S: State, ordersByEmpire: (Order[] | undefined)[], o
     if (o.bonus.MoraleEmpireWide && s.owner < NE) wide[s.owner] += o.bonus.MoraleEmpireWide;
   }
   moralePhase(S, targets, wide);
+  unrestPhase(S, gains);
   // 9. research
   researchPhase(S, outs);
   upgradePhase(S);

@@ -162,6 +162,7 @@ export function newGame(opts: { seed?: number; size?: string; turnLimit?: number
     s.work[3] = Math.max(0, Math.min(workers - s.work[0] - s.work[2] - s.work[1], s.fac[3]));
     const yard = c.tree.yards.find(i => G.items[i].tech.every((v: number, f: number) => startLevels()[f] >= v));
     if (yard !== undefined) s.built.push(yard);
+    s.built.push(G.items.findIndex((it: { key: string }) => it.key === R.homeRefinery));
   };
   for (let m = 0; m < g.minors.length; m++) S.minors.push({ civ: g.minors[m].civ, sys: g.minors[m].sys, member: -1, subjugated: false });
   for (let e = 0; e < NE; e++) {

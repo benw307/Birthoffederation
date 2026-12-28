@@ -1,5 +1,8 @@
-import { R, TAB } from './data.ts';
-import { cheb, civIndex, civOf, isEmpire, moraleLabel, setOwner } from './state.ts';
+import { ITEMS, R, TAB, NC } from './data.ts';
+import { bestTier, canQueue, cheb, civIndex, civOf, isEmpire, moraleLabel, output, setOwner, trimWorkers } from './state.ts';
+import { rng, mix } from './rng.ts';
+import type { Rand } from './rng.ts';
+import type { Gains } from './economy.ts';
 import type { State, System, Power } from './types.ts';
 
 export function shift(sys: System, cause: string, delta: number) {
@@ -52,5 +55,52 @@ export function moralePhase(S: State, targets: Map<number, number>, wide: number
         if (s.home === civIndex(S, p)) loseCapital(S, p);
       }
     } else s.unrest = 0;
+  }
+}
+
+const RIOTOUS = ['Rebellious', 'Defiant', 'Disgruntled'], HAPPY = ['Loyal', 'Fanatic'];
+/** A riot wrecks facilities and buildings. Shipyards are in orbit and out of a mob's reach. */
+function riot(s: System, rand: Rand) {
+  for (let n = 0; n < R.morale.unrest.riotStructures; n++) {
+    const built = s.built.filter(i => ITEMS[i].kind !== 'yard');
+    let k = rand(Math.max(1, s.fac.reduce((a, b) => a + b, 0) + built.length));
+    const c = s.fac.findIndex(v => (k -= v) < 0);
+    if (c >= 0) { s.fac[c]--; s.work[c] = Math.min(s.work[c], s.fac[c]); }
+    else if (k < built.length) { const i = built[k]; s.built = s.built.filter(b => b !== i); s.off = s.off.filter(b => b !== i); }
+  }
+  trimWorkers(s);
+}
+/**
+ * Riots in unhappy systems and booms in contented ones (rules section 4). Each system rolls its own generator,
+ * so no other stream moves. The log gives the morale level that caused the event.
+ */
+export function unrestPhase(S: State, gains: Gains) {
+  const U = R.morale.unrest;
+  for (const s of S.systems) {
+    if (s.owner < 0 || s.pop <= 0) continue;
+    const level = moraleLabel(s.morale), bad = RIOTOUS.includes(level);
+    if (!bad && !HAPPY.includes(level)) continue;
+    const rand = rng(mix(S.seed, S.turn, 0x0b0e, s.id));
+    // countermeasures cut the chance of a riot
+    const guard = bad ? output(S, s).bonus.UnrestGuard ?? 0 : 0;
+    if (rand(1000) >= Math.floor(U.chancePct * 10 * (100 - guard) / 100)) continue;
+    let kind = 'riot';
+    if (bad) riot(s, rand);
+    else {
+      const room: number[] = [];
+      for (let c = 0; c < NC; c++) if (canQueue(S, s, { k: 'fac', c })) room.push(c);
+      if (rand(2) === 0 && room.length) {
+        kind = 'buildingBoom';
+        const c = room[rand(room.length)];
+        if (!s.fac[c]) s.tier[c] = bestTier(S, s.owner, c);
+        s.fac[c]++;
+      } else {
+        kind = 'economicBoom';
+        // the system's credits for this turn are paid a second time
+        const extra = gains.get(s.id)?.total ?? 0;
+        if (isEmpire(s.owner)) { S.empires[s.owner].credits += extra; S.empires[s.owner].income += extra; }
+      }
+    }
+    S.log.push({ e: s.owner, k: kind, at: s.id, ev: level });
   }
 }

@@ -51,7 +51,7 @@
   "roleGroups": { "Command": 0, "HeavyCruiser": 0, "Cruiser": 1, "StrikeCruiser": 1, "FastAttack": 2, "Scout": 3, "Colony": 3, "Transport": 3 },
   "economy": {
     "popPerWorker": 10, "foodPer10Pop": 10, "foodStoreTurns": 10, "startPopPct": 60, "minorPopPct": 60,
-    "taxPct": 40, "buyMult": 2, "queueMax": 5, "colonyShipCostPct": 60,
+    "taxPct": 40, "buyMult": 1, "tradeGoodsIndustry": 2, "freeSupportPop": 20, "queueMax": 5, "colonyShipCostPct": 60,
     "starveFactorPct": 10,
     "startFacilities": [0, 6, 4, 3, 1],
     "colonyFacilities": [2, 1, 1, 0, 0],
@@ -60,7 +60,7 @@
   "fleet": { "cap": 12, "maxFleets": 24, "startShips": ["Scout", "Scout", "Colony"] },
   "morale": {
     "min": 0, "max": 220,
-    "effects": { "Rebellious": -50, "Defiant": -30, "Disgruntled": -15, "Apathetic": -5, "Content": 0, "Pleased": 5, "Devoted": 10, "Loyal": 15, "Fanatic": 20 },
+    "effects": { "Rebellious": -50, "Defiant": -30, "Disgruntled": -15, "Apathetic": -5, "Content": 0, "Pleased": 5, "Loyal": 15, "Fanatic": 20 },
     "revoltTurns": 3, "revoltRadius": 4, "revoltEvent": "loseSystem", "buildingTargetStep": 10, "conquered": 40, "brokePenalty": 1, "longPeaceEvery": 5,
     "events": {
       "colonize": "ColonizeSystem", "winBattle": "WinMinorBattle", "winMajor": "WinMajorBattle", "loseBattle": "LoseMinorBattle", "loseMajor": "LoseMajorBattle",
@@ -69,7 +69,8 @@
       "declareWar": "DeclareWarOnNeutralEmpire", "warDeclared": "WarDeclaredByNeutralEmpire", "subjugate": "SubjugateSystem",
       "eliminate": "EliminateEmpire", "breakTreaty": "BreakTreaty", "bombarded": "SufferBombardmentOfSystem"
     },
-    "majorBattleShips": 8
+    "majorBattleShips": 8,
+    "unrest": { "chancePct": 5, "riotStructures": 2 }
   },
   "research": { "pactPct": 5 },
   "battle": {
@@ -106,6 +107,11 @@
   },
   "events": { "startTurn": 20, "chancePct": 25 },
   "bonuses": { "experienceRank": 2 },
+  "addedBuildings": [
+    { "key": "DILITHIUM_REFINERY", "name": "Dilithium Refinery", "cost": 400, "energy": 0, "restrict": ["OnePerSystem", "RefinerySite"], "bonus": [["Dilithium", 1]] },
+    { "key": "COUNTERMEASURES", "name": "Security Countermeasures", "cost": 300, "energy": 0, "restrict": ["OnePerSystem"], "bonus": [["UnrestGuard", 50]] }
+  ],
+  "homeRefinery": "DILITHIUM_REFINERY", "countermeasures": "COUNTERMEASURES",
   "inactiveBonuses": {
     "PercentRawMaterials": "Raw materials are folded into build cost (rules section 3).",
     "RawMaterials": "Raw materials are folded into build cost (rules section 3).",
@@ -115,5 +121,5 @@
     "JammingRange": "No rule lets a building jam an enemy's scans."
   },
   "victory": { "turnLimit": 400, "popPct": 60, "popTurns": 10, "surrenderPct": 10, "surrenderTurns": 15, "surrenderPopDivisor": 2 },
-  "ai": { "budget": 2000, "postureEvery": 10, "influenceEvery": 5, "maxFronts": 6, "maxTargets": 12, "upkeepPct": 50, "systemsPerYard": 5, "scouts": 2, "transports": 1, "systemsPerStarbase": 10, "raidPct": 40, "raidWithFleets": 2, "outpostWhenFree": 10, "colonyShips": 2, "intelSecurity": 60, "intelEvery": 8, "developTurns": 12, "developTurnsExpanding": 5, "reserve": 800, "attackRatioPct": 150 }
+  "ai": { "budget": 2000, "postureEvery": 10, "influenceEvery": 5, "maxFronts": 6, "maxTargets": 12, "upkeepPct": 50, "systemsPerYard": 5, "scouts": 2, "transports": 1, "systemsPerStarbase": 10, "raidPct": 40, "fuelValue": 150, "spareRefineries": 3, "raidWithFleets": 2, "outpostWhenFree": 10, "colonyShips": 2, "intelSecurity": 60, "intelEvery": 8, "developTurns": 12, "developTurnsExpanding": 5, "reserve": 800, "attackRatioPct": 150 }
 }

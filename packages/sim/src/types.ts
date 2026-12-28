@@ -44,6 +44,7 @@ export type Order =
   | { t: 'scrap'; fleet: number; ship: number }
   | { t: 'queue'; sys: number; queue: QItem[] }
   | { t: 'buy'; sys: number }
+  | { t: 'demolish'; sys: number; fac?: number; item?: number }
   | { t: 'workers'; sys: number; workers: number[] }
   | { t: 'governor'; sys: number; focus: string | null }
   | { t: 'switch'; sys: number; item: number; on: boolean }

@@ -1,10 +1,14 @@
 // Colony automation. It only ever produces orders a player could give.
 import { CIVS, ITEMS, NE, R, NC } from './data.ts';
-import { available, canQueue, civOf, hasYard, pickYard, itemCost, output, unitOut, canBuildItem, isWarship } from './state.ts';
+import { available, canQueue, civOf, hasYard, pickYard, itemCost, output, unitOut, canBuildItem, isWarship, moraleLabel, refineries } from './state.ts';
 import type { Out } from './state.ts';
 import type { State, System, Order, QItem } from './types.ts';
 
 const F = 0, I = 1, E = 2, Rs = 3, In = 4;
+
+const added = (key: string) => ITEMS.findIndex(it => it.key === key);
+export const REFINERY = added(R.homeRefinery), GUARD = added(R.countermeasures);
+const UNHAPPY = ['Rebellious', 'Defiant', 'Disgruntled', 'Apathetic'];
 
 export function workerPlan(S: State, s: System, out: Out): number[] {
   const eco = R.economy, W = Math.floor(s.pop / eco.popPerWorker), work = Array(NC).fill(0);
@@ -35,6 +39,9 @@ export function pickBuild(S: State, s: System, out: Out): QItem | null {
   if (s.fac[F] * foodPer < need + Math.ceil(need / 5)) { const q = fac(F); if (q) return q; }
   if (s.fac[I] < Math.min(2, W)) { const q = fac(I); if (q) return q; }
   if (out.energy < out.demand) { const q = fac(E); if (q) return q; }
+  // a refinery wherever one can stand: each lets one more ship be built
+  if (can({ k: 'item', i: REFINERY })) return { k: 'item', i: REFINERY };
+  if (UNHAPPY.includes(moraleLabel(s.morale)) && can({ k: 'item', i: GUARD })) return { k: 'item', i: GUARD };
   // upgrades pay for themselves, cheapest first
   let best: QItem | null = null, cost = 1e9;
   for (const c of [F, I, focus === 'research' ? Rs : focus === 'intel' ? In : I]) {
@@ -59,6 +66,8 @@ export function pickBuild(S: State, s: System, out: Out): QItem | null {
   const buildings = s.civ >= 0 && s.civ !== s.owner ? [...c.tree.buildings, ...nativeBuildings(s)] : c.tree.buildings;
   for (const i of buildings) {
     const it = ITEMS[i];
+    // a complex that ties up a refinery only where there are several
+    if (it.bonus!.some(b => b[0] === R.fuelResource && b[1] < 0) && refineries(S, s.owner) < R.ai.spareRefineries) continue;
     if (it.cost <= ind * 40 && it.bonus!.length && canBuildItem(S, s, i)) return { k: 'item', i };
   }
   if (W > s.fac[I]) return fac(I);

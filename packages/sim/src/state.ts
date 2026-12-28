@@ -169,12 +169,26 @@ function covers(have: number, want: number): boolean { return have === want || (
 export function hasYard(sys: System) { return sys.built.some(i => ITEMS[i].kind === 'yard'); }
 
 const FUEL: string = R.fuelResource;
-export function hasFuel(S: State, sys: System): boolean {
-  if (sys.bonuses.includes(FUEL) || sys.built.some(i => (ITEMS[i].bonus ?? []).some(b => b[0] === FUEL))) return true;
-  if (!isEmpire(sys.owner)) return true;
-  // RULES-GAP: "a trade route to one" is read as: trade between own systems, one fuel source inside supply serves them all
-  return S.systems.some(o => o.owner === sys.owner && o.bonuses.includes(FUEL));
+/** Refineries and mines of a power. Each one lets one ship with a dilithium cost be under construction (rules section 3). */
+export const refineries = (S: State, p: Power): number => Math.max(0, empireBonus(S, p, FUEL));
+/** Queue places a shipyard's slots would work on this turn: the head, then further ships it may build now. */
+export function slotShips(S: State, sys: System, out: Out): number[] {
+  const at: number[] = [];
+  for (let k = 0; k < sys.queue.length && at.length < out.slots; k++) {
+    const q = sys.queue[k];
+    if (q.k === 'item' && ITEMS[q.i].kind === 'ship' && (!k || canQueue(S, sys, q))) at.push(k);
+  }
+  return at;
 }
+/** Maintenance a power pays each turn. Its population supports some ship maintenance free (rules section 6). */
+export function upkeep(S: State, p: Power): number {
+  let ships = 0, stations = 0, pop = 0;
+  for (const f of S.fleets) if (f.owner === p) for (const x of f.ships) ships += ITEMS[x.d].maint!;
+  for (const o of S.outposts) if (o.owner === p) stations += ITEMS[o.d].maint!;
+  for (const s of S.systems) if (s.owner === p) pop += s.pop;
+  return Math.max(0, ships - freeSupport(pop)) + stations;
+}
+export const freeSupport = (pop: number): number => Math.floor(pop / R.economy.freeSupportPop);
 
 function restrictionOk(S: State, sys: System, i: number): boolean {
   const it = ITEMS[i], p = sys.owner;
@@ -185,6 +199,8 @@ function restrictionOk(S: State, sys: System, i: number): boolean {
     else if (r === 'ConqueredSystem' && !(sys.civ >= 0 && sys.civ !== p)) return false;
     else if (r === 'MemberSystem' && !S.minors.some(m => m.sys === sys.id && m.member === p)) return false;
     else if (r === `${FUEL}Bonus` && !sys.bonuses.includes(FUEL)) return false;
+    // a deposit, or a race's own homeworld, so that no race is locked out of building ships
+    else if (r === 'RefinerySite' && !sys.bonuses.includes(FUEL) && sys.home !== civIndex(S, p)) return false;
     else if (r === 'RawMaterialsBonus' && !sys.bonuses.includes('RawMaterials')) return false;
     else if (r === 'Moons' && !sys.planets.some(pl => pl.moons > 0)) return false;
     else if (r === 'Asteroids' && !sys.planets.some(pl => pl.type === 'Asteroids')) return false;
@@ -208,7 +224,7 @@ export function canBuildItem(S: State, sys: System, i: number): boolean {
     if (sys.built.some(b => ITEMS[b].kind === 'yard' && (b === i || ITEMS[b].tech[0] >= it.tech[0]))) return false;
   }
   if (it.kind === 'battery' && sys.batteries.length >= R.economy.maxBatteries && !sys.batteries.some(b => (it.obs ?? []).includes(b))) return false;
-  if (it.kind === 'ship' && (!hasYard(sys) || (it.dil && !hasFuel(S, sys)))) return false;
+  if (it.kind === 'ship' && !hasYard(sys)) return false;
   if (it.pre && !it.pre.some(g => g.some(want => sys.built.some(b => covers(b, want))))) return false;
   return true;
 }
@@ -226,7 +242,15 @@ export function itemCost(S: State, sys: System, q: QItem): number {
   if (q.k === 'item') return ITEMS[q.i].cost;
   const chain = civOf(S, sys.owner).tree.facilities[q.c];
   if (q.k === 'fac') return ITEMS[chain[Math.min(sys.fac[q.c] ? sys.tier[q.c] : bestTier(S, sys.owner, q.c), chain.length - 1)]].cost;
-  return sys.fac[q.c] * ITEMS[chain[Math.min(sys.tier[q.c] + 1, chain.length - 1)]].cost;
+  // every structure of the type pays the difference, staffed or not
+  const tier = (t: number) => ITEMS[chain[Math.min(t, chain.length - 1)]].cost;
+  return sys.fac[q.c] * Math.max(0, tier(sys.tier[q.c] + 1) - tier(sys.tier[q.c]));
+}
+/** Credits for taking a facility or building apart. */
+export function scrapValue(S: State, sys: System, what: { fac?: number; item?: number }): number {
+  const chain = what.fac === undefined ? null : civOf(S, sys.owner).tree.facilities[what.fac];
+  const cost = ITEMS[chain ? chain[Math.min(sys.tier[what.fac!], chain.length - 1)] : what.item!].cost;
+  return Math.floor(cost * R.scrapRefundPct * (100 + localBonus(S, sys, 'PercentScrapping')) / 10000);
 }
 export function buyCost(S: State, sys: System): number {
   return sys.queue.length ? Math.max(0, itemCost(S, sys, sys.queue[0]) - sys.prog) * R.economy.buyMult : 0;

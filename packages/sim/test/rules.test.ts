@@ -135,7 +135,10 @@ test('a shipyard builds one ship in each powered slot, up to the slot output', (
   const two = CIVS[0].tree.yards.find(i => ITEMS[i].slots === 2)!;
   assert.ok(canBuildItem(S, s, two), 'the home system has the first-class yard it needs');
   assert.strictEqual(pickYard(S, s), two);
-  s.built = [two];
+  // two ships under construction need two refineries: the second stands in another system
+  const refinery = ITEMS.findIndex(it => it.key === R.homeRefinery);
+  s.built = [two, refinery];
+  grant(S, 0, 1)[0].built = [refinery];
   s.pop = 1000; s.morale = 110; s.fac = [20, 40, 40, 0, 0]; s.work = [20, 40, 40, 0, 0]; s.tier = [3, 3, 3, 0, 0];
   const d = CIVS[0].tree.ships.find(i => ITEMS[i].role === 'Scout')!;
   s.queue = [{ k: 'item', i: d }, { k: 'item', i: d }, { k: 'item', i: d }];

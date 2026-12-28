@@ -2,7 +2,7 @@ import { ITEMS, NE, R, NC } from './data.ts';
 import { ORDERS } from './battle.ts';
 import { INTEL_MODES } from './intel.ts';
 import { MINOR_KINDS, EMPIRE_KINDS, accept, declareWar, remember } from './diplomacy.ts';
-import { buyCost, canQueue, canRaid, canRaidShip, armedShip, canTerraform, cheb, empireBonus, cell, cloakOf, fleetRange, hasRole, isEmpire, itemCost, localBonus, neighbors, rel, relMake, stationDesign, status, supply, fleetCount, fleetSlot, fleetsFull, sysAt, trait, trainCap, trainingGround, wormholeAt, WAR, MEMBERSHIP } from './state.ts';
+import { buyCost, canQueue, canRaid, canRaidShip, armedShip, canTerraform, cheb, empireBonus, cell, cloakOf, fleetRange, hasRole, isEmpire, itemCost, localBonus, neighbors, rel, relMake, stationDesign, status, supply, fleetCount, fleetSlot, fleetsFull, refineries, scrapValue, sysAt, trait, trainCap, trainingGround, wormholeAt, WAR, MEMBERSHIP } from './state.ts';
 import type { State, Order, Power, QItem } from './types.ts';
 
 export const FLEET_ORDERS = ['move', 'attack', 'avoid', 'engage', 'buildOutpost', 'buildStarbase', 'colonize', 'wormhole', 'intercept', 'raid', 'terraform', 'train'];
@@ -71,7 +71,17 @@ export function legal(S: State, p: Power, o: Order): boolean {
       if (!s || !isEmpire(p) || !s.queue.length || !canQueue(S, s, s.queue[0])) return false;
       const q = s.queue[0];
       if (q.k === 'item' && ITEMS[q.i].kind === 'ship' && !fleetSlot(S, p, s.x, s.y)) return false;
+      // a bought ship still takes a refinery for the turn it is finished
+      if (q.k === 'item' && ITEMS[q.i].dil) {
+        const paid = S.systems.filter(x => x.owner === p && x !== s && x.queue[0]?.k === 'item' && ITEMS[x.queue[0].i].kind === 'ship' && x.prog >= itemCost(S, x, x.queue[0])).length;
+        if (refineries(S, p) <= paid) return false;
+      }
       return !S.empires[p].broke && S.empires[p].credits >= buyCost(S, s);
+    }
+    case 'demolish': {
+      const s = system(o.sys);
+      if (!s || !isEmpire(p) || (o.fac === undefined) === (o.item === undefined)) return false;
+      return o.fac !== undefined ? int(o.fac) && o.fac >= 0 && o.fac < NC && s.fac[o.fac] > 0 : s.built.includes(o.item!) || s.batteries.includes(o.item!);
     }
     case 'workers': {
       const s = system(o.sys);
@@ -161,6 +171,18 @@ export function apply(S: State, p: Power, o: Order): boolean {
       break;
     }
     case 'buy': { const s = S.systems[o.sys]; S.empires[p].credits -= buyCost(S, s); s.prog = itemCost(S, s, s.queue[0]); break; }
+    case 'demolish': {
+      const s = S.systems[o.sys];
+      S.empires[p].credits += scrapValue(S, s, o);
+      if (o.fac !== undefined) { s.fac[o.fac]--; s.work[o.fac] = Math.min(s.work[o.fac], s.fac[o.fac]); }
+      else if (s.batteries.includes(o.item!)) s.batteries.splice(s.batteries.indexOf(o.item!), 1);
+      else {
+        s.built = s.built.filter(i => i !== o.item);
+        s.off = s.off.filter(i => i !== o.item);
+        if (ITEMS[o.item!].kind === 'yard') S.supplyVer++;
+      }
+      break;
+    }
     case 'workers': S.systems[o.sys].work = o.workers.slice(); break;
     case 'governor': S.systems[o.sys].focus = o.focus; break;
     case 'switch': { const s = S.systems[o.sys]; s.off = s.off.filter(i => i !== o.item); if (!o.on) s.off.push(o.item); break; }

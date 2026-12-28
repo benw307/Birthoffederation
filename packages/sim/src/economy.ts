@@ -1,10 +1,10 @@
 // Population and food, production and maintenance, trade, research.
-import { CIVS, G, ITEMS, NE, R, TAB, FIELDS } from './data.ts';
-import { civOf, growthRate, isEmpire, isqrt, itemCost, maxPop, moraleMult, output, trait, canQueue, bestTier, supply, cell, raidTarget, canRaidShip, shipPower, rel, trimWorkers, fleetSlot, localBonus, empireBonus, available, canBuildItem, TRADE_RANGE, FRIENDSHIP, AFFILIATION, WAR } from './state.ts';
+import { CIVS, G, ITEMS, R, TAB, FIELDS } from './data.ts';
+import { civOf, growthRate, isEmpire, isqrt, itemCost, maxPop, moraleMult, output, trait, canQueue, bestTier, supply, cell, raidTarget, canRaidShip, shipPower, rel, trimWorkers, fleetSlot, localBonus, empireBonus, available, canBuildItem, slotShips, upkeep, TRADE_RANGE, FRIENDSHIP, AFFILIATION, WAR } from './state.ts';
 import { rng, mix } from './rng.ts';
 import { remember } from './diplomacy.ts';
 import type { Out } from './state.ts';
-import type { State, System, Power } from './types.ts';
+import type { State, System, Power, QItem } from './types.ts';
 
 export function foodPhase(S: State) {
   const eco = R.economy;
@@ -57,18 +57,20 @@ function complete(S: State, s: System, at = 0) {
   if (next?.k === 'item') delete next.p;
 }
 
+/** What a system's work brought in this turn: all its credits, and the part that was trade goods. */
+export type Gains = Map<number, { total: number; goods: number }>;
+
 /**
  * Ships at the head of the queue use the shipyard: one per active slot, each taking at most the slot's output.
  * Industry that no slot can take is lost.
  */
-function shipyard(S: State, s: System, out: Out) {
+function shipyard(S: State, s: System, out: Out, at: number[]) {
   const yard = ITEMS[out.yard], cap = Math.floor(yard.slotOut! * (100 + (out.bonus.PercentShipBuilding ?? 0)) / 100);
   const ready: number[] = [];
-  let industry = out.industry, used = 0;
-  for (let k = 0; k < s.queue.length && used < out.slots && industry > 0; k++) {
-    const q = s.queue[k];
-    if (q.k !== 'item' || ITEMS[q.i].kind !== 'ship' || (k && !canQueue(S, s, q))) continue;
-    used++;
+  let industry = out.industry;
+  for (const k of at) {
+    if (industry <= 0) break;
+    const q = s.queue[k] as QItem & { k: 'item' };
     const give = Math.min(industry, cap), cost = itemCost(S, s, q);
     industry -= give;
     const done = (k ? q.p ?? 0 : s.prog) + give;
@@ -83,18 +85,55 @@ function shipyard(S: State, s: System, out: Out) {
   }
 }
 
-export function productionPhase(S: State, outs: Map<number, Out>) {
+/**
+ * Hands out each power's refineries: one for each ship with a dilithium cost under construction. Bought ships
+ * come first, then those already started. Returns the queue places each shipyard may work on.
+ */
+function fuel(S: State, outs: Map<number, Out>): Map<number, number[]> {
+  const wants: { s: System; k: number; rank: number }[] = [], may = new Map<number, number[]>(), left = new Map<Power, number>();
+  for (const s of S.systems) {
+    const out = outs.get(s.id);
+    if (!out) continue;
+    left.set(s.owner, (left.get(s.owner) ?? 0) + (out.bonus[R.fuelResource] ?? 0));
+    const head = s.queue[0];
+    if (out.yard < 0 || head?.k !== 'item' || ITEMS[head.i].kind !== 'ship') continue;
+    may.set(s.id, []);
+    for (const k of slotShips(S, s, out)) {
+      const q = s.queue[k] as QItem & { k: 'item' }, done = k ? q.p ?? 0 : s.prog;
+      if (!ITEMS[q.i].dil) may.get(s.id)!.push(k);
+      else wants.push({ s, k, rank: done >= itemCost(S, s, q) ? 2 : done > 0 ? 1 : 0 });
+    }
+  }
+  wants.sort((a, b) => b.rank - a.rank || a.s.id - b.s.id || a.k - b.k);
+  for (const w of wants) {
+    const n = left.get(w.s.owner) ?? 0;
+    if (n <= 0) continue;
+    left.set(w.s.owner, n - 1);
+    may.get(w.s.id)!.push(w.k);
+  }
+  for (const at of may.values()) at.sort((a, b) => a - b);
+  return may;
+}
+
+export function productionPhase(S: State, outs: Map<number, Out>, gains: Gains = new Map()) {
   for (const E of S.empires) E.income = 0;
   const totalCredits = S.empires.map(E => empireBonus(S, E.id, 'PercentTotalCredits'));
   for (const s of S.systems) {
+    if (s.owner < 0) continue;
+    outs.set(s.id, output(S, s));
+    if (s.queue.length && !canQueue(S, s, s.queue[0])) { s.queue.shift(); s.prog = 0; }
+  }
+  const may = fuel(S, outs);
+  for (const s of S.systems) {
     const p = s.owner;
     if (p < 0) continue;
-    const out = output(S, s);
-    outs.set(s.id, out);
-    if (s.queue.length) {
+    const out = outs.get(s.id)!;
+    // with nothing queued the system makes trade goods
+    let goods = 0;
+    if (!s.queue.length) goods = Math.floor(out.industry / R.economy.tradeGoodsIndustry);
+    else {
       const q = s.queue[0];
-      if (!canQueue(S, s, q)) { s.queue.shift(); s.prog = 0; }
-      else if (q.k === 'item' && ITEMS[q.i].kind === 'ship') { if (out.yard >= 0) shipyard(S, s, out); }
+      if (q.k === 'item' && ITEMS[q.i].kind === 'ship') { if (out.yard >= 0) shipyard(S, s, out, may.get(s.id) ?? []); }
       else {
         s.prog += out.industry;
         if (s.prog >= itemCost(S, s, q)) complete(S, s);
@@ -102,21 +141,20 @@ export function productionPhase(S: State, outs: Map<number, Out>) {
     }
     if (isEmpire(p)) {
       const tax = Math.floor(Math.floor(s.pop * R.economy.taxPct / 100) * moraleMult(s.morale) / 100);
-      S.empires[p].income += Math.floor((tax + (out.bonus.Credits ?? 0)) * (100 + (out.bonus.PercentCredits ?? 0) + totalCredits[p] + trait(S, p, 'creditsPct')) / 100);
+      const total = goods + Math.floor((tax + (out.bonus.Credits ?? 0)) * (100 + (out.bonus.PercentCredits ?? 0) + totalCredits[p] + trait(S, p, 'creditsPct')) / 100);
+      S.empires[p].income += total;
+      gains.set(s.id, { total, goods });
     }
   }
-  const upkeep: number[] = Array(NE).fill(0);
-  for (const f of S.fleets) if (isEmpire(f.owner)) for (const x of f.ships) upkeep[f.owner] += ITEMS[x.d].maint!;
-  for (const o of S.outposts) if (isEmpire(o.owner)) upkeep[o.owner] += ITEMS[o.d].maint!;
   for (const E of S.empires) {
-    E.credits += E.income - upkeep[E.id];
+    E.credits += E.income - upkeep(S, E.id);
     E.broke = E.credits < 0;
     if (E.broke) E.credits = 0;
   }
 }
 
 /** Each raider at work rolls against the credits at stake. Returns the systems raided this turn and by whom. */
-function raids(S: State): Map<number, Power> {
+function raids(S: State, gains: Gains): Map<number, Power> {
   const out = new Map<number, Power>(), C = R.raid;
   for (const f of S.fleets) {
     const sys = raidTarget(S, f);
@@ -131,18 +169,21 @@ function raids(S: State): Map<number, Power> {
     out.set(sys.id, f.owner);
     const victim = isEmpire(sys.owner) ? S.empires[sys.owner] : null, loot = victim ? Math.min(sys.pop, victim.credits) : 0;
     if (victim) victim.credits -= loot;
-    S.empires[f.owner].credits += loot;
+    // the system's trade goods of this turn go with it
+    const g = gains.get(sys.id), goods = victim && g ? Math.min(g.goods, victim.credits) : 0;
+    if (goods) { victim!.credits -= goods; g!.total -= goods; }
+    S.empires[f.owner].credits += loot + goods;
     remember(S, sys.owner, f.owner, 'AttackedUs');
     S.log.push({ e: f.owner, k: 'raid', at: sys.id });
   }
   return out;
 }
 
-export function tradePhase(S: State, outs: Map<number, Out>) {
+export function tradePhase(S: State, outs: Map<number, Out>, gains: Gains = new Map()) {
   const t = R.trade;
   const byPop = S.systems.filter(s => s.owner >= 0).sort((a, b) => b.pop - a.pop || a.id - b.id);
   for (const E of S.empires) E.trade = 0;
-  const raided = raids(S);
+  const raided = raids(S, gains);
   for (const E of S.empires) {
     if (!E.alive) continue;
     const e = E.id, civ = civOf(S, e), sup = supply(S, e, TRADE_RANGE);
@@ -168,7 +209,11 @@ export function tradePhase(S: State, outs: Map<number, Out>) {
         // a raided system's routes pay the raider; routes into a raided system pay nobody
         const raider = raided.get(s.id);
         if (raider !== undefined) S.empires[raider].trade += income;
-        else if (!raided.has(d.id)) E.trade += income;
+        else if (!raided.has(d.id)) {
+          E.trade += income;
+          const g = gains.get(s.id);
+          if (g) g.total += income;
+        }
       }
     }
   }

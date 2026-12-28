@@ -2,9 +2,9 @@
 // produces orders that legal() accepts. Cost is bounded by an evaluation budget, never by time.
 import { ITEMS, NE, R } from './data.ts';
 import { mix, rng } from './rng.ts';
-import { available, basePop, cell, cheb, civOf, cloakOf, fleetPower, fleetRange, hasRole, hasYard, hasFuel, isWarship, rel, status, supply, shipPower, canRaidShip, canTerraform, stationDesign, trainingGround, trainCap, canBuildItem, pickYard, output, itemCost, buyCost, canQueue, WAR, NONAGGRESSION, FRIENDSHIP, AFFILIATION, DEFENSE, ALLIANCE } from './state.ts';
+import { available, basePop, cell, cheb, civOf, cloakOf, fleetPower, fleetRange, hasRole, hasYard, refineries, slotShips, freeSupport, upkeep as paid, isWarship, rel, status, supply, shipPower, canRaidShip, canTerraform, stationDesign, trainingGround, trainCap, canBuildItem, pickYard, output, itemCost, buyCost, canQueue, WAR, NONAGGRESSION, FRIENDSHIP, AFFILIATION, DEFENSE, ALLIANCE } from './state.ts';
 import { sight, visibleFleet } from './movement.ts';
-import { pickBuild } from './governor.ts';
+import { pickBuild, REFINERY } from './governor.ts';
 import { regard, strength, judge } from './diplomacy.ts';
 import { legal } from './orders.ts';
 import type { State, System, Fleet, Order, Power } from './types.ts';
@@ -106,20 +106,22 @@ export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 
     for (const s of mine) for (const q of s.queue) if (q.k === 'item' && ITEMS[q.i].role === role) n++;
     return n;
   };
-  let upkeep = 0;
-  for (const f of myFleets) for (const s of f.ships) upkeep += ITEMS[s.d].maint!;
-  for (const o of S.outposts) if (o.owner === e) upkeep += ITEMS[o.d].maint!;
+  let upkeep = paid(S, e);
+  const free20 = freeSupport(mine.reduce((a, s) => a + s.pop, 0));
   // ---- ships the realm can no longer pay for: an empire that has lost ground must shrink its fleet, or
   // empty coffers drag morale down until its systems revolt
   const takings = E.income + E.trade;
   if (E.credits < A.reserve && upkeep > takings) {
+    let ships0 = 0;
+    for (const f of myFleets) for (const s of f.ships) ships0 += ITEMS[s.d].maint!;
+    const stationCost = upkeep - Math.max(0, ships0 - free20);
     const gone = new Set<number>();
     // never a colony ship: it may be the empire's way back
     const ships = myFleets.flatMap(f => f.ships.map(s => ({ f, s }))).filter(x => ITEMS[x.s.d].maint! > 0 && ITEMS[x.s.d].role !== 'Colony')
       .sort((a, b) => ITEMS[b.s.d].maint! - ITEMS[a.s.d].maint! || a.s.id - b.s.id);
     for (const x of ships) {
       if (upkeep * 100 <= takings * A.upkeepPct || !spend()) break;
-      if (push({ t: 'scrap', fleet: x.f.id, ship: x.s.id })) { upkeep -= ITEMS[x.s.d].maint!; gone.add(x.s.id); }
+      if (push({ t: 'scrap', fleet: x.f.id, ship: x.s.id })) { ships0 -= ITEMS[x.s.d].maint!; upkeep = Math.max(0, ships0 - free20) + stationCost; gone.add(x.s.id); }
     }
     // the rest of this turn's orders must not rely on ships that are about to go
     if (gone.size) myFleets = myFleets.map(f => ({ ...f, ships: f.ships.filter(s => !gone.has(s.id)) })).filter(f => f.ships.length);
@@ -142,6 +144,10 @@ export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 
       if (i !== undefined && push({ t: 'queue', sys: s.id, queue: [{ k: 'item', i }] })) break;
     }
   }
+  // no more ships on the slips than there are refineries to supply them
+  const fuel = refineries(S, e);
+  let slips = 0;
+  for (const s of yards) slips += slotShips(S, s, output(S, s)).length;
   for (const s of yards) {
     const head = s.queue[0];
     // a dark shipyard needs a power plant before anything else
@@ -153,6 +159,7 @@ export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 
     if (!spend()) break;
     // finish a facility already under way before switching
     if (head && s.prog > 0) continue;
+    if (canQueue(S, s, { k: 'item', i: REFINERY }) && push({ t: 'queue', sys: s.id, queue: [{ k: 'item', i: REFINERY }] })) continue;
     // a better shipyard when this one can have it soon
     const better = pickYard(S, s);
     if (better !== undefined && ITEMS[better].cost <= Math.max(1, output(S, s).industry) * A.developTurns) {
@@ -165,6 +172,11 @@ export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 
       push({ t: 'queue', sys: s.id, queue: [dev] });
       continue;
     }
+    if (slips >= fuel) {
+      // every refinery is busy: develop instead, or make trade goods
+      if (dev && (dev.k !== 'item' || ITEMS[dev.i].kind !== 'ship')) push({ t: 'queue', sys: s.id, queue: [dev] });
+      continue;
+    }
     let d: number | undefined;
     if (have.Colony < wantColony && (d = bestOf('Colony')) !== undefined) have.Colony++;
     else if (have.Scout < A.scouts && (d = bestOf('Scout')) !== undefined) have.Scout++;
@@ -172,7 +184,7 @@ export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 
     else if (room()) {
       if (atWar && have.Transport < wantBuilder + A.transports + (mine.length >> 4) && (d = bestOf('Transport')) !== undefined) have.Transport++;
       else {
-        const war = designs.filter(i => isWarship(i) && (!ITEMS[i].dil || hasFuel(S, s)));
+        const war = designs.filter(i => isWarship(i));
         // the strongest design this yard can finish in reasonable time
         const ind = Math.max(1, output(S, s).industry);
         const quick = war.filter(i => ITEMS[i].cost <= ind * 25);
@@ -182,8 +194,8 @@ export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 
     if (d !== undefined && canBuildItem(S, s, d)) {
       // fill a larger yard's slots with warships; the other roles are built one at a time
       const slots = ITEMS[output(S, s).yard].slots!;
-      const n = isWarship(d) ? Math.max(1, Math.min(slots, R.economy.queueMax)) : 1;
-      if (push({ t: 'queue', sys: s.id, queue: Array.from({ length: n }, () => ({ k: 'item' as const, i: d })) })) upkeep += ITEMS[d].maint! * n;
+      const n = isWarship(d) ? Math.max(1, Math.min(slots, R.economy.queueMax, fuel - slips)) : 1;
+      if (push({ t: 'queue', sys: s.id, queue: Array.from({ length: n }, () => ({ k: 'item' as const, i: d })) })) { upkeep += ITEMS[d].maint! * n; slips += n; }
     }
   }
   // buy what is urgent when rich
@@ -192,11 +204,14 @@ export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 
   const urgent = (s: System) => s.queue[0]?.k === 'item' && ITEMS[(s.queue[0] as { i: number }).i].role === 'Colony' ? 0 : 1;
   // credits are saved for ships; a system builds its own facilities soon enough
   const ship = (s: System) => s.queue[0]?.k === 'item' && ITEMS[(s.queue[0] as { i: number }).i].kind === 'ship';
+  const refinery = (s: System) => s.queue[0]?.k === 'item' && s.queue[0].i === REFINERY;
+  // each ship bought takes a refinery, and legal() does not yet see this turn's other purchases
+  let pumps = refineries(S, e) - mine.filter(s => ship(s) && s.prog >= itemCost(S, s, s.queue[0])).length;
   for (const s of [...byPop].sort((a, b) => urgent(a) - urgent(b))) {
     if (orders.some(o => o.t === 'queue' && o.sys === s.id)) continue;
-    if (purse <= 0 || !ship(s) || !canQueue(S, s, s.queue[0]) || !spend()) continue;
+    if (purse <= 0 || !(refinery(s) || (ship(s) && pumps > 0)) || !canQueue(S, s, s.queue[0]) || !spend()) continue;
     const price = buyCost(S, s);
-    if (price > 0 && price <= purse && push({ t: 'buy', sys: s.id })) { purse -= price; spent += price; }
+    if (price > 0 && price <= purse && push({ t: 'buy', sys: s.id })) { purse -= price; spent += price; if (ship(s)) pumps--; }
   }
 
   // ---- fleets
@@ -284,7 +299,7 @@ export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 
       for (const s of free) {
         if (claimed.has(cell(S, s.x, s.y))) continue;
         if (n++ >= A.maxTargets * 4 || !spend()) break;
-        const v = basePop(civ, s) + (s.bonuses.includes(R.fuelResource) ? 80 : 0) - cheb(f.x, f.y, s.x, s.y) * 25;
+        const v = basePop(civ, s) + (s.bonuses.includes(R.fuelResource) ? A.fuelValue : 0) - cheb(f.x, f.y, s.x, s.y) * 25;
         if (v > score) { score = v; best = s; }
       }
       // if what we remember is out of date the order is refused: go and look, then choose again
