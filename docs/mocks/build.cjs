@@ -181,7 +181,7 @@ ${[['command','Ambassador class command ship',1,100,92],['cruiser','Constitution
 `.frame{position:relative;overflow:hidden}.frame>svg{position:absolute;inset:0}.lb{width:88px;font-size:12px}.orders{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding-top:4px}.orders .btn{border-radius:14px;line-height:1.1}.orders small{font-size:11px}`);
 
 // ---- 6 end turn ----
-const todo = [[ship('cruiser','accord',34),'1st Fleet is idle','At Vega &middot; 7 ships'],[ship('scout','accord',34),'Home guard is idle','At Sol &middot; 3 ships'],['&#9874;','Altair: build queue is empty','96 industry would be lost'],[ins('korvath',32),'The Klingons propose Non-Aggression','Expires in 3 turns'],['&#9876;','Battle at Antares','Your 2nd Fleet meets 6 Klingon ships']];
+const todo = [[ship('cruiser','accord',34),'1st Fleet is idle','At Vega &middot; 7 ships'],[ship('scout','accord',34),'Home guard is idle','At Sol &middot; 3 ships'],['&#9874;','Altair: build queue is empty','96 industry would be lost'],[ins('korvath',32),'The Klingons propose Non-Aggression','Expires in 3 turns'],['&#9876;','Battle at Antares','Your 2nd Fleet meets 8 Klingon ships']];
 out('endturn', 'End turn', `${gameTop()}
 <div class="stage"><div class="bgmap">${map('0 0 700 600',{selected:false})}</div>
 <div class="sheet dlg"><div class="grab narrow"></div><div class="row between"><div><h3>5 things need a decision</h3><div class="small dim">Turn 62. Everything else runs on standing orders.</div></div><span class="btn" aria-label="Close">&#10005;</span></div>
@@ -289,9 +289,13 @@ out('saves', 'Saves and settings', `<div class="top"><span class="btn" aria-labe
 `.banner{display:flex;gap:10px;align-items:center;border:2px solid var(--warn);border-radius:4px 16px;padding:8px 10px;background:#3a2a10}.set{display:grid;grid-template-columns:1fr 92px 92px;gap:6px;align-items:center;padding:2px 0}
 @media(max-width:500px){.main{gap:6px;padding:6px 8px;overflow:hidden}.line{padding:2px 0}.panel{padding-top:6px;padding-bottom:6px}h2{margin-bottom:2px}}`);
 
+// ---- combat flow ----
+require('./combat.cjs')({ out, ins, E, A });
+
 // ---- overview ----
 const SCREENS = require('./screens.cjs');
 const DEV = { iphone: 'iPhone', ipad: 'iPad', desktop: 'Computer' };
+const section = s => `<section class="panel"><h2>${s.title}</h2><p>${s.cap}</p><div class="shots">${s.shots.map(([d,f])=>`<figure><a href="png/${f}.png"><img src="png/${f}.png" alt="${s.title} on ${DEV[d]}" class="${d}"></a><figcaption class="dim small">${DEV[d]}</figcaption></figure>`).join('')}</div></section>`;
 out('index', 'UX mocks overview', `<div class="ov"><h1>Birth of the Federation: UX mocks</h1><p class="dim">Static mocks. Unofficial private fan project. Insignias, ships, stars and planets from BotF2 (CC BY-SA 2.0). Numbers are illustrative.</p>
-${SCREENS.map(s=>`<section class="panel"><h2>${s.title}</h2><p>${s.cap}</p><div class="shots">${s.shots.map(([d,f])=>`<figure><a href="png/${f}.png"><img src="png/${f}.png" alt="${s.title} on ${DEV[d]}" class="${d}"></a><figcaption class="dim small">${DEV[d]}</figcaption></figure>`).join('')}</div></section>`).join('')}</div>`,
+${SCREENS.filter(s=>!s.group).map(section).join('')}<h1>Combat</h1><p class="dim">The combat flow in order, from contact to invasion. Static frames: beams, torpedoes and explosions are frozen mid-round. Battlefields are drawn from a camera looking down at about 35 degrees.</p>${SCREENS.filter(s=>s.group==='Combat').map(section).join('')}</div>`,
 `html,body{height:auto;width:auto;overflow:auto}.app{display:block;padding:0!important}.app:before,.app:after{display:none!important}.ov{max-width:1400px;margin:0 auto;padding:20px;display:flex;flex-direction:column;gap:16px}.shots{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;margin-top:10px}.shots img{display:block;border:1px solid var(--line);border-radius:8px;max-width:100%}img.iphone{width:220px}img.ipad{width:440px}img.desktop{width:560px}`);

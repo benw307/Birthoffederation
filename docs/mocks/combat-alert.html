@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contact alert</title><link rel="stylesheet" href="mock.css"><style>
+.ctop h1{font-size:18px}.tac{display:block}
+.fieldbox{border:1px solid #3d5f9c;border-radius:4px 18px;overflow:hidden;box-shadow:0 0 24px #2b5dbb40;align-self:center;flex:none;line-height:0}
+.glow-accord{filter:drop-shadow(0 0 5px #6fb0ffaa)}.glow-korvath{filter:drop-shadow(0 0 5px #ff5a47aa)}.glow-veyl{filter:drop-shadow(0 0 5px #3fe096aa)}
+.fr{display:grid;grid-template-columns:56px 1fr auto;gap:8px;align-items:center;font-size:14px;line-height:1.2;border-top:1px solid #ffffff14}
+.side-k{--line:#8a4a35;--panel:#2a0d0f;--dim:#e0bcae;--accent:#f0a878;--gold:#e7ad66}.side-r{--line:#2f7a58;--panel:#0a241a;--dim:#b4dcc8;--accent:#54d39a;--gold:#b6f0a0}
+.odds2 .head{font-size:16px}.odds2 s{opacity:.65;font-weight:400}
+.bar3{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:4px 0;box-shadow:0 0 10px #7fe0a844}.bar3 i{display:block}.bar3 .w{background:var(--ok)}.bar3 .d{background:#9aa3b5}.bar3 .l{background:repeating-linear-gradient(45deg,#ff9a9a 0 5px,#d96b6b 5px 9px)}
+.play{display:grid;grid-template-columns:repeat(3,1fr) 1.4fr;gap:6px}
+.lg{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.3;padding:4px 0;border-top:1px solid #ffffff14}.lg .ins{margin-top:1px}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:14px;line-height:1.25}.box{width:26px;height:26px;border:2px solid var(--accent);border-radius:6px;flex:none;display:grid;place-items:center;font-weight:800}
+.rk{display:inline-block;border:1px solid var(--line);border-radius:9px;padding:0 7px;font-size:12px;white-space:nowrap}.rk.up{border-color:var(--gold);color:var(--gold);font-weight:700}
+.mbar{height:12px;border-radius:6px;background:#0008;border:1px solid var(--line);overflow:hidden}.mbar i{display:block;height:100%}
+.pbtns{display:grid;gap:8px}.btn.two{flex-direction:column;gap:0;white-space:normal;line-height:1.15;border-radius:16px}.btn.two small{font-size:12px}
+@media(max-width:500px){
+ .ctop{min-height:46px;padding-top:2px;padding-bottom:2px}.ctop h1{font-size:16px}
+ .cm{gap:6px!important;padding:6px 8px!important}.cm .panel{padding-top:6px;padding-bottom:6px}.cm>*{flex:none}
+ .btn.big{min-height:52px}.cm h2{margin-bottom:3px}
+}.alert{display:flex;gap:12px;align-items:center;border:2px solid var(--warn);border-radius:4px 18px;padding:8px 14px;background:linear-gradient(90deg,#4a2410,#1a1020)}.alert .ic{font-size:26px;color:var(--warn)}
+.al{flex-direction:column}.al h2{align-items:center;justify-content:flex-start;margin:0}.al h2 span{margin-left:auto}.rule{line-height:1.3}
+.al-grid{display:flex;flex-direction:column;gap:6px}.al-grid .mid{gap:6px}
+@media(min-width:501px){.al{padding:28px;align-items:center;gap:18px}.alert{width:1300px;font-size:19px;padding:14px 20px}.al-grid{display:grid;grid-template-columns:1fr 1.15fr 1fr;width:1300px;gap:18px;align-items:start}.al-grid .f1{order:1}.al-grid .mid{order:2;gap:14px}.al-grid .f2{order:3}.al-grid .fr{grid-template-columns:110px 1fr auto;font-size:17px;padding:8px 0}.al-grid .fr img{width:104px!important;height:87px!important}}
+@media(max-width:500px){.al-grid .fr img{width:40px!important;height:30px!important}.al-grid .fr{grid-template-columns:44px 1fr auto;min-height:32px}.al .alert{padding:6px 10px;font-size:15px}.al .chk{font-size:13px}.al .btn small{font-size:12px}.al .two{min-height:50px}.al .rule{font-size:12.5px}.al .odds2 .small{font-size:12.5px;line-height:1.3}}</style></head>
+<body>
+<script>if(location.hash==='#korvath')document.body.classList.add('theme-korvath');
+if(location.hash==='#sereni')document.body.classList.add('sereni');
+if(location.hash==='#more')addEventListener('load',()=>{const e=document.querySelector('.scroller');if(e){e.scrollTop=e.scrollHeight;document.body.classList.add('more-on')}})</script>
+<div class="app">
+<div class="top ctop"><svg class="ins" style="width:28px;height:28px" viewBox="0 0 24 24" fill="#5aa2ff" stroke="#5aa2ff" stroke-linejoin="round" role="img" aria-label="Federation" ><image href="../../assets/botf2/insignias/federation.webp" width="24" height="24"/></svg><h1>Contact at Antares</h1><span class="chip">Turn 62</span><svg class="ins" style="width:28px;height:28px" viewBox="0 0 24 24" fill="#ff6b57" stroke="#ff6b57" stroke-linejoin="round" role="img" aria-label="Klingons" ><image href="../../assets/botf2/insignias/klingons.webp" width="24" height="24"/></svg></div>
+<div class="main cm al">
+ <div class="alert"><span class="ic">&#9888;</span><div><b>Klingon fleet engages 2nd Fleet at Antares</b><div class="small">At war &middot; 1 of 2 battles this turn</div></div></div>
+ <div class="al-grid">
+  <div class="panel f1"><h2><svg class="ins" style="width:24px;height:24px" viewBox="0 0 24 24" fill="#5aa2ff" stroke="#5aa2ff" stroke-linejoin="round" role="img" aria-label="Federation" ><image href="../../assets/botf2/insignias/federation.webp" width="24" height="24"/></svg><b>2nd Fleet</b><span>10 ships</span></h2><div class="fr"><img class="ship glow-accord" src="../../assets/botf2/ships/fed_command_ship_i.webp" alt="Ambassador" width="52" height="44" style="width:52px;height:44px;object-fit:contain"><b>Ambassador &times;1</b><span class="dim">hull 100%</span></div><div class="fr"><img class="ship glow-accord" src="../../assets/botf2/ships/fed_cruiser_ii.webp" alt="Constitution" width="52" height="44" style="width:52px;height:44px;object-fit:contain"><b>Constitution &times;4</b><span class="dim">hull 100%</span></div><div class="fr"><img class="ship glow-accord" src="../../assets/botf2/ships/fed_destroyer_i.webp" alt="Constellation" width="52" height="44" style="width:52px;height:44px;object-fit:contain"><b>Constellation &times;3</b><span class="dim">hull 100%</span></div><div class="fr"><img class="ship glow-accord" src="../../assets/botf2/ships/fed_medical_ship_i.webp" alt="Chapman" width="52" height="44" style="width:52px;height:44px;object-fit:contain"><b>Chapman &times;2</b><span class="dim">no weapons</span></div></div>
+  <div class="panel f2 side-k"><h2><svg class="ins" style="width:24px;height:24px" viewBox="0 0 24 24" fill="#ff6b57" stroke="#ff6b57" stroke-linejoin="round" role="img" aria-label="Klingons" ><image href="../../assets/botf2/insignias/klingons.webp" width="24" height="24"/></svg><b>Klingons</b><span>8 ships</span></h2><div class="fr"><img class="ship glow-korvath" src="../../assets/botf2/ships/kling_command_ship_i.webp" alt="D5" width="52" height="44" style="width:52px;height:44px;object-fit:contain"><b>D5 &times;1</b><span class="dim">Command</span></div><div class="fr"><img class="ship glow-korvath" src="../../assets/botf2/ships/kling_cruiser_ii.webp" alt="D6" width="52" height="44" style="width:52px;height:44px;object-fit:contain"><b>D6 &times;5</b><span class="dim">Cruisers</span></div><div class="fr"><img class="ship glow-korvath" src="../../assets/botf2/ships/kling_destroyer_i.webp" alt="Raptor" width="52" height="44" style="width:52px;height:44px;object-fit:contain"><b>Raptor &times;2</b><span class="dim">Fast attack</span></div></div>
+  <div class="col mid"><div class="panel"><h2>Forecast <span>if you fight</span></h2><div class="odds2"><div class="row between head"><b class="ok">Win 64%</b><b class="dim">Draw 3%</b><b class="bad">Loss 33%</b></div><div class="bar3"><i class="w" style="width:64%"></i><i class="d" style="width:3%"></i><i class="l" style="width:33%"></i></div><div class="small dim">Likely losses: 2 Constitution, 1 Constellation. Klingons likely lose 5 ships.</div></div></div><div class="pbtns"><span class="btn primary big">&#9876; Fight &mdash; give orders</span>
+<div class="grid2"><span class="btn big two">Auto-resolve<br><small>same rules, no orders</small></span><span class="btn big two">&#8630; Retreat<br><small>before battle</small></span></div>
+<div class="small rule"><b class="ok">&#10003; Retreat is possible:</b> your slowest ship (speed 3) is as fast as the fastest Klingon (speed 3). A slower fleet can't.</div></div>
+<div class="chk"><span class="box">&nbsp;</span><span>Remember: auto-resolve battles I'm likely to win <b>(over 80%)</b></span></div></div>
+ </div>
+</div>
+<div class="hints desk"><span><kbd>F</kbd> fight</span><span><kbd>A</kbd> auto-resolve</span><span><kbd>T</kbd> retreat</span><span><kbd>M</kbd> toggle remember</span><span><kbd>Esc</kbd> look at the map first</span></div>
+</div></body></html>
