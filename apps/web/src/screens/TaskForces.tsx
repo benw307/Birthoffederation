@@ -48,6 +48,8 @@ export function ForcePanel({ force, rev, aim, onAim, onClose, onSelect, onEndTur
   const [small, setSmall] = useState(false);
   const [attacking, setAttacking] = useState(false);
   const [ask, setAsk] = useState<{ text: string; action: Action } | null>(null);
+  // a station can go up here or elsewhere, and building it uses the transport, so which is meant is asked
+  const [station, setStation] = useState<OrderChoice | null>(null);
   const f = forces?.find(x => x.id === force);
   // its last ship scrapped, or all of them moved to another: there is nothing left to show
   const gone = !!forces && !f;
@@ -58,6 +60,7 @@ export function ForcePanel({ force, rev, aim, onAim, onClose, onSelect, onEndTur
     onAim(null);
     if (c.order === 'attack' && c.here) { setAttacking(true); return; }
     if (c.order === 'terraform' && c.here) { setMode('terraform'); return; }
+    if (c.order === 'buildOutpost' && c.here && c.target) { setStation(c); return; }
     if (c.here) { void act({ a: 'order', fleet: f.id, order: c.order, cell: f.cell }); return; }
     if (c.target) { onAim(c.order); setSmall(true); }
   };
@@ -76,7 +79,7 @@ export function ForcePanel({ force, rev, aim, onAim, onClose, onSelect, onEndTur
       <p className={`hintline ${aimed ? 'gold' : ''}`} role="status">{aimed ? `${aimed}: tap the target sector.` : f.order ? 'It has its orders. Tapping the map only looks.' : 'Tap a sector on the map to move there.'}
         {aim ? <button className="btn" onClick={() => onAim(null)}>Cancel</button> : f.order ? <button className="btn" data-testid="new-target" onClick={() => { onAim('move'); setSmall(true); }}>New destination</button> : null}</p>
       {(f.order || f.held) && !aim ? idle.length ? <button className="btn pri next-force" data-testid="next-force" onClick={() => onSelect(idle[0].id)}>Next: {idle[0].name} ({idle.length} idle)</button>
-        : onEndTurn ? <button className="btn pri next-force" data-testid="force-end-turn" onClick={onEndTurn}>All have orders · End turn</button> : null : null}
+        : onEndTurn ? <button className="btn pri next-force" data-testid="force-end-turn" onClick={onEndTurn}>No idle task forces · End turn</button> : null : null}
       {error ? <p className="bad" role="alert">{error}</p> : null}
       {small ? null : <div className="force-body">
         {f.ships.map(s => (
@@ -117,6 +120,17 @@ export function ForcePanel({ force, rev, aim, onAim, onClose, onSelect, onEndTur
           </div>
         </>}
       </div>}
+      {station ? (
+        <div className="veil" role="dialog" aria-label={station.label}>
+          <div className="panel ask">
+            <h2>{station.label}</h2>
+            <p>Building it uses up a transport.</p>
+            <button className="btn pri" onClick={() => { void act({ a: 'order', fleet: f.id, order: station.order, cell: f.cell }); setStation(null); }}>Build here, at {f.place}</button>
+            <button className="btn" onClick={() => { onAim(station.order); setSmall(true); setStation(null); }}>Choose another sector</button>
+            <button className="btn" onClick={() => setStation(null)}>Cancel</button>
+          </div>
+        </div>
+      ) : null}
       {attacking ? <AttackScreen fleet={f.id} rev={rev} onClose={() => setAttacking(false)} /> : null}
       {ask ? <Confirm text={ask.text} yes="Scrap" onNo={() => setAsk(null)} onYes={() => { void act(ask.action); setAsk(null); }} /> : null}
     </div>
