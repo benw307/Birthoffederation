@@ -4,6 +4,7 @@ import { spawnSim } from './spawn.ts';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { autosave, latestAuto, watchStorage, read, write, clearPractice, PRACTICE_SLOT } from './storage.ts';
 import type { Record_, StorageState } from './storage.ts';
+import { backUp, connect } from './cloud.ts';
 import type { Action, AttackResult, BattleAct, BattleFrame, BattleInfo, BattleOrders, Changes, Forecast, PracticeKind, Decision, EmpireView, EventView, FleetView, FromWorker, Meta, NewGameOptions, OutpostView, PowerView, Query, RouteView, SaveInfo, SystemView, ToWorker, TurnSummary, Vis, Winner } from '../../../packages/worker/src/protocol.ts';
 
 export type Game = {
@@ -87,7 +88,7 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
       if (m.save) {
         try {
           if (m.save.practice) await write(PRACTICE_SLOT, 'Practice battle', m.save.info, m.save.bytes);
-          else { await autosave(m.save.info, m.save.bytes); set({ savedTurn: m.save.info.turn }); }
+          else { await autosave(m.save.info, m.save.bytes); set({ savedTurn: m.save.info.turn }); void backUp(m.save.info, m.save.bytes); }
         } catch { set({ error: 'The battle could not be saved.' }); }
       }
       const old = snap.battle && m.info && snap.battle.info.key === m.info.key ? snap.battle.frames.slice(0, m.from) : [];
@@ -133,7 +134,7 @@ function saveNow() {
   const taken = saveBytes();
   return saving = saving.then(async () => {
     const s = await taken;
-    if (s) { await autosave(s.info, s.bytes); set({ savedTurn: s.info.turn }); }
+    if (s) { await autosave(s.info, s.bytes); set({ savedTurn: s.info.turn }); void backUp(s.info, s.bytes); }
   }).catch(() => set({ error: 'The autosave could not be written.' }));
 }
 const saveSoon = () => { clearTimeout(soon); soon = setTimeout(() => void saveNow(), 250); };
@@ -164,6 +165,7 @@ send({ type: 'init' });
 watchStorage(storage => set({ storage }));
 void latestAuto().then(r => set({ resume: r ?? null }));
 void read(PRACTICE_SLOT).then(r => set({ practiceSave: r ?? null }));
+void connect();
 
 export function useClient(): Snapshot {
   return useSyncExternalStore(l => { listeners.add(l); return () => listeners.delete(l); }, () => snap);

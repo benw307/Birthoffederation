@@ -17,6 +17,7 @@ import { Cheats, StandingSheet, StepsSheet, Treasury } from './screens/Advice.ts
 import { useQuery } from './client.ts';
 import { Saves, STORAGE_NOTE, exportGame } from './screens/Saves.tsx';
 import * as storage from './storage.ts';
+import { useCloud } from './cloud.ts';
 import type { BriefAct, FirstSteps, Standing, Decision } from '../../../packages/worker/src/protocol.ts';
 import type { Snapshot, Game } from './client.ts';
 
@@ -68,6 +69,7 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
   const [toast, setToast] = useState('');
   const [backup, setBackup] = useState(false);
   const [hidden, setHidden] = useState(false);
+  const cloud = useCloud();
   // a new game opens on what to do first; a loaded one does not
   const [steps, setSteps] = useState<'welcome' | 'open' | null>(() => game.empire.turn === 1 && snap.fresh && !snap.practice && !autoplay() ? 'welcome' : null);
   /** Numbers on the map for the worlds a colony ship is choosing between. */
@@ -327,7 +329,7 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
             <h2>Game</h2>
             <p className="note" data-testid="storage">{STORAGE_TEXT[pwa.storage]}</p>
             <p className="note">{pwa.offline ? 'Ready to play offline.' : 'Not yet available offline.'}</p>
-            <p className="note">{STORAGE_NOTE[snap.storage]} The game is saved every turn.</p>
+            <p className="note">{STORAGE_NOTE[snap.storage]} The game is saved every turn.{cloud.state === 'ready' ? cloud.error ? ` ${cloud.error}` : ' A copy goes to your claude.ai account.' : ''}</p>
             <button className="btn" onClick={() => client.quit()}>New game</button>
           </div>
           <div className="panel">

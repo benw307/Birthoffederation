@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { client, useClient } from './client.ts';
 import { Saves } from './screens/Saves.tsx';
+import { fetchSave, useCloud } from './cloud.ts';
 import { insigniaUrl } from './art.ts';
 import { keepStorage, usePwa, STORAGE_TEXT } from './pwa.ts';
 import { InstallHint } from './InstallHint.tsx';
@@ -40,6 +41,10 @@ export function NewGame({ meta, busy }: { meta: Meta; busy: boolean }) {
   const pwa = usePwa();
   const { resume, error, practiceSave } = useClient();
   const [loading, setLoading] = useState(false);
+  // offered when claude.ai holds a later save than this device does, or this device has none
+  const cloud = useCloud();
+  const newest = cloud.entries[0];
+  const newer = newest && (!resume || newest.when > resume.when + 60_000 && !(newest.seed === resume.seed && newest.turn === resume.turn)) ? newest : null;
   const [testing, setTesting] = useState(false);
   // on a phone the page is very long, so only the choices most games change are shown at first
   const [more, setMore] = useState(() => innerWidth >= 700 && innerHeight >= 500);
@@ -72,6 +77,7 @@ export function NewGame({ meta, busy }: { meta: Meta; busy: boolean }) {
       <main className="setup">
         {error ? <p className="alert bad hint" role="alert">{error}</p> : null}
         {resume ? <button className="btn pri big hint" data-testid="continue" disabled={busy} onClick={() => void client.load(resume.bytes)}>Continue · turn {resume.turn}, {resume.empire}</button> : null}
+        {newer ? <button className="btn big hint" data-testid="continue-cloud" disabled={busy} onClick={() => void fetchSave(newer).then(b => client.load(b), () => setLoading(true))}>Continue from {newer.device} · turn {newer.turn}, {newer.empire}</button> : null}
         <section className="emp" aria-label="Empire selection">
           <h2>Empire Selection</h2>
           {meta.empires.map((e, i) => (

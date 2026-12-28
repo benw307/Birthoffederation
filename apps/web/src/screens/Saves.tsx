@@ -2,6 +2,8 @@
 import { useEffect, useState } from 'react';
 import { client, saveBytes, useClient } from '../client.ts';
 import * as storage from '../storage.ts';
+import { backUp, fetchSave, remove, useCloud } from '../cloud.ts';
+import type { CloudEntry } from '../cloud.ts';
 import { fromFile, fromText, saveFile, toText } from '../files.ts';
 import { keepStorage, usePwa, STORAGE_TEXT } from '../pwa.ts';
 import { Screen, Confirm } from './common.tsx';
@@ -45,10 +47,14 @@ export function Saves({ onClose, inGame }: { onClose: () => void; inGame: boolea
   const askLoad = (bytes: Uint8Array) => inGame ? setAsk({ text: 'Load this game? The one being played stays in the autosaves.', yes: 'Load', run: () => load(bytes) }) : load(bytes);
   const store = (slot: string, n: number) => void saveBytes().then(async s => {
     if (!s) return;
-    await storage.write(slot, names[slot]?.trim() || `Save ${n}`, s.info, s.bytes);
+    const name = names[slot]?.trim() || `Save ${n}`;
+    await storage.write(slot, name, s.info, s.bytes);
+    void backUp(s.info, s.bytes, { key: slot, name });
     setChanged(changed + 1);
     setMessage(`Saved in slot ${n}.`);
   });
+  const cloud = useCloud();
+  const loadCloud = (e: CloudEntry) => void fetchSave(e).then(askLoad, (error: Error) => setMessage(error.message || 'That cloud save could not be read.'));
   const importFile = (input: HTMLInputElement) => {
     const file = input.files?.[0];
     input.value = '';
@@ -69,6 +75,20 @@ export function Saves({ onClose, inGame }: { onClose: () => void; inGame: boolea
         <div className="panel" data-testid="earlier">
           <h2>Earlier games <em>last autosave of each</em></h2>
           {earlier.map(r => <div className="kv" key={r.slot}><span><b>{r.empire}, turn {r.turn}</b> <span className="note">{r.size} · {when(r.when)}</span></span><button className="btn" onClick={() => askLoad(r.bytes)}>Load</button></div>)}
+        </div>
+      ) : null}
+      {cloud.state === 'ready' ? (
+        <div className="panel" data-testid="cloud">
+          <h2>Cloud saves <em>on claude.ai, private to you</em></h2>
+          <p className={`note ${cloud.error ? 'bad' : ''}`} role="status">{cloud.error || (cloud.saving ? 'Copying to claude.ai…' : 'Every save is copied here. Your other devices can load it.')}</p>
+          {cloud.entries.map(e => (
+            <div className="slot" key={e.id}>
+              <span className="grow"><b>{e.name}</b> <span className="note block">{e.empire}, turn {e.turn} · {e.size} · {e.device} · {when(e.when)}</span></span>
+              <button className="btn" aria-label={`Load ${e.name}, turn ${e.turn}, from ${e.device}`} onClick={() => loadCloud(e)}>Load</button>
+              <button className="btn" aria-label={`Delete ${e.name}, turn ${e.turn}, from ${e.device}`} onClick={() => setAsk({ text: `Delete the cloud copy of “${e.name}” (${e.empire}, turn ${e.turn}, ${e.device})?`, yes: 'Delete', run: () => void remove(e) })}>Delete</button>
+            </div>
+          ))}
+          {cloud.entries.length ? null : <p className="dim">None yet.</p>}
         </div>
       ) : null}
       <div className="panel">
