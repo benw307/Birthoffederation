@@ -26,7 +26,9 @@ function openTurn(S: State, ordersByEmpire: (Order[] | undefined)[]) {
   S.log = [];
   for (const s of S.systems) if (s.causes.length) s.causes = [];
   // 1. orders, then governors for systems left to them
-  for (let e = 0; e < NE; e++) for (const o of ordersByEmpire[e] ?? []) if (!apply(S, e, o) && !(o.t === 'continue' && S.playOn)) {
+  // The players' orders go first, so what the screen showed while they were given (new task force ids included) is what happens.
+  const first = [...S.humans, ...Array.from({ length: NE }, (_, e) => e).filter(e => !S.humans.includes(e))];
+  for (const e of first) for (const o of ordersByEmpire[e] ?? []) if (!apply(S, e, o) && !(o.t === 'continue' && S.playOn)) {
     // two empires may declare war in the same turn: the later one's war, gift or offer is overtaken, not refused
     if (!((o.t === 'war' || o.t === 'gift' || o.t === 'propose') && status(S, e, o.to) === WAR)) S.stats.rejected++;
   }

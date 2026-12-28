@@ -12,7 +12,10 @@ export type NewGameOptions = NewGame & {
 export type ToWorker =
   | { type: 'init' }
   | { type: 'newGame'; options: NewGameOptions }
-  | { type: 'load'; save: unknown }
+  | { type: 'load'; bytes: Uint8Array }
+  | { type: 'save'; id: number }
+  | { type: 'query'; id: number; query: Query }
+  | { type: 'act'; action: Action }
   | { type: 'orders'; list: Order[] }
   | { type: 'endTurn' }
   | { type: 'hail'; battle: number }
@@ -60,21 +63,111 @@ export type FleetView = {
   /** File name of the art of its costliest ship, in assets/botf2/ships. */
   art: string;
   /** Own task forces only. */
-  mine?: { ships: string[]; order: string | null; dest: number | null };
+  mine?: { name: string; ships: string[]; order: string | null; dest: number | null; held: boolean };
 };
 export type OutpostView = { id: number; cell: number; owner: number; type: string };
 export type RouteView = { from: number; to: number; own: boolean };
 export type EventView = { cat: string; title: string; cell: number | null };
+/** How the last turn changed the empire, for the turn report. */
+export type TurnSummary = { turn: number; credits: number; population: number; systems: number; ships: number };
 export type EmpireView = {
   turn: number; credits: number; perTurn: number; research: number;
   dilithium: { supply: number; used: number };
   events: number;
   build: { system: string; item: string; turns: number | null } | null;
 };
-export type Decision = { kind: 'fleet' | 'system' | 'proposal'; cell: number | null; text: string };
+export type Decision = {
+  kind: 'fleet' | 'system' | 'proposal' | 'battle';
+  /** The task force, system (its sector) or proposal it is about. */
+  id: number; cell: number | null; title: string; sub: string;
+  /** Ship art or insignia file names. */
+  art?: string; insignia?: string;
+};
+/** A choice the worker turns into orders, so two quick taps never act on a stale picture. */
+export type Action =
+  | { a: 'worker'; cell: number; facility: number; delta: number }
+  | { a: 'queueAdd'; cell: number; item: QueueKey }
+  | { a: 'queueMove'; cell: number; from: number; to: number }
+  | { a: 'queueRemove'; cell: number; at: number }
+  | { a: 'buy'; cell: number }
+  | { a: 'focus'; cell: number; focus: string | null }
+  | { a: 'switch'; cell: number; item: number; on: boolean }
+  | { a: 'order'; fleet: number; order: string; cell: number; arg?: number }
+  | { a: 'halt'; fleet: number }
+  | { a: 'cloak'; fleet: number; on: boolean }
+  | { a: 'hold'; fleet: number; on: boolean }
+  | { a: 'scrap'; fleet: number; ship: number }
+  | { a: 'redeploy'; fleet: number; ships: number[]; into: number | null }
+  | { a: 'sliders'; sliders: number[]; locks: boolean[] }
+  | { a: 'reply'; id: number; accept: boolean };
+export type QueueKey = { k: 'fac' | 'up'; c: number } | { k: 'item'; i: number };
+
+export type Query =
+  | { q: 'system'; cell: number }
+  | { q: 'overview' }
+  | { q: 'tech' }
+  | { q: 'fieldDb' }
+  | { q: 'objectDb' }
+  | { q: 'fleets' };
+
+export type PlanetView = { type: string; size: string; moons: number; rating: string; terraformable: boolean; terraformed: number };
+export type BuildOption = { key: QueueKey; name: string; group: string; cost: number; turns: number | null; detail: string; art?: string };
+export type SystemDetail = {
+  cell: number; name: string; star: string; capital: boolean; owner: string | null; mine: boolean; vis: Vis;
+  planets: PlanetView[]; bonuses: string[];
+  /** Only for the player's own systems. */
+  own?: {
+    pop: number; max: number; growth: number; morale: string; moraleEffect: number; causes: [string, number][];
+    food: number; stored: number; industry: number; energy: number; demand: number; research: number; intel: number;
+    idle: number;
+    facilities: { c: number; label: string; name: string; workers: number; count: number; output: number }[];
+    buildings: { item: number; name: string; energy: number; powered: boolean; off: boolean; yard: boolean; detail: string }[];
+    batteries: { built: number; powered: number };
+    queue: { key: QueueKey; name: string; turns: number | null; progress: number; art?: string }[];
+    queueMax: number; bought: boolean;
+    buy: { cost: number; can: boolean } | null;
+    options: BuildOption[];
+    focus: string | null; focuses: string[];
+  };
+};
+export type OverviewRow = {
+  cell: number; name: string; capital: boolean; pop: number; max: number; morale: string; moraleValue: number; food: number;
+  industry: number; research: number; intel: number; building: string; turns: number | null; focus: string | null;
+};
+export type Overview = { rows: OverviewRow[]; focuses: string[] };
+export type TechView = {
+  points: number;
+  fields: { name: string; level: number; max: number; share: number; locked: boolean; progress: number; turns: number | null; next: string | null; unlocks: string[] }[];
+};
+export type FieldDb = { name: string; level: number; levels: { level: number; name: string; text: string; cost: number; away: number; unlocks: string[] }[] }[];
+export type ObjectDb = { category: string; items: { name: string; cost: number; needs: string[]; have: boolean; detail: string; art?: string }[] }[];
+
+export type OrderChoice = {
+  order: string; label: string;
+  /** Allowed where the task force stands. */
+  here: boolean;
+  /** Takes a target sector. */
+  target: boolean;
+  /** Why it is not offered; empty when it is. */
+  why: string;
+};
+export type ShipView = { id: number; name: string; type: string; art: string; hull: number; shield: number; rank: string };
+export type TaskForce = {
+  id: number; name: string; cell: number; place: string; speed: number; range: number; rangeName: string;
+  ships: ShipView[]; order: string | null; dest: number | null; destName: string | null; held: boolean; avoid: boolean;
+  cloak: boolean; canCloak: boolean; choices: OrderChoice[];
+  terraform: { k: number; label: string }[];
+  /** Other task forces in the same sector, to redeploy into. */
+  others: { id: number; name: string; count: number }[];
+  canSplit: boolean; scrapCredits: boolean;
+};
+
+/** What a save is, seen from outside. */
+export type SaveInfo = { turn: number; empire: string; seed: number; size: string };
 export type Winner = { empire: number; how: string; turn: number };
 
 export type Changes = {
+
   /** A full view: the screen drops what it had. */
   full: boolean;
   w: number; h: number; player: number;
@@ -95,10 +188,14 @@ export type FromWorker =
   | { type: 'meta'; meta: Meta }
   | { type: 'started'; seed: number; mapHash: string; stateHash: string }
   | { type: 'changes'; changes: Changes }
-  | { type: 'events'; turn: number; events: EventView[] }
+  | { type: 'events'; turn: number; events: EventView[]; summary: TurnSummary | null }
   | { type: 'decisionsNeeded'; list: Decision[] }
   | { type: 'battle'; battle: number }
-  | { type: 'saved'; slot: string }
-  /** `stateHash` comes only with AI-only play, to compare one browser's game with another's. */
+  /** The answer to a `query` (data) or a `save` (bytes). */
+  | { type: 'reply'; id: number; data: unknown; info?: SaveInfo }
+  /** An action was taken or refused; `error` says why it was refused. */
+  | { type: 'acted'; error?: string }
+  | { type: 'loaded'; warning?: string; info: SaveInfo; stateHash: string }
+  /** `stateHash` is compared between browsers and across a reload. */
   | { type: 'turnDone'; turn: number; ms: number; stateHash?: string }
   | { type: 'error'; message: string };

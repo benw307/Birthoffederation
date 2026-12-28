@@ -1,0 +1,116 @@
+// Task forces: the list, and one task force with its ships, orders, Cloak and Redeploy (docs/mocks/fleet).
+import { useState } from 'react';
+import { client, useQuery } from '../client.ts';
+import { shipUrl } from '../art.ts';
+import { Screen, Confirm, cap } from './common.tsx';
+import { kind } from './SystemScreen.tsx';
+import type { Action, OrderChoice, SystemDetail, TaskForce } from '../../../../packages/worker/src/protocol.ts';
+
+export const ORDERS: Record<string, string> = { move: 'Moving', attack: 'Attack System', avoid: 'Avoid', engage: 'Engage', buildOutpost: 'Building outpost', buildStarbase: 'Building starbase', colonize: 'Colonize', wormhole: 'Wormhole', intercept: 'Intercept', raid: 'Raid', terraform: 'Terraform', train: 'Train Crew' };
+const status = (f: TaskForce) => f.order ? `${ORDERS[f.order] ?? f.order}${f.destName ? ` → ${f.destName}` : ''}` : f.held ? 'Holding' : 'Idle';
+
+export function ForceList({ rev, onClose, onOpen }: { rev: number; onClose: () => void; onOpen: (id: number, cell: number) => void }) {
+  const forces = useQuery<TaskForce[]>({ q: 'fleets' }, rev);
+  return (
+    <Screen id="forces" title="Task forces" sub={forces ? `${forces.length} · ${forces.filter(f => !f.order && !f.held).length} idle` : ''} onClose={onClose}>
+      <div className="rows">
+        {forces?.map(f => (
+          <button className="option" key={f.id} onClick={() => onOpen(f.id, f.cell)}>
+            {shipUrl(f.ships[0].art) ? <img src={shipUrl(f.ships[0].art)} alt="" width={52} height={36} /> : null}
+            <span className="grow"><b className="block">{f.name}</b><span className="note block">At {f.place} · {[...new Set(f.ships.map(s => s.name))].join(', ')} ({f.ships.length})</span></span>
+            <span className={`chip ${f.order || f.held ? '' : 'warn'}`}>{status(f)}</span>
+          </button>
+        ))}
+        {forces && !forces.length ? <p className="dim">No task forces. Ships come from shipyards.</p> : null}
+      </div>
+    </Screen>
+  );
+}
+
+/** `aim` is the order waiting for its target sector; with none, a tapped sector means Move. */
+export function ForcePanel({ force, rev, aim, onAim, onClose, onSelect }: {
+  force: number; rev: number; aim: string | null; onAim: (order: string | null) => void; onClose: () => void; onSelect: (id: number) => void;
+}) {
+  const forces = useQuery<TaskForce[]>({ q: 'fleets' }, rev);
+  const [error, setError] = useState('');
+  const [mode, setMode] = useState<'orders' | 'redeploy' | 'scrap' | 'terraform'>('orders');
+  const [picked, setPicked] = useState<number[]>([]);
+  const [small, setSmall] = useState(false);
+  const [ask, setAsk] = useState<{ text: string; action: Action } | null>(null);
+  const f = forces?.find(x => x.id === force);
+  if (!f) return <div className="force panel"><div className="row between"><p className="dim">{forces ? 'That task force is gone.' : 'Loading…'}</p><button className="btn close" aria-label="Close task force" onClick={onClose}>&#10005;</button></div></div>;
+  const act = (a: Action) => { setError(''); return client.act(a).then(e => { setError(e ?? ''); return e; }); };
+  const order = (c: OrderChoice) => {
+    onAim(null);
+    if (c.order === 'terraform' && c.here) { setMode('terraform'); return; }
+    if (c.here) { void act({ a: 'order', fleet: f.id, order: c.order, cell: f.cell }); return; }
+    if (c.target) { onAim(c.order); setSmall(true); }
+  };
+  const redeploy = (into: number | null) => void act({ a: 'redeploy', fleet: f.id, ships: picked, into }).then(e => { if (!e) { setPicked([]); setMode('orders'); } });
+  const aimed = aim ? f.choices.find(c => c.order === aim)?.label : null;
+  return (
+    <div className={`force panel ${small ? 'small-force' : ''}`} data-testid="force-panel" data-force={f.id} data-cell={f.cell} data-order={f.order ?? ''}>
+      <div className="row">
+        <div className="grow"><h3>{f.name} · {f.ships.length} ship{f.ships.length === 1 ? '' : 's'}</h3>
+          <div className="small dim">At {f.place} · speed {f.speed} · {f.rangeName} range · <b className={f.order || f.held ? '' : 'warn'}>{status(f)}</b></div></div>
+        <button className="btn round" aria-label={small ? 'Show orders' : 'Show more map'} aria-expanded={!small} onClick={() => setSmall(!small)}>{small ? '▲' : '▼'}</button>
+        <button className="btn close" aria-label="Close task force" onClick={onClose}>&#10005;</button>
+      </div>
+      <p className={`hintline ${aimed ? 'gold' : ''}`} role="status">{aimed ? `${aimed}: tap the target sector.` : 'Tap a sector on the map to move there.'}{aim ? <button className="btn" onClick={() => onAim(null)}>Cancel</button> : null}</p>
+      {error ? <p className="bad" role="alert">{error}</p> : null}
+      {small ? null : <div className="force-body">
+        {f.ships.map(s => (
+          <label className={`ship ${mode === 'redeploy' || mode === 'scrap' ? 'pickable' : ''}`} key={s.id}>
+            {mode === 'redeploy' ? <input type="checkbox" checked={picked.includes(s.id)} onChange={() => setPicked(picked.includes(s.id) ? picked.filter(x => x !== s.id) : [...picked, s.id])} /> : null}
+            {shipUrl(s.art) ? <img src={shipUrl(s.art)} alt="" width={52} height={36} /> : null}
+            <span className="grow"><b>{s.name}</b> <span className="dim">({s.type}) · {s.rank}</span>
+              <span className="row hull"><span className="small">Hull {s.hull}%</span><span className="bar grow"><i style={{ width: `${s.hull}%` }} /></span></span></span>
+            {mode === 'scrap' ? <button className="btn" onClick={() => setAsk({ text: `Scrap this ${s.name}? ${f.scrapCredits ? 'You get some of its cost back.' : 'Outside your own systems you get nothing back.'}`, action: { a: 'scrap', fleet: f.id, ship: s.id } })}>Scrap</button> : null}
+          </label>
+        ))}
+        {mode === 'terraform' ? <>
+          <h2>Terraform which planet?</h2>
+          {f.terraform.map(t => <button className="btn" key={t.k} onClick={() => void act({ a: 'order', fleet: f.id, order: 'terraform', cell: f.cell, arg: t.k }).then(() => setMode('orders'))}>{cap(t.label)}</button>)}
+          <button className="btn" onClick={() => setMode('orders')}>Back</button>
+        </> : mode === 'redeploy' ? <>
+          <h2>Redeploy <em>{picked.length} chosen</em></h2>
+          <div className="orders">
+            {f.canSplit ? <button className="btn" disabled={!picked.length || picked.length === f.ships.length} onClick={() => redeploy(null)}>Form new task force</button> : null}
+            {f.others.map(o => <button className="btn" key={o.id} disabled={!picked.length} onClick={() => redeploy(o.id)}>Join {o.name} ({o.count})</button>)}
+            <button className="btn" onClick={() => setPicked(f.ships.map(s => s.id))}>Choose all</button>
+            <button className="btn" onClick={() => { setMode('orders'); setPicked([]); }}>Back</button>
+          </div>
+          {f.others.length || f.canSplit ? null : <p className="note">There is no other task force here, and only one ship.</p>}
+          {f.others.length ? <div className="row switcher">{f.others.map(o => <button className="btn" key={o.id} onClick={() => { setPicked([]); onSelect(o.id); }}>Open {o.name}</button>)}</div> : null}
+        </> : mode === 'scrap' ? <button className="btn" onClick={() => setMode('orders')}>Back</button> : <>
+          <div className="orders">
+            {f.choices.filter(c => c.order !== 'move').map(c => <button key={c.order} data-order={c.order} className={`btn ${f.order === c.order ? 'on' : aim === c.order ? 'on' : ''} ${c.why ? 'off' : ''}`} disabled={!!c.why} onClick={() => order(c)}>{f.order === c.order ? '✓ ' : ''}<span>{c.label}{c.why ? <small>{c.why}</small> : null}</span></button>)}
+            <button className={`btn ${f.avoid ? 'on' : ''}`} aria-pressed={f.avoid} onClick={() => void act({ a: 'order', fleet: f.id, order: f.avoid ? 'engage' : 'avoid', cell: f.cell })}>{f.avoid ? '✓ Avoid' : 'Avoid'}</button>
+            <button className={`btn ${f.avoid ? '' : 'on'}`} aria-pressed={!f.avoid} onClick={() => void act({ a: 'order', fleet: f.id, order: 'engage', cell: f.cell })}>{f.avoid ? 'Engage' : '✓ Engage'}</button>
+            <button className="btn" onClick={() => setMode('scrap')}>Scrap</button>
+            <button className={`btn ${f.cloak ? 'on' : ''} ${f.canCloak ? '' : 'off'}`} aria-pressed={f.cloak} disabled={!f.canCloak} onClick={() => void act({ a: 'cloak', fleet: f.id, on: !f.cloak })}><span>{f.cloak ? '✓ Cloaked' : 'Cloak'}{f.canCloak ? '' : <small>Cannot cloak</small>}</span></button>
+            <button className="btn" onClick={() => setMode('redeploy')}>Redeploy</button>
+            {f.order ? <button className="btn" onClick={() => void act({ a: 'halt', fleet: f.id })}>Cancel order</button>
+              : <button className={`btn ${f.held ? 'on' : ''}`} aria-pressed={f.held} onClick={() => void act({ a: 'hold', fleet: f.id, on: !f.held })}>{f.held ? '✓ Holding' : 'Hold here'}</button>}
+          </div>
+        </>}
+      </div>}
+      {ask ? <Confirm text={ask.text} yes="Scrap" onNo={() => setAsk(null)} onYes={() => { void act(ask.action); setAsk(null); }} /> : null}
+    </div>
+  );
+}
+
+/** After the target of a Terraform order is tapped, which of its planets. */
+export function TerraformPick({ force, cell, rev, onDone }: { force: number; cell: number; rev: number; onDone: (error?: string) => void }) {
+  const s = useQuery<SystemDetail | null>({ q: 'system', cell }, rev);
+  return (
+    <div className="veil" role="dialog" aria-label="Choose a planet">
+      <div className="panel ask">
+        <h2>Terraform which planet?</h2>
+        {s?.planets.map((p, k) => p.terraformable ? <button className="btn" key={k} onClick={() => void client.act({ a: 'order', fleet: force, order: 'terraform', cell, arg: k }).then(onDone)}>{kind(p)}</button> : null)}
+        {s && !s.planets.some(p => p.terraformable) ? <p className="dim">No planet there can be terraformed.</p> : null}
+        <button className="btn" onClick={() => onDone()}>Cancel</button>
+      </div>
+    </div>
+  );
+}

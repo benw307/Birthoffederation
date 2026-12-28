@@ -75,8 +75,9 @@ The 1999 game slowed down from AI path searches per fleet across every sector (t
 ## Worker and messages
 
 - The simulation runs in a Web Worker, so the map stays smooth while a turn resolves.
-- **Messages from the screen:** `newGame(options)`, `load(save)`, `orders(list)`, `endTurn()`, `hail(battle)`, `forecast(battle, orders)` and `battleStep(orders)`.
-- **Messages from the worker:** `changes` (diffs per system, fleet and empire since the last turn), `events`, `decisionsNeeded`, `battle` (a battle that needs the player's orders) and `saved`.
+- **Messages from the screen:** `newGame(options)`, `load(bytes)`, `save`, `orders(list)`, `act(action)` (one choice on a screen), `query` (what one screen shows) and `endTurn()`. Phase 4 adds `hail(battle)`, `forecast(battle, orders)` and `battleStep(orders)`.
+- **Messages from the worker:** `changes` (diffs per system, fleet and empire since the last turn), `events`, `decisionsNeeded`, `acted`, `reply`, `loaded` and `turnDone`. Phase 4 adds `battle` (a battle that needs the player's orders).
+- **Orders given during a turn:** the worker keeps the state at the start of the turn and the player's orders. Screens show a copy with the orders applied; the turn resolves from the start state. Human orders are applied before the computer's, so a task force formed on a screen keeps the same id when the turn resolves.
 - **Diffs:** the worker keeps the previous view and sends only what changed, filtered by the player's visibility. The client never sees hidden state.
 
 ## Client (apps/web)
@@ -117,7 +118,8 @@ The 1999 game slowed down from AI path searches per fleet across every sector (t
 
 ## Saves
 
-- **Format:** `{ version, rulesHash, state }` as JSON, gzipped with CompressionStream. Migrations run on load, one per version step, and are tested with stored old saves.
+- **Format:** `{ format, version, rulesHash, state, player, pending, holds, locks }` as JSON, gzipped with CompressionStream: the start of the turn, the orders given in it, task forces told to hold, and locked research sliders. The exported file is JSON wrapping those bytes as base64.
+- **Versions:** migrations run on load, one per version step, and are tested with stored old saves.
 - **Autosave:** every turn, to 3 rotating IndexedDB slots. 12 named save slots are separate.
 - **Export and import:** a file the player can AirDrop or email to themselves. Loading the same save on another device must give the same next-turn hash; that is a test.
 - **Storage:**

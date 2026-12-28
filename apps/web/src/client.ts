@@ -1,7 +1,10 @@
-// The screen's side of the worker: sends messages, and keeps the visible game built from the changes it gets back.
+// The screen's side of the worker: sends messages, keeps the visible game built from the changes it gets back,
+// and writes the autosave.
 import { spawnSim } from './spawn.ts';
-import { useSyncExternalStore } from 'react';
-import type { Changes, Decision, EmpireView, EventView, FleetView, FromWorker, Meta, NewGameOptions, OutpostView, PowerView, RouteView, SystemView, ToWorker, Vis, Winner } from '../../../packages/worker/src/protocol.ts';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { autosave, latestAuto, watchStorage } from './storage.ts';
+import type { Record_, StorageState } from './storage.ts';
+import type { Action, Changes, Decision, EmpireView, EventView, FleetView, FromWorker, Meta, NewGameOptions, OutpostView, PowerView, Query, RouteView, SaveInfo, SystemView, ToWorker, TurnSummary, Vis, Winner } from '../../../packages/worker/src/protocol.ts';
 
 export type Game = {
   w: number; h: number; player: number;
@@ -12,11 +15,21 @@ export type Game = {
   trails: Map<number, number>;
 };
 export type Snapshot = {
-  meta: Meta | null; game: Game | null; events: EventView[]; decisions: Decision[];
+  meta: Meta | null; game: Game | null; events: EventView[]; summary: TurnSummary | null; decisions: Decision[];
   mapHash: string; stateHash: string; busy: boolean; error: string; version: number;
+  /** Rises whenever the game changes, so open screens ask again. */
+  rev: number;
+  /** Turns ended in this sitting, so the report opens once for each. */
+  turnsPlayed: number;
+  storage: StorageState;
+  /** The turn held by the last autosave written. */
+  savedTurn: number;
+  seed: number;
+  /** The autosave to offer when the game is opened. */
+  resume: Record_ | null;
 };
 
-let snap: Snapshot = { meta: null, game: null, events: [], decisions: [], mapHash: '', stateHash: '', busy: false, error: '', version: 0 };
+let snap: Snapshot = { meta: null, game: null, events: [], summary: null, decisions: [], mapHash: '', stateHash: '', busy: false, error: '', version: 0, rev: 0, turnsPlayed: 0, storage: 'opening', savedTurn: 0, seed: 0, resume: null };
 const listeners = new Set<() => void>();
 const set = (part: Partial<Snapshot>) => { snap = { ...snap, ...part, version: snap.version + 1 }; for (const l of listeners) l(); };
 
@@ -24,7 +37,7 @@ function apply(old: Game | null, c: Changes): Game {
   const g: Game = !old || c.full ? {
     w: c.w, h: c.h, player: c.player, cells: new Uint8Array(c.w * c.h), range: new Uint8Array(c.w * c.h),
     systems: new Map(), fleets: new Map(), outposts: new Map(), powers: new Map(), routes: [], empire: c.empire, winner: null, trails: new Map()
-  } : { ...old, trails: new Map() };
+  } : { ...old, trails: new Map(old.trails) };
   for (const [at, v] of c.cells) g.cells[at] = v as Vis;
   for (const [at, v] of c.range) g.range[at] = v;
   for (const s of c.systems) g.systems.set(s.cell, s);
@@ -44,31 +57,83 @@ function apply(old: Game | null, c: Changes): Game {
 }
 
 const worker = spawnSim();
-const waiting: (() => void)[] = [];
+/** Callers waiting for a new view, oldest first, each told why its request failed, if it did. */
+const waiting: ((error?: string) => void)[] = [];
+const replies = new Map<number, (data: unknown, info?: SaveInfo) => void>();
+let nextId = 1, refusal: string | undefined, benching = false;
+const settle = (error?: string) => { refusal = undefined; waiting.shift()?.(error); };
+
 worker.onmessage = (e: MessageEvent<FromWorker>) => {
   const m = e.data;
   if (m.type === 'meta') set({ meta: m.meta });
-  else if (m.type === 'started') set({ mapHash: m.mapHash, stateHash: m.stateHash, game: null, events: [], error: '' });
+  else if (m.type === 'started') set({ mapHash: m.mapHash, stateHash: m.stateHash, seed: m.seed, game: null, events: [], summary: null, decisions: [], error: '' });
   else if (m.type === 'changes') set({ game: apply(snap.game, m.changes) });
-  else if (m.type === 'events') set({ events: m.events });
-  else if (m.type === 'turnDone') { if (m.stateHash) set({ stateHash: m.stateHash }); }
-  else if (m.type === 'decisionsNeeded') { set({ decisions: m.list, busy: false }); waiting.shift()?.(); }
-  else if (m.type === 'error') { set({ error: m.message, busy: false }); waiting.shift()?.(); }
+  else if (m.type === 'events') set({ events: m.events, summary: m.summary });
+  else if (m.type === 'turnDone') { set({ stateHash: m.stateHash ?? '', turnsPlayed: snap.turnsPlayed + 1 }); void saveNow(); }
+  else if (m.type === 'acted') refusal = m.error;
+  else if (m.type === 'loaded') { set({ stateHash: m.stateHash, error: m.warning ?? '' }); void saveNow(); }
+  else if (m.type === 'decisionsNeeded') { set({ decisions: m.list, busy: false, rev: snap.rev + 1 }); settle(refusal); }
+  else if (m.type === 'reply') { replies.get(m.id)?.(m.data, m.info); replies.delete(m.id); }
+  else if (m.type === 'error') { set({ error: m.message, busy: false }); settle(m.message); }
 };
-worker.onerror = e => { set({ error: e.message || 'The game stopped working.', busy: false }); waiting.shift()?.(); };
+worker.onerror = e => { set({ error: e.message || 'The game stopped working.', busy: false }); settle(); };
 const send = (m: ToWorker) => worker.postMessage(m);
 /** Sends a message that is answered with a new view, and waits for it. */
-const ask = (m: ToWorker) => new Promise<void>(done => { waiting.push(done); set({ busy: true, error: '' }); send(m); });
+const ask = (m: ToWorker, busy = true) => new Promise<string | undefined>(done => { waiting.push(done); if (busy) set({ busy: true, error: '' }); send(m); });
+const request = <T>(make: (id: number) => ToWorker) => new Promise<{ data: T; info?: SaveInfo }>(done => {
+  const id = nextId++;
+  replies.set(id, (data, info) => done({ data: data as T, info }));
+  send(make(id));
+});
+
+export async function saveBytes(): Promise<{ bytes: Uint8Array; info: SaveInfo } | null> {
+  const r = await request<Uint8Array | null>(id => ({ type: 'save', id }));
+  return r.data && r.info ? { bytes: r.data, info: r.info } : null;
+}
+// autosaves are written in the order they were asked for
+let saving = Promise.resolve();
+let soon: ReturnType<typeof setTimeout> | undefined;
+function saveNow() {
+  clearTimeout(soon); soon = undefined;
+  if (benching || !snap.game) return saving;
+  const taken = saveBytes();
+  return saving = saving.then(async () => {
+    const s = await taken;
+    if (s) { await autosave(s.info, s.bytes); set({ savedTurn: s.info.turn }); }
+  }).catch(() => set({ error: 'The autosave could not be written.' }));
+}
+const saveSoon = () => { clearTimeout(soon); soon = setTimeout(() => void saveNow(), 250); };
+// a phone may close a page that is out of sight
+addEventListener('pagehide', () => { if (soon) void saveNow(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && soon) void saveNow(); });
 
 export const client = {
-  newGame: (options: NewGameOptions) => ask({ type: 'newGame', options }),
-  endTurn: () => snap.busy ? Promise.resolve() : ask({ type: 'endTurn' }),
-  keepPlaying: () => send({ type: 'orders', list: [{ t: 'continue' }] }),
-  quit: () => set({ game: null, events: [], decisions: [] }),
+  newGame: (options: NewGameOptions) => { benching = !!options.bench; set({ turnsPlayed: 0, savedTurn: 0 }); return ask({ type: 'newGame', options }).then(e => { if (!e) void saveNow(); }); },
+  load: (bytes: Uint8Array) => { benching = false; set({ turnsPlayed: 0, savedTurn: 0 }); return ask({ type: 'load', bytes }); },
+  endTurn: () => snap.busy ? Promise.resolve(undefined) : ask({ type: 'endTurn' }),
+  /** An order or a choice on a screen. Resolves with why it was refused, or nothing. */
+  act: (action: Action) => ask({ type: 'act', action }, false).then(e => { if (!e) saveSoon(); return e; }),
+  query: <T>(query: Query) => request<T>(id => ({ type: 'query', id, query })).then(r => r.data),
+  keepPlaying: () => ask({ type: 'orders', list: [{ t: 'continue' }] }, false).then(() => saveSoon()),
+  quit: () => { void saveNow().then(() => latestAuto()).then(r => set({ resume: r ?? null })); set({ game: null, events: [], summary: null, decisions: [] }); },
   snapshot: () => snap
 };
 send({ type: 'init' });
+watchStorage(storage => set({ storage }));
+void latestAuto().then(r => set({ resume: r ?? null }));
 
 export function useClient(): Snapshot {
   return useSyncExternalStore(l => { listeners.add(l); return () => listeners.delete(l); }, () => snap);
+}
+
+/** The worker's answer to a query, asked again whenever the game changes. */
+export function useQuery<T>(query: Query, rev: number): T | null {
+  const [data, setData] = useState<{ key: string; value: T } | null>(null);
+  const key = JSON.stringify(query);
+  useEffect(() => {
+    let live = true;
+    void client.query<T>(query).then(value => { if (live) setData({ key, value }); });
+    return () => { live = false; };
+  }, [key, rev]);
+  return data && data.key === key ? data.value : null;
 }

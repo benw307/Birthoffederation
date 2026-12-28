@@ -1,7 +1,8 @@
-// The same-seed check in WebKit without Playwright's own WebKit build: WebKitGTK's MiniBrowser over WebDriver.
+// The same-seed check, and the import of a Chromium save, in WebKit without Playwright's own WebKit build: WebKitGTK's MiniBrowser over WebDriver.
 // Needs `npm run build`, and on Linux: apt install webkit2gtk-driver xvfb
 //   node tools/e2e/webkitgtk.mjs
 import { spawn } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
 import { Host } from '../../packages/worker/src/host.ts';
 import { SETUP } from '../../packages/sim/src/index.ts';
 
@@ -57,6 +58,25 @@ try {
     if (!same) failed++;
     console.log(`  seed ${seed} ${size}: map ${last.map}, state at turn 11 ${last.state} ${same ? 'matches Node' : 'DIFFERS from Node'}`);
   }
+  // a save exported by Chromium (e2e/phase3.spec.ts) is imported here and must lead to the same next turn
+  if (existsSync('test-results/cross-save.json')) {
+    const want = JSON.parse(readFileSync('test-results/cross-next.json', 'utf8'));
+    await call('POST', `/session/${id}/url`, { url: `${APP}?autoplay` });
+    await until(`return !!document.querySelector('[data-testid=start]')`);
+    await run(`[...document.querySelectorAll('button')].find(b => b.textContent === 'Load Game').click()`);
+    await until(`return !!document.querySelector('[data-testid=import]')`);
+    await run(`
+      const input = document.querySelector('[data-testid=import]'), data = new DataTransfer();
+      data.items.add(new File([arguments[0]], 'save.json', { type: 'application/json' }));
+      input.files = data.files;
+      input.dispatchEvent(new Event('change', { bubbles: true }));`, readFileSync('test-results/cross-save.json', 'utf8'));
+    const loaded = await until(`const g = document.querySelector('[data-testid=game]'); return g && g.dataset.stateHash`);
+    await run(`document.querySelector('[data-testid=end-turn]').click()`);
+    const next = await until(`const g = document.querySelector('[data-testid=game]'); return g.dataset.stateHash !== arguments[0] && g.dataset.stateHash`, loaded);
+    const same = loaded === want.state && next === want.next;
+    if (!same) failed++;
+    console.log(`  save from Chromium: state ${loaded} (Chromium ${want.state}), next turn ${next} (Chromium ${want.next}) ${same ? 'match' : 'DIFFER'}`);
+  } else console.log('  save from Chromium: SKIPPED, run the phase3 test first');
   await sleep(1500);
   const map = await run(`return { frames: window.__map.frames, canvas: !!document.querySelector('[data-testid=map] canvas') }`);
   console.log(`  map canvas ${map.canvas ? 'present' : 'missing'}, ${map.frames} frames drawn`);

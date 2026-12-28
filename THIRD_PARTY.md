@@ -9,6 +9,7 @@
 | BotF2 art and music | `assets/botf2` | Same | CC BY-SA 2.0 | Shrunk and converted by `tools/botf2/art.py`. Credits are in `assets/botf2/README.md`. Choices are in `docs/assets.md` |
 | pixi.js 8.24.0 | `apps/web` (in the built game) | https://github.com/pixijs/pixijs | MIT | Unchanged. Notice in `node_modules/pixi.js/LICENSE` |
 | react 19.3.1, react-dom 19.3.1 | `apps/web` (in the built game) | https://github.com/facebook/react | MIT | Unchanged |
+| idb 8.0.4 | `apps/web` (in the built game) | https://github.com/jakearchibald/idb | ISC | Unchanged. Notice in `node_modules/idb/LICENSE` |
 | Workbox (used by vite-plugin-pwa) | The built service worker | https://github.com/GoogleChrome/workbox | MIT | Unchanged |
 | vite 8.4.6, @vitejs/plugin-react 6.4.0, vite-plugin-pwa 2.0.0 | Build only | github.com/vitejs/vite, vitejs/vite-plugin-react, vite-pwa/vite-plugin-pwa | MIT | Unchanged |
 | @playwright/test 1.66.1 | Tests only | https://github.com/microsoft/playwright | Apache-2.0 | Unchanged |

@@ -3,8 +3,8 @@ import ui from '../../data/ui.json' with { type: 'json' };
 import { CIVS, ITEMS, NE, R, G, FIELDS } from '../../sim/src/data.ts';
 import { tradeRoutes, hash } from '../../sim/src/index.ts';
 import { sight, visibleFleet } from '../../sim/src/movement.ts';
-import { cell, civOf, itemCost, maxPop, moraleLabel, output, rating, refineries, slotShips, status, supply, trait, upkeep } from '../../sim/src/state.ts';
-import type { State, System, Power, QItem } from '../../sim/src/types.ts';
+import { cell, civIndex, civOf, itemCost, maxPop, moraleLabel, output, rating, refineries, slotShips, status, supply, trait, upkeep, WAR } from '../../sim/src/state.ts';
+import type { State, System, Fleet, Power, QItem } from '../../sim/src/types.ts';
 import type { Changes, Decision, EmpireView, EventView, FleetView, OutpostView, PowerView, RouteView, SystemView, Vis } from './protocol.ts';
 
 export type View = {
@@ -13,6 +13,13 @@ export type View = {
   systems: Map<number, SystemView>; fleets: Map<number, FleetView>; outposts: Map<number, OutpostView>;
   powers: Map<number, PowerView>; routes: RouteView[]; empire: EmpireView; winner: Changes['winner'];
 };
+
+/** Task forces told to stay where they are, by id, with where they were and how many ships they had. */
+export type Holds = Map<number, string>;
+export const holdKey = (S: State, f: Fleet) => `${cell(S, f.x, f.y)}:${f.ships.length}`;
+export const isHeld = (S: State, f: Fleet, holds: Holds) => holds.get(f.id) === holdKey(S, f);
+/** Task forces are numbered in the order they were formed. */
+export const forceName = (S: State, f: Fleet) => `Task Force ${S.fleets.filter(g => g.owner === f.owner && g.ships.length && g.id <= f.id).length}`;
 
 export function powerView(S: State | null, p: Power): PowerView {
   if (p < NE) {
@@ -45,7 +52,7 @@ function ownSystem(S: State, s: System): NonNullable<SystemView['mine']> {
 }
 
 /** The view of one empire. `reveal` shows everything and is only for the frame-rate check. */
-export function buildView(S: State, player: number, reveal = false): View {
+export function buildView(S: State, player: number, reveal = false, holds: Holds = new Map()): View {
   const E = S.empires[player], seen = sight(S, player);
   const cells = new Uint8Array(S.w * S.h);
   for (let c = 0; c < cells.length; c++) cells[c] = reveal || seen.seen[c] ? 2 : E.charted[c] ? 1 : 0;
@@ -73,6 +80,7 @@ export function buildView(S: State, player: number, reveal = false): View {
     if (f.owner === player) {
       const key = R.empires[player].key;
       v.mine = {
+        name: forceName(S, f), held: isHeld(S, f, holds),
         ships: f.ships.map(s => ITEMS[s.d].cls?.[key] ?? ITEMS[s.d].name),
         order: f.order?.t ?? null,
         dest: f.order && (f.order.x !== f.x || f.order.y !== f.y) ? cell(S, f.order.x, f.order.y) : null
@@ -152,12 +160,40 @@ export function eventViews(S: State, player: number): EventView[] {
   });
 }
 
-/** What still needs the player: task forces with nothing to do, idle systems and offers. */
-export function decisions(S: State, player: number): Decision[] {
-  const list: Decision[] = [];
-  for (const f of S.fleets) if (f.owner === player && f.ships.length && !f.order) list.push({ kind: 'fleet', cell: cell(S, f.x, f.y), text: 'Idle task force' });
-  for (const s of S.systems) if (s.owner === player && !s.queue.length && !s.focus) list.push({ kind: 'system', cell: cell(S, s.x, s.y), text: `${s.name} has nothing to build` });
-  for (const p of S.proposals) if (p.to === player) list.push({ kind: 'proposal', cell: null, text: `An offer from the ${CIVS[p.from < NE ? p.from : S.minors[p.from - NE].civ].short}` });
+const KIND_WORDS: Record<string, string> = {
+  nonAggression: 'a non-aggression treaty', friendship: 'a friendship treaty', affiliation: 'an affiliation', alliance: 'an alliance',
+  ceaseFire: 'a cease fire', warPact: 'a war pact', request: 'a demand', membership: 'membership'
+};
+const shipCount = (n: number) => `${n} ship${n === 1 ? '' : 's'}`;
+
+/** What still needs the player: battles about to happen, offers, task forces with nothing to do and empty build queues. */
+export function decisions(S: State, player: number, holds: Holds = new Map()): Decision[] {
+  const list: Decision[] = [], seen = sight(S, player);
+  const at = (c: number) => { const i = S.cells[c]; return i >= 0 && S.empires[player].known[i] !== -2 ? S.systems[i].name : `sector ${c % S.w + 1}-${Math.floor(c / S.w) + 1}`; };
+  const mine = S.fleets.filter(f => f.owner === player && f.ships.length);
+  const insignia = (p: Power) => powerView(S, p).insignia;
+
+  // hostile ships where the player has ships, a system or a station: they will fight unless someone leaves
+  const here = new Set([...mine.map(f => cell(S, f.x, f.y)), ...S.systems.filter(s => s.owner === player).map(s => cell(S, s.x, s.y)), ...S.outposts.filter(o => o.owner === player).map(o => cell(S, o.x, o.y))]);
+  for (const c of here) {
+    const foes = S.fleets.filter(f => f.ships.length && cell(S, f.x, f.y) === c && status(S, player, f.owner) === WAR && f.owner !== player && visibleFleet(S, f, seen));
+    if (!foes.length) continue;
+    const n = foes.reduce((a, f) => a + f.ships.length, 0), own = mine.find(f => cell(S, f.x, f.y) === c);
+    list.push({ kind: 'battle', id: own?.id ?? -1, cell: c, title: `Battle at ${at(c)}`, sub: `${shipCount(n)} of the ${CIVS[civIndex(S, foes[0].owner)].short} are here. The computer fights it when the turn ends.`, insignia: insignia(foes[0].owner) });
+  }
+  for (const p of S.proposals) if (p.to === player) {
+    const who = CIVS[civIndex(S, p.from)].short;
+    const terms = [p.turns ? `${p.turns} turns` : '', p.credits ? `${p.credits} credits${p.perTurn ? ' a turn' : ''}` : '', p.third !== undefined ? `against the ${CIVS[civIndex(S, p.third)].short}` : '', p.system !== undefined ? `the system ${S.systems[p.system].name}` : ''].filter(Boolean).join(', ');
+    list.push({ kind: 'proposal', id: p.id, cell: null, title: p.kind === 'request' ? `The ${who} demand something of you` : `The ${who} offer ${KIND_WORDS[p.kind] ?? p.kind}`, sub: terms || 'No other terms', insignia: insignia(p.from) });
+  }
+  for (const f of mine) if (!f.order && !isHeld(S, f, holds)) {
+    const lead = f.ships.reduce((a, s) => ITEMS[s.d].cost > ITEMS[a.d].cost ? s : a), c = cell(S, f.x, f.y);
+    list.push({ kind: 'fleet', id: f.id, cell: c, title: `${forceName(S, f)} is idle`, sub: `At ${at(c)} · ${shipCount(f.ships.length)}`, art: ITEMS[lead.d].key.toLowerCase() });
+  }
+  for (const s of S.systems) if (s.owner === player && !s.queue.length && !s.focus) {
+    const c = cell(S, s.x, s.y);
+    list.push({ kind: 'system', id: c, cell: c, title: `${s.name}: build queue is empty`, sub: `${output(S, s).industry} industry would become trade goods` });
+  }
   return list;
 }
 

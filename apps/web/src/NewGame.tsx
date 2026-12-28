@@ -1,6 +1,7 @@
 // Every option of the setup screen (rules section 15).
 import { useState } from 'react';
-import { client } from './client.ts';
+import { client, useClient } from './client.ts';
+import { Saves } from './screens/Saves.tsx';
 import { insigniaUrl } from './art.ts';
 import { keepStorage, usePwa, STORAGE_TEXT } from './pwa.ts';
 import { InstallHint } from './InstallHint.tsx';
@@ -36,6 +37,8 @@ export function NewGame({ meta, busy }: { meta: Meta; busy: boolean }) {
   const [turns, setTurns] = useState(String(meta.turnLimit));
   const [seed, setSeed] = useState('');
   const pwa = usePwa();
+  const { resume, error } = useClient();
+  const [loading, setLoading] = useState(false);
 
   const chosen = meta.empires[empire];
   const shown = levelFor === 'all' ? empire : Number(levelFor);
@@ -61,8 +64,10 @@ export function NewGame({ meta, busy }: { meta: Meta; busy: boolean }) {
 
   return (
     <div className={`app skin-${chosen.skin}`}>
-      <header className="top"><h1>New game</h1><span className="grow" /><button className="btn off" disabled title="Saved games arrive in Phase 3">Load Game</button></header>
+      <header className="top"><h1>New game</h1><span className="grow" /><button className="btn" onClick={() => setLoading(true)}>Load Game</button></header>
       <main className="setup">
+        {error ? <p className="alert bad hint" role="alert">{error}</p> : null}
+        {resume ? <button className="btn pri big hint" data-testid="continue" disabled={busy} onClick={() => void client.load(resume.bytes)}>Continue · turn {resume.turn}, {resume.empire}</button> : null}
         <InstallHint title={meta.title} />
         <section className="emp" aria-label="Empire selection">
           <h2>Empire Selection</h2>
@@ -113,6 +118,7 @@ export function NewGame({ meta, busy }: { meta: Meta; busy: boolean }) {
         </section>
       </main>
       <footer className="foot"><p className="note ok">&#9432; {note}</p>{startButton}</footer>
+      {loading ? <Saves inGame={false} onClose={() => setLoading(false)} /> : null}
     </div>
   );
 }

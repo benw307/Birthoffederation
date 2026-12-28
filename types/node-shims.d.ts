@@ -2,6 +2,7 @@
 // which is not an approved dependency. Add a declaration here when new code needs one.
 declare module 'node:fs' {
   export function readFileSync(path: URL | string, encoding: 'utf8'): string;
+  export function readFileSync(path: URL | string): Uint8Array;
   export function writeFileSync(path: URL | string, data: string): void;
 }
 declare module 'node:zlib' {

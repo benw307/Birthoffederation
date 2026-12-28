@@ -12,5 +12,17 @@ export const hashes = (page: Page) => page.getByTestId('game').evaluate(el => ({
 export async function endTurn(page: Page) {
   const game = page.getByTestId('game'), turn = Number(await game.getAttribute('data-turn'));
   await page.getByTestId('end-turn').click();
+  // with decisions waiting, End Turn lists them first
+  const anyway = page.getByTestId('end-anyway');
+  await expect.poll(async () => await anyway.count() > 0 || Number(await game.getAttribute('data-turn')) > turn || await game.getAttribute('data-busy') === 'yes').toBe(true);
+  if (await anyway.count()) await anyway.click();
   await expect(game).toHaveAttribute('data-turn', String(turn + 1));
+  await expect(game).toHaveAttribute('data-busy', 'no');
+  await closeReport(page);
+}
+/** The turn report opens by itself when something happened. */
+export async function closeReport(page: Page) {
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+  const report = page.getByTestId('turn-report');
+  if (await report.count()) await report.getByRole('button', { name: 'Continue to map' }).click();
 }

@@ -34,3 +34,9 @@ refuse `v < 2` and start its migration steps from here.
 
 - `turnLimit`: 0 means no limit, and is the default.
 - `FleetOrder.arg`: the planet index for `terraform`.
+
+## Save file version 1 to version 2 (Phase 3)
+
+This is the file around the state (`packages/worker/src/save.ts`), numbered apart from the state inside it. No released build wrote a version 1 file. The migration step and its stored fixture (`packages/worker/test/fixtures/save-v1.gz`) keep the path tested: version 2 adds the player, the orders of the turn, held task forces and slider locks, all empty or default.
+
+A save whose state has an older rules version is refused with a message, not converted. A save made with different game data opens with a warning.

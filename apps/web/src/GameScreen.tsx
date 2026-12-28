@@ -7,6 +7,14 @@ import type { LayerName } from './map/MapView.ts';
 import { EmpirePanel, FleetsPanel, Replay, Report, SectorPanel, sectorName } from './panels.tsx';
 import { InstallHint } from './InstallHint.tsx';
 import { usePwa, STORAGE_TEXT } from './pwa.ts';
+import { SystemScreen } from './screens/SystemScreen.tsx';
+import { Overview } from './screens/Overview.tsx';
+import { Technology } from './screens/Technology.tsx';
+import { ForceList, ForcePanel, TerraformPick } from './screens/TaskForces.tsx';
+import { Decide, TurnReport } from './screens/Turn.tsx';
+import { Saves, STORAGE_NOTE, exportGame } from './screens/Saves.tsx';
+import * as storage from './storage.ts';
+import type { Decision } from '../../../packages/worker/src/protocol.ts';
 import type { Snapshot, Game } from './client.ts';
 
 type Layout = 'phone' | 'tablet' | 'desk';
@@ -24,7 +32,15 @@ const MODE_LAYERS: Record<Mode, LayerName[]> = {
   Events: ['territory', 'names'], Economic: ['territory', 'names', 'routes'], Overlay: []
 };
 const OVERLAYS: [LayerName, string][] = [['build', 'Build Tasks'], ['defence', 'Defence'], ['population', 'Population'], ['range', 'Range'], ['paths', 'Ship Paths'], ['bonus', 'System Bonus'], ['names', 'System Names'], ['territory', 'Territory'], ['routes', 'Trade Routes']];
-const SCREENS = ['Systems', 'Technology', 'Task forces', 'Diplomacy', 'Intelligence'];
+type ScreenName = 'overview' | 'technology' | 'forces' | 'saves';
+const SCREENS: [ScreenName, string, string][] = [['overview', 'Systems', 'Systems'], ['technology', 'Technology', 'Research'], ['forces', 'Task forces', 'Forces'], ['saves', 'Saves', 'Saves']];
+/** Screens of later phases, shown so the player knows where they will be. */
+const LATER = ['Diplomacy', 'Intelligence'];
+const autoplay = () => new URLSearchParams(location.search).has('autoplay');
+const REPORT_KEY = 'bof.report';
+const reportWanted = () => { try { return localStorage.getItem(REPORT_KEY) !== 'off'; } catch { return true; } };
+/** A backup is asked for after this many turns without one (docs/design.md). */
+const BACKUP_EVERY = 25;
 
 export function GameScreen({ snap }: { snap: Snapshot }) {
   const game = snap.game as Game, meta = snap.meta!;
@@ -38,12 +54,33 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
   const [at, setAt] = useState(0);
   const [playing, setPlaying] = useState(false);
   const pwa = usePwa();
+  const [screen, setScreen] = useState<ScreenName | null>(null);
+  const [system, setSystem] = useState<number | null>(null);
+  const [force, setForce] = useState<number | null>(null);
+  const [aim, setAim] = useState<string | null>(null);
+  const [terraformAt, setTerraformAt] = useState<number | null>(null);
+  const [deciding, setDeciding] = useState(false);
+  const [report, setReport] = useState(false);
+  const [autoReport, setAutoReport] = useState(reportWanted);
+  const [toast, setToast] = useState('');
+  const [backup, setBackup] = useState(false);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const me = game.powers.get(game.player)!;
   const events = snap.events;
 
+  // what a tap on the map means depends on what is open, which the map itself need not know
+  const tap = useRef<(cell: number) => void>(() => {});
+  tap.current = cell => {
+    setPlaying(false);
+    setToast('');
+    const f = force === null ? undefined : game.fleets.get(force);
+    if (!f) { setSelected(cell); return; }
+    if (aim === 'terraform') { setTerraformAt(cell); return; }
+    if (!aim && cell === f.cell) return;
+    void client.act({ a: 'order', fleet: f.id, order: aim ?? 'move', cell }).then(error => { if (error) setToast(error); else { setAim(null); setSelected(cell); } });
+  };
   useEffect(() => {
-    const view = new MapView(host.current!, cell => { setSelected(cell); setPlaying(false); });
+    const view = new MapView(host.current!, cell => tap.current(cell));
     map.current = view;
     (window as unknown as { __map?: MapView }).__map = view;
     void view.init();
@@ -57,11 +94,11 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
   const marks = events.map((e, i) => ({ cell: e.cell, n: i + 1, i })).filter(m => m.cell !== null) as { cell: number; n: number; i: number }[];
   const shownMarks = mode === 'Events' || mode === 'Map' ? marks.slice(0, mode === 'Events' ? marks.length : 9) : [];
   useEffect(() => {
-    map.current?.setData(game, {
-      layers: mode === 'Overlay' ? overlays : new Set(MODE_LAYERS[mode]), selected, unclaimed: meta.unclaimedColor,
-      marks: shownMarks, current: shownMarks.findIndex(m => m.i === at)
-    });
-  }, [game, mode, overlays, selected, at, events]);
+    const layers = new Set(mode === 'Overlay' ? overlays : MODE_LAYERS[mode]);
+    // a task force on the move shows how far its ships can go
+    if (force !== null) { layers.add('range'); layers.add('paths'); }
+    map.current?.setData(game, { layers, selected, unclaimed: meta.unclaimedColor, marks: shownMarks, current: shownMarks.findIndex(m => m.i === at) });
+  }, [game, mode, overlays, selected, at, events, force]);
 
   const goTo = (i: number) => {
     setAt(i);
@@ -74,22 +111,54 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
     return () => clearTimeout(timer);
   }, [playing, at]);
 
-  const endTurn = () => { setPlaying(false); void client.endTurn(); };
-  const pick = (cell: number) => { setSelected(cell); map.current?.center(cell); };
+  const closeAll = () => { setScreen(null); setSystem(null); setForce(null); setAim(null); setSheet('none'); setDeciding(false); setReport(false); };
+  const endNow = () => { setPlaying(false); setToast(''); closeAll(); void client.endTurn(); };
+  /** Ending the turn first shows what still needs a decision, if anything does. */
+  const endTurn = () => {
+    if (snap.decisions.length && !deciding && !autoplay()) { setSheet('none'); setDeciding(true); }
+    else endNow();
+  };
+  const openForce = (id: number, cell: number) => {
+    closeAll(); setForce(id); setSelected(cell);
+    // the panel takes some of the map's height, so the sector is centred once that has happened
+    setTimeout(() => map.current?.center(cell), 60);
+  };
+  const openSystem = (cell: number) => { setSystem(cell); setSheet('none'); setSelected(cell); };
+  const go = (d: Decision) => {
+    if (d.kind === 'fleet' || (d.kind === 'battle' && d.id >= 0)) openForce(d.id, d.cell!);
+    else if (d.cell !== null) { closeAll(); setSelected(d.cell); map.current?.center(d.cell); openSystem(d.cell); }
+  };
 
+  useEffect(() => {
+    if (snap.turnsPlayed && events.length && autoReport && !autoplay()) setReport(true);
+  }, [snap.turnsPlayed]);
+
+  useEffect(() => {
+    let live = true;
+    void Promise.all([storage.note<number>(`backup:${snap.seed}`), storage.note<number>(`later:${snap.seed}`)])
+      .then(([done, later]) => { if (live) setBackup(!autoplay() && game.empire.turn - Math.max(done ?? 1, later ?? 1) >= BACKUP_EVERY); });
+    return () => { live = false; };
+  }, [game.empire.turn, screen]);
+
+  const keysNow = useRef({ end: () => {}, close: () => {}, open: (_: ScreenName) => {}, covered: false });
+  keysNow.current = { end: endTurn, close: closeAll, open: s => { closeAll(); setScreen(s); }, covered: screen !== null || system !== null || report || deciding };
   useEffect(() => {
     const keys = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).closest('input, select, textarea')) return;
       const m = map.current!, k = e.key.toLowerCase();
       // a focused button keeps its own Enter
-      if (k === 't' || (k === 'enter' && !(e.target as HTMLElement).closest('button'))) endTurn();
+      if (k === 'escape') keysNow.current.close();
+      else if (k === 'f1') keysNow.current.close();
+      else if (k === 'f2' || k === 'f3' || k === 'f4') keysNow.current.open(SCREENS[Number(k[1]) - 2][0]);
+      // with a screen open, the map's keys are its own
+      else if (keysNow.current.covered) return;
+      else if (k === 't' || (k === 'enter' && !(e.target as HTMLElement).closest('button'))) keysNow.current.end();
       else if (k === 'arrowleft') m.panBy(80, 0);
       else if (k === 'arrowright') m.panBy(-80, 0);
       else if (k === 'arrowup') m.panBy(0, 80);
       else if (k === 'arrowdown') m.panBy(0, -80);
       else if (k === '+' || k === '=' || k === 'i') m.zoomBy(1.25);
       else if (k === '-' || k === 'o') m.zoomBy(0.8);
-      else if (k === 'escape') setSheet('none');
       else return;
       e.preventDefault();
     };
@@ -102,6 +171,12 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
   const endButton = <button className="btn pri big end" disabled={snap.busy} onClick={endTurn} data-testid="end-turn">{snap.busy ? 'Resolving…' : n ? `End turn · ${n} to decide` : 'End turn'}</button>;
   const replay = <Replay game={game} events={events} at={at} playing={playing} canPlay={!reduced} wide={!phone} onAt={goTo} onPlay={() => { if (!playing) goTo(at >= events.length - 1 ? 0 : at); setPlaying(!playing); }} />;
   const selectedSystem = selected === null ? undefined : game.systems.get(selected);
+  const switcher = (short: boolean) => (
+    <>
+      {SCREENS.map(([key, label, brief]) => <button key={key} className="btn" onClick={() => { closeAll(); setScreen(key); }}>{short ? brief : label}</button>)}
+      {short ? null : LATER.map(s => <button key={s} className="btn off" disabled title="Not built yet">{s}</button>)}
+    </>
+  );
   const views = (
     <div className="modes" role="toolbar" aria-label="Map mode">
       {MODES.map(m => <button key={m} className={`btn ${m === mode ? 'on' : ''}`} aria-pressed={m === mode} onClick={() => setMode(m)}>{m}</button>)}
@@ -119,14 +194,14 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
     : mode === 'Economic' || mode === 'Map' && !phone && game.routes.length ? <div className="legend"><span className="chip"><i className="key short" />Route from your space</span><span className="chip"><i className="key medium" />From another&apos;s</span></div> : null;
 
   return (
-    <div className={`app game ${layout} skin-${me.skin}`} data-testid="game" data-turn={e.turn} data-fleets={game.fleets.size} data-map-hash={snap.mapHash} data-state-hash={snap.stateHash}>
+    <div className={`app game ${layout} skin-${me.skin} ${force !== null ? 'forcing' : ''}`} data-testid="game" data-turn={e.turn} data-fleets={game.fleets.size} data-map-hash={snap.mapHash} data-state-hash={snap.stateHash} data-saved-turn={snap.savedTurn} data-busy={snap.busy ? 'yes' : 'no'} data-decisions={n} data-seed={snap.seed}>
       <header className="top">
         <img className="ins" src={insigniaUrl(me.insignia)} alt={me.name} width={phone ? 36 : 44} height={phone ? 36 : 44} />
         {phone ? stat('Turn', e.turn) : <div className="brand"><h1>{me.short}</h1><span className="note">Turn {e.turn}</span></div>}
         {stat('Credits', <>{e.credits.toLocaleString('en-US')} <small className={e.perTurn < 0 ? 'bad' : 'ok'}>{e.perTurn >= 0 ? '+' : ''}{e.perTurn}</small></>)}
         {stat('Research', <>{e.research}<small>/turn</small></>)}
         <span className="grow" />
-        {layout === 'desk' ? <nav aria-label="Screens"><button className="btn on" aria-current="page">Map</button>{SCREENS.map(s => <button key={s} className="btn off" disabled title="Not built yet">{s}</button>)}</nav> : null}
+        {layout === 'desk' ? <nav aria-label="Screens"><button className="btn on" aria-current="page">Map</button>{switcher(false)}</nav> : null}
         <button className="btn" aria-label="Menu" aria-expanded={sheet === 'menu'} onClick={() => setSheet(sheet === 'menu' ? 'none' : 'menu')}>&#9776;</button>
       </header>
       <div className="mm">
@@ -143,25 +218,37 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
             <button className="btn" aria-label="Zoom out" onClick={() => map.current?.zoomBy(1 / 1.3)}>&minus;</button>
             <button className="btn" aria-label="Home system" onClick={() => map.current?.home()}>&#8962;</button>
           </div>
-          {snap.error ? <p className="toast bad" role="alert">{snap.error}</p> : null}
+          {toast || snap.error ? <p className="toast bad" role="alert" onClick={() => setToast('')}>{toast || snap.error}</p> : null}
+          {backup || snap.storage === 'memory' ? (
+            <div className="alert backup" data-testid="backup">
+              <span className="grow">{snap.storage === 'memory' ? STORAGE_NOTE.memory : `${BACKUP_EVERY} turns since your last backup. Keep a copy outside this device.`}</span>
+              <button className="btn pri" onClick={() => void exportGame().then(message => { setToast(message); setBackup(false); })}>Export</button>
+              {backup ? <button className="btn" onClick={() => { void storage.setNote(`later:${snap.seed}`, e.turn); setBackup(false); }}>Later</button> : null}
+            </div>
+          ) : null}
           {pwa.update ? <button className="btn toast" onClick={pwa.update}>A new version is ready: reload</button> : null}
           {game.winner && game.winner.turn >= e.turn - 1 ? (
             <div className="panel winner" role="dialog"><h2>Victory</h2><p>{game.powers.get(game.winner.empire)?.name} won by {game.winner.how}.</p>
               <button className="btn pri" onClick={() => client.keepPlaying()}>Keep playing</button></div>
           ) : null}
           <div className="dock">
-            {replay}
-            {phone ? <>
+            {force === null ? replay : null}
+            {phone && force === null ? <>
               <button className="btn peek" onClick={() => setSheet(sheet === 'sector' ? 'none' : 'sector')} aria-expanded={sheet === 'sector'}>
                 <span className="grow">{selected === null ? 'Empire and task forces' : selectedSystem?.vis === 0 ? 'Unexplored star' : sectorName(game, selected)}{selectedSystem?.mine ? ` · pop ${selectedSystem.pop}/${selectedSystem.mine.max} · ${selectedSystem.mine.morale}` : ''}</span><span aria-hidden="true">{sheet === 'sector' ? '▼' : '▲'}</span>
               </button>
+              <nav className="switch" aria-label="Screens">{switcher(true)}</nav>
               {endButton}
             </> : null}
           </div>
         </div>
-        {phone ? null : (
+        {phone ? (force === null ? null : <ForcePanel key={force} force={force} rev={snap.rev} aim={aim} onAim={setAim} onClose={() => { setForce(null); setAim(null); }} onSelect={id => openForce(id, game.fleets.get(id)?.cell ?? selected!)} />) : (
           <aside className="rail">
-            <div className="scroll"><SectorPanel game={game} cell={selected} /><EmpirePanel game={game} /><FleetsPanel game={game} onPick={pick} /></div>
+            {layout === 'tablet' ? <nav className="switch" aria-label="Screens">{switcher(true)}</nav> : null}
+            <div className="scroll">
+              {force !== null ? <ForcePanel key={force} force={force} rev={snap.rev} aim={aim} onAim={setAim} onClose={() => { setForce(null); setAim(null); }} onSelect={id => openForce(id, game.fleets.get(id)?.cell ?? selected!)} />
+                : <><SectorPanel game={game} cell={selected} onSystem={openSystem} onForce={openForce} /><EmpirePanel game={game} /><FleetsPanel game={game} onPick={openForce} /></>}
+            </div>
             {endButton}
           </aside>
         )}
@@ -169,19 +256,21 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
       {phone && sheet === 'sector' ? (
         <div className="sheet" role="dialog" aria-label="Sector details">
           <button className="btn" onClick={() => setSheet('none')}>Close</button>
-          <SectorPanel game={game} cell={selected} /><EmpirePanel game={game} /><FleetsPanel game={game} onPick={cell => { setSheet('none'); pick(cell); }} />
+          <SectorPanel game={game} cell={selected} onSystem={openSystem} onForce={openForce} /><EmpirePanel game={game} /><FleetsPanel game={game} onPick={openForce} />
         </div>
       ) : null}
       {sheet === 'menu' ? (
         <div className="sheet menu" role="dialog" aria-label="Menu">
           <button className="btn" onClick={() => setSheet('none')}>Close</button>
+          <button className="btn" onClick={() => { closeAll(); setScreen('saves'); }}>Save, load and export</button>
+          <button className="btn" onClick={() => { closeAll(); setReport(true); }}>Turn report</button>
           <Report events={events} />
           <InstallHint title={meta.title} />
           <div className="panel">
             <h2>Game</h2>
             <p className="note" data-testid="storage">{STORAGE_TEXT[pwa.storage]}</p>
             <p className="note">{pwa.offline ? 'Ready to play offline.' : 'Not yet available offline.'}</p>
-            <p className="note">Saved games arrive in Phase 3: leaving or reloading loses this game.</p>
+            <p className="note">{STORAGE_NOTE[snap.storage]} The game is saved every turn.</p>
             <button className="btn" onClick={() => client.quit()}>New game</button>
           </div>
           <div className="panel">
@@ -190,6 +279,16 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
           </div>
         </div>
       ) : null}
+      {screen === 'overview' ? <Overview rev={snap.rev} onClose={() => setScreen(null)} onOpen={openSystem} /> : null}
+      {screen === 'technology' ? <Technology rev={snap.rev} onClose={() => setScreen(null)} /> : null}
+      {screen === 'forces' ? <ForceList rev={snap.rev} onClose={() => setScreen(null)} onOpen={openForce} /> : null}
+      {screen === 'saves' ? <Saves inGame onClose={() => setScreen(null)} /> : null}
+      {system !== null ? <SystemScreen key={system} cell={system} rev={snap.rev} onClose={() => setSystem(null)} /> : null}
+      {terraformAt !== null && force !== null ? <TerraformPick force={force} cell={terraformAt} rev={snap.rev} onDone={error => { setTerraformAt(null); setAim(null); if (error) setToast(error); }} /> : null}
+      {deciding ? <Decide turn={e.turn} list={snap.decisions} onGo={go} onEnd={endNow} onClose={() => setDeciding(false)} /> : null}
+      {report ? <TurnReport game={game} turn={e.turn} events={events} summary={snap.summary} auto={autoReport}
+        onAuto={on => { setAutoReport(on); try { localStorage.setItem(REPORT_KEY, on ? 'on' : 'off'); } catch { /* private browsing */ } }}
+        onShow={cell => { setReport(false); setSelected(cell); map.current?.center(cell); }} onClose={() => setReport(false)} /> : null}
     </div>
   );
 }

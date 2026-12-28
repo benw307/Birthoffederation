@@ -1,13 +1,13 @@
 // The panels beside or below the map: the selected sector, the empire, task forces and the turn's changes.
 import { insigniaUrl, planetUrl, shipUrl } from './art.ts';
+import { ORDERS } from './screens/TaskForces.tsx';
 import type { Game } from './client.ts';
 import type { EventView, FleetView } from '../../../packages/worker/src/protocol.ts';
 
 export const sectorName = (g: Game, cell: number) => g.systems.get(cell)?.name ?? `Sector ${cell % g.w + 1}-${Math.floor(cell / g.w) + 1}`;
-const ORDERS: Record<string, string> = { move: 'Moving', attack: 'Attack System', avoid: 'Avoid', engage: 'Engage', buildOutpost: 'Building outpost', buildStarbase: 'Building starbase', colonize: 'Colonize', wormhole: 'Wormhole', intercept: 'Intercept', raid: 'Raid', terraform: 'Terraform', train: 'Train Crew' };
 const ships = (n: number) => `${n} ship${n === 1 ? '' : 's'}`;
 
-export function SectorPanel({ game, cell }: { game: Game; cell: number | null }) {
+export function SectorPanel({ game, cell, onSystem, onForce }: { game: Game; cell: number | null; onSystem: (cell: number) => void; onForce: (id: number, cell: number) => void }) {
   if (cell === null) return <div className="panel"><h2>Selected sector</h2><p className="dim">Tap the map to look at a sector.</p></div>;
   const s = game.systems.get(cell), fleets = [...game.fleets.values()].filter(f => f.cell === cell);
   const owner = s && s.owner >= 0 ? game.powers.get(s.owner) : undefined;
@@ -36,13 +36,13 @@ export function SectorPanel({ game, cell }: { game: Game; cell: number | null })
         {mine.turns === null ? null : <div className="bar gold"><i style={{ width: `${mine.progress}%` }} /></div>}
       </> : null}
       {s?.bonuses?.length ? <div className="kv"><span>Found here</span><b>{s.bonuses.map(b => b.replace(/([a-z])([A-Z])/g, '$1 $2')).join(', ')}</b></div> : null}
-      {fleets.map(f => (
+      {fleets.map(f => f.mine ? <FleetRow key={f.id} game={game} f={f} onPick={onForce} /> : (
         <div className="kv" key={f.id}>
           <span><img className="ins" src={insigniaUrl(game.powers.get(f.owner)!.insignia)} alt="" width={20} height={20} /> {game.powers.get(f.owner)!.short}{f.cloak ? ' (cloaked)' : ''}</span>
           <b>{ships(f.count)}</b>
         </div>
       ))}
-      {mine ? <div className="two"><button className="btn off" disabled title="The system screen arrives in Phase 3">Open system</button></div> : null}
+      {s && s.vis ? <div className="two"><button className="btn" data-testid="open-system" onClick={() => onSystem(cell)}>Open system</button></div> : null}
     </div>
   );
 }
@@ -61,9 +61,9 @@ export function EmpirePanel({ game }: { game: Game }) {
   );
 }
 
-export function FleetsPanel({ game, onPick }: { game: Game; onPick: (cell: number) => void }) {
+export function FleetsPanel({ game, onPick }: { game: Game; onPick: (id: number, cell: number) => void }) {
   const mine = [...game.fleets.values()].filter(f => f.mine);
-  const idle = mine.filter(f => !f.mine!.order).length;
+  const idle = mine.filter(f => !f.mine!.order && !f.mine!.held).length;
   return (
     <div className="panel">
       <h2>Task forces <em>{idle} idle</em></h2>
@@ -71,13 +71,13 @@ export function FleetsPanel({ game, onPick }: { game: Game; onPick: (cell: numbe
     </div>
   );
 }
-function FleetRow({ game, f, onPick }: { game: Game; f: FleetView; onPick: (cell: number) => void }) {
+function FleetRow({ game, f, onPick }: { game: Game; f: FleetView; onPick: (id: number, cell: number) => void }) {
   const names = [...new Set(f.mine!.ships)].join(', ');
   return (
-    <button className="kv fleet" onClick={() => onPick(f.cell)}>
+    <button className="kv fleet" data-testid="fleet-row" data-force={f.id} data-ships={names} onClick={() => onPick(f.id, f.cell)}>
       <img src={shipUrl(f.art)} alt="" width={52} height={36} />
       <span className="grow">{names}{f.count > 1 ? ` (${f.count})` : ''}<small className="dim block">{sectorName(game, f.cell)}</small></span>
-      <span className={`chip ${f.mine!.order ? '' : 'warn'}`}>{f.mine!.order ? ORDERS[f.mine!.order] ?? f.mine!.order : <><span aria-hidden="true">&#9679;</span> Idle</>}</span>
+      <span className={`chip ${f.mine!.order || f.mine!.held ? '' : 'warn'}`}>{f.mine!.order ? ORDERS[f.mine!.order] ?? f.mine!.order : f.mine!.held ? 'Holding' : <><span aria-hidden="true">&#9679;</span> Idle</>}</span>
     </button>
   );
 }
