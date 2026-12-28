@@ -26,7 +26,8 @@ Versions were checked on npm on 2026-12-28. Pin them exactly, and update them on
 | vite | 8.4.6 | MIT | dev server and build |
 | @vitejs/plugin-react | 6.4.0 | MIT | React in Vite |
 | react, react-dom | 19.3.1 | MIT | panels, sheets, dialogs |
-| pixi.js | 8.24.0 | MIT | galaxy map and battle view (WebGL) |
+| pixi.js | 8.24.0 | MIT | galaxy map (WebGL) |
+| three | 0.188.0 | MIT | 3D battle view (needs the owner's approval) |
 | vitest | 5.1.2 | MIT | unit and balance tests |
 | @playwright/test | 1.66.1 | Apache-2.0 | browser tests: WebKit plus phone and tablet emulation |
 | idb | 8.0.4 | ISC | small IndexedDB wrapper |
@@ -74,26 +75,36 @@ The 1999 game slowed down from AI path searches per fleet across every sector (t
 ## Worker and messages
 
 - The simulation runs in a Web Worker, so the map stays smooth while a turn resolves.
-- **Messages from the screen:** `newGame(options)`, `load(save)`, `orders(list)`, `endTurn()`, `forecast(battle, orders)` and `battleStep(orders)`.
+- **Messages from the screen:** `newGame(options)`, `load(save)`, `orders(list)`, `endTurn()`, `hail(battle)`, `forecast(battle, orders)` and `battleStep(orders)`.
 - **Messages from the worker:** `changes` (diffs per system, fleet and empire since the last turn), `events`, `decisionsNeeded`, `battle` (a battle that needs the player's orders) and `saved`.
 - **Diffs:** the worker keeps the previous view and sends only what changed, filtered by the player's visibility. The client never sees hidden state.
 
 ## Client (apps/web)
 
 - **Map:** a PixiJS galaxy map with the sector grid, stars (BotF2 star sprites), ownership shading plus a border line and an insignia, so ownership never relies on color alone. Fleet markers show the owner's insignia and a count. It supports pinch, pan and zoom, and uses tile culling.
-- **Screens, matching the 1999 game:**
-  - Galaxy map
-  - System (planets, population, food, workers per facility type, buildings, build queue)
-  - Empire overview (all systems, with governor focus)
-  - Research (six fields, sliders and unlocks)
-  - Fleets
-  - Diplomacy (empires and minor races, regard with causes, proposals)
-  - Intelligence
-  - Turn report
-  - Battle
+- **Screens, with the manual's names** (`docs/rules.md` section 16):
+  - Main Menu
+  - Main Galactic (the map, five map modes and overlay layers, Empire Info)
+  - Solar System (planets, Production, Energy, Build List, Shipbuilding, Structures)
+  - Technology (six sliders with locks, Field Database, Object Database)
+  - Task forces (orders and Redeploy)
+  - Diplomacy (Active, Propose, Event, Race Info)
+  - Intelligence (sliders, Report, Empire Status)
+  - Summary (Events, Relationships, Systems)
+  - Tactical Combat
 - **iPhone:** a full-screen map, a bottom sheet for the selected system or fleet, a large End Turn button, and screens as full-height sheets.
 - **iPad:** the map plus a side panel. Battles use a side panel for the full ship list.
 - **Computer:** the map, side panel and turn report, with keyboard shortcuts.
+### Battle
+
+- **Initiate Combat** comes first, with Hail, Fight and Auto. The Tactical Combat setting (Manual or Automatic) can skip it.
+- **View:** 3D (three.js, needs approval), lazy-loaded so the map stays light. The range bands are drawn faintly. Without WebGL, a 2D top view shows the same battle.
+- **Camera:** drag to rotate and pinch to zoom, plus Top View, Chasing View (behind the selected group), Reverse Angle (from its front), From Target, Towards Target and Reset. Keys: arrows rotate, I and O zoom, Tab cycles all ships, `<` `>` own ships, `[` `]` enemy ships.
+- **Radar:** a small mini map with the current field of view. Own ships are green circles, allied yellow triangles, enemy red squares, so shape carries the meaning too.
+- **Controls:** Turn (becomes End), Auto, Playback, the Tactical Events log, group cards and only the allowed orders. All at least 44 points.
+- **Reduced motion:** ships and shots jump to their places, and the camera cuts instead of flying.
+- The rules are in `docs/rules.md` section 7, and the mock is in `docs/mocks/battle3d`.
+
 - **End Turn** lists only items needing a decision: idle fleets, empty build queues, proposals and battles.
 - **Accessibility:**
   - Touch targets are at least 44 points, with no hover dependence.
@@ -107,7 +118,7 @@ The 1999 game slowed down from AI path searches per fleet across every sector (t
 ## Saves
 
 - **Format:** `{ version, rulesHash, state }` as JSON, gzipped with CompressionStream. Migrations run on load, one per version step, and are tested with stored old saves.
-- **Autosave:** every turn, to 3 rotating IndexedDB slots. A manual save is separate.
+- **Autosave:** every turn, to 3 rotating IndexedDB slots. 12 named save slots are separate.
 - **Export and import:** a file the player can AirDrop or email to themselves. Loading the same save on another device must give the same next-turn hash; that is a test.
 - **Storage:**
   - Prompt to Add to Home Screen, since a home screen app keeps its storage much better than a Safari tab.

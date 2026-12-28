@@ -1,14 +1,15 @@
 // Combat flow mocks. Required by build.cjs. Battlefields are SVG drawn in perspective (camera looking
 // down at about 35 degrees) at the CSS pixel size of their box, so text is never scaled below its stated
-// size. Numbers are illustrative; rules follow docs/rules.md section 7.
+// size. Numbers are illustrative; rules follow docs/rules.md section 7
+// (the 1999 manual's orders, groups by ship class, class targeting).
 module.exports = ({ out, ins, E, A }) => {
 const COL = { accord: '#8fc4ff', korvath: '#ff7a63', veyl: '#54d39a' };
 const SHIPS = {
-  fc: ['accord', 'fed_command_ship_i', 'Ambassador'], fr: ['accord', 'fed_cruiser_ii', 'Constitution'],
-  ff: ['accord', 'fed_destroyer_i', 'Constellation'], fs: ['accord', 'fed_medical_ship_i', 'Chapman'],
-  ft: ['accord', 'fed_transport_i', 'Phobos'],
-  kc: ['korvath', 'kling_command_ship_i', 'D5'], kr: ['korvath', 'kling_cruiser_ii', 'D6'], kf: ['korvath', 'kling_destroyer_i', 'Raptor'],
-  rc: ['veyl', 'rom_command_ship_ii', 'D&#39;Deridex'], rr: ['veyl', 'rom_cruiser_iii', 'R&#39;Derex'], rf: ['veyl', 'rom_destroyer_ii', 'D&#39;Raniden'],
+  fc: ['accord', 'fed_command_ship_i', 'Galaxy'], fr: ['accord', 'fed_cruiser_ii', 'Ambassador'],
+  ff: ['accord', 'fed_destroyer_i', 'Miranda'], fs: ['accord', 'fed_scout_i', 'Oberth'],
+  ft: ['accord', 'fed_transport_i', 'London'],
+  kc: ['korvath', 'kling_command_ship_i', 'Vor&#39;cha'], kr: ['korvath', 'kling_cruiser_ii', 'K&#39;t&#39;inga'], kf: ['korvath', 'kling_destroyer_i', 'May&#39;Duj'],
+  rc: ['veyl', 'rom_command_ship_ii', 'D&#39;Deridex'], rr: ['veyl', 'rom_cruiser_iii', 'R&#39;derex'], rf: ['veyl', 'rom_destroyer_ii', 'D&#39;ridren'],
 };
 const src = k => `${A}ships/${SHIPS[k][1]}.webp`;
 const pic = (k, w = 48) => `<img class="ship glow-${SHIPS[k][0]}" src="${src(k)}" alt="${SHIPS[k][2]}" width="${w}" height="${Math.round(w * .84)}" style="width:${w}px;height:${Math.round(w * .84)}px;object-fit:contain">`;
@@ -135,14 +136,15 @@ const top = (title, chip, foe = 'korvath', me = 'accord') => `<div class="top ct
 const box = (opts, cls = '') => `<div class="fieldbox ${cls}">${field(opts)}</div>`;
 const odds = (w, d, l, note, was = '') => `<div class="odds2"><div class="row between head"><b class="ok">Win ${was ? `<s>${was}%</s> &rarr; ` : ''}${w}%</b><b class="dim">Draw ${d}%</b><b class="bad">Loss ${l}%</b></div><div class="bar3"><i class="w" style="width:${w}%"></i><i class="d" style="width:${d}%"></i><i class="l" style="width:${l}%"></i></div>${note ? `<div class="small dim">${note}</div>` : ''}</div>`;
 const fleetRow = (k, n, note) => `<div class="fr">${pic(k, 52)}<b>${SHIPS[k][2]} &times;${n}</b><span class="dim">${note}</span></div>`;
-const playback = (on = 1) => `<div class="play" role="group" aria-label="Playback">${[['&#10074;&#10074;', 'Pause'], ['1&times;', ''], ['2&times;', ''], ['&#9197; End', 'Skip to end']].map(([i, t], n) => `<span class="btn ${n === on ? 'on' : ''}" ${t ? `aria-label="${t}"` : ''}>${i}</span>`).join('')}</div>`;
+const playback = (on = 2) => `<div class="play" role="group" aria-label="Playback">${[['&#9198;&#xFE0E;', 'To start'], ['&#9664;&#xFE0E;', 'Back one turn'], ['&#9654;&#xFE0E;', 'Play or stop'], ['&#9654;&#xFE0E;|', 'Forward one turn'], ['&#9197;&#xFE0E;', 'To current turn']].map(([i, t], n) => `<span class="btn ${n === on ? 'on' : ''}" aria-label="${t}">${i}</span>`).join('')}</div>`;
+const views = () => `<div class="views" role="group" aria-label="Camera views">${['Top View', 'Chasing View', 'Reverse Angle', 'From Target', 'Towards Target', 'Reset'].map((n, i) => `<span class="btn ${i === 5 ? 'on' : ''}">${n}</span>`).join('')}</div>`;
 const L = (side, text) => `<div class="lg">${ins(side, 16)}<span>${text}</span></div>`;
 const roundLog = [
-  L('accord', '<b>Constitution 2</b> hits <b>D6 3</b> with phasers: shields &minus;175'),
-  L('accord', '<b>Constellation 1&ndash;3</b> torpedo <b>Raptor 1</b>: <b class="warn">destroyed</b>'),
-  L('korvath', '<b>D5 1</b> hits <b>Constitution 4</b>: shields &minus;210, hull &minus;48'),
-  L('accord', '<b>Ambassador 1</b> torpedoes <b>D5 1</b>: shields &minus;150'),
-  L('korvath', '<b>D6 1&ndash;5</b> fire on <b>Constitution 3</b>: shields &minus;260'),
+  L('accord', '<b>Ambassador 2</b> hits <b>K&#39;t&#39;inga 3</b> with phasers: shields &minus;175'),
+  L('accord', '<b>Miranda 1&ndash;3</b> torpedo <b>May&#39;Duj 1</b>: <b class="warn">destroyed</b>'),
+  L('korvath', '<b>Vor&#39;cha 1</b> hits <b>Ambassador 4</b>: shields &minus;210, hull &minus;48'),
+  L('accord', '<b>Galaxy 1</b> torpedoes <b>Vor&#39;cha 1</b>: shields &minus;150'),
+  L('korvath', '<b>K&#39;t&#39;inga 1&ndash;5</b> fire on <b>Ambassador 3</b>: shields &minus;260'),
 ];
 const CSS = `
 .ctop h1{font-size:18px}.tac{display:block}
@@ -152,7 +154,7 @@ const CSS = `
 .side-k{--line:#8a4a35;--panel:#2a0d0f;--dim:#e0bcae;--accent:#f0a878;--gold:#e7ad66}.side-r{--line:#2f7a58;--panel:#0a241a;--dim:#b4dcc8;--accent:#54d39a;--gold:#b6f0a0}
 .odds2 .head{font-size:16px}.odds2 s{opacity:.65;font-weight:400}
 .bar3{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:4px 0;box-shadow:0 0 10px #7fe0a844}.bar3 i{display:block}.bar3 .w{background:var(--ok)}.bar3 .d{background:#9aa3b5}.bar3 .l{background:repeating-linear-gradient(45deg,#ff9a9a 0 5px,#d96b6b 5px 9px)}
-.play{display:grid;grid-template-columns:repeat(3,1fr) 1.4fr;gap:6px}
+.play{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.views{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.views .btn{font-size:13px;padding:2px 10px}
 .lg{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.3;padding:4px 0;border-top:1px solid #ffffff14}.lg .ins{margin-top:1px}
 .chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:14px;line-height:1.25}.box{width:26px;height:26px;border:2px solid var(--accent);border-radius:6px;flex:none;display:grid;place-items:center;font-weight:800}
 .rk{display:inline-block;border:1px solid var(--line);border-radius:9px;padding:0 7px;font-size:12px;white-space:nowrap}.rk.up{border-color:var(--gold);color:var(--gold);font-weight:700}
@@ -167,23 +169,21 @@ const page = (n, title, body, extra = '') => out(n, title, body, CSS + extra);
 
 // ---------- 1 contact alert ----------
 const alertFleet = (k, cls, name, rows, note) => `<div class="panel ${cls}"><h2>${ins(k, 24)}<b>${name}</b><span>${note}</span></h2>${rows}</div>`;
-const fedRows = fleetRow('fc', 1, 'hull 100%') + fleetRow('fr', 4, 'hull 100%') + fleetRow('ff', 3, 'hull 100%') + fleetRow('fs', 2, 'no weapons');
-const klRows = fleetRow('kc', 1, 'Command') + fleetRow('kr', 5, 'Cruisers') + fleetRow('kf', 2, 'Fast attack');
-const choices = `<div class="pbtns"><span class="btn primary big">&#9876; Fight &mdash; give orders</span>
-<div class="grid2"><span class="btn big two">Auto-resolve<br><small>same rules, no orders</small></span><span class="btn big two">&#8630; Retreat<br><small>before battle</small></span></div>
-<div class="small rule"><b class="ok">&#10003; Retreat is possible:</b> your slowest ship (speed 3) is as fast as the fastest Klingon (speed 3). A slower fleet can't.</div></div>
-<div class="chk"><span class="box">&nbsp;</span><span>Remember: auto-resolve battles I'm likely to win <b>(over 80%)</b></span></div>`;
-const fc = `<div class="panel"><h2>Forecast <span>if you fight</span></h2>${odds(64, 3, 33, 'Likely losses: 2 Constitution, 1 Constellation. Klingons likely lose 5 ships.')}</div>`;
-page('combat-alert', 'Contact alert', `${top('Contact at Antares', 'Turn 62')}
+const fedRows = fleetRow('fc', 1, 'hull 100%') + fleetRow('fr', 4, 'hull 100%') + fleetRow('ff', 3, 'hull 100%') + fleetRow('fs', 1, 'Scout');
+const klRows = fleetRow('kc', 1, 'Command') + fleetRow('kr', 5, 'Warship') + fleetRow('kf', 2, 'Raider');
+const choices = `<div class="pbtns"><div class="grid3"><span class="btn big">Hail</span><span class="btn primary big">&#9876; Fight</span><span class="btn big">Auto</span></div>
+<div class="small rule"><b>Hail:</b> no battle if all sides hail. <b>Fight:</b> give orders. <b>Auto:</b> shows only the result.</div></div>`;
+const fc = `<div class="panel"><h2>Forecast <span>if you fight</span></h2>${odds(64, 3, 33, 'You likely lose 2 Ambassador, 1 Miranda. Your scout shows they likely lose 5 ships.')}</div>`;
+page('combat-alert', 'Initiate Combat', `${top('Initiate Combat', 'Turn 62')}
 <div class="main cm al">
- <div class="alert"><span class="ic">&#9888;</span><div><b>Klingon fleet engages 2nd Fleet at Antares</b><div class="small">At war &middot; 1 of 2 battles this turn</div></div></div>
+ <div class="alert"><span class="ic">&#9888;</span><div><b>A Klingon task force meets your 2nd Task Force at Antares</b><div class="small">At war &middot; 1 of 2 battles this turn</div></div></div>
  <div class="al-grid">
-  ${alertFleet('accord', 'f1', '2nd Fleet', fedRows, '10 ships')}
+  ${alertFleet('accord', 'f1', '2nd Task Force', fedRows, '9 ships')}
   ${alertFleet('korvath', 'f2 side-k', 'Klingons', klRows, '8 ships')}
   <div class="col mid">${fc}${choices}</div>
  </div>
 </div>
-<div class="hints desk"><span><kbd>F</kbd> fight</span><span><kbd>A</kbd> auto-resolve</span><span><kbd>T</kbd> retreat</span><span><kbd>M</kbd> toggle remember</span><span><kbd>Esc</kbd> look at the map first</span></div>`,
+<div class="hints desk"><span><kbd>H</kbd> hail</span><span><kbd>F</kbd> fight</span><span><kbd>A</kbd> auto</span><span><kbd>Esc</kbd> look at the map first</span></div>`,
 `.alert{display:flex;gap:12px;align-items:center;border:2px solid var(--warn);border-radius:4px 18px;padding:8px 14px;background:linear-gradient(90deg,#4a2410,#1a1020)}.alert .ic{font-size:26px;color:var(--warn)}
 .al{flex-direction:column}.al h2{align-items:center;justify-content:flex-start;margin:0}.al h2 span{margin-left:auto}.rule{line-height:1.3}
 .al-grid{display:flex;flex-direction:column;gap:6px}.al-grid .mid{gap:6px}
@@ -192,44 +192,39 @@ page('combat-alert', 'Contact alert', `${top('Contact at Antares', 'Turn 62')}
 
 // ---------- 2 deployment ----------
 const laneGroups = (w, h, over = {}) => [
-  { id: 'kc', kind: 'kc', x: w * .2, y: h * .07, sz: 56, label: 'D5 &times;1' },
-  { id: 'kr', kind: 'kr', x: w * .5, y: h * .09, sz: 64, count: 5, label: 'D6 &times;5' },
-  { id: 'kf', kind: 'kf', x: w * .8, y: h * .07, sz: 46, count: 2, label: 'Raptor &times;2' },
-  { id: 'ff', kind: 'ff', x: w * .19, y: h * .86, sz: 50, count: 3, label: 'Fast &times;3' },
-  { id: 'fr', kind: 'fr', x: w * .5, y: h * .88, sz: 62, count: 4, label: 'Cruisers &times;4' },
-  { id: 'fc', kind: 'fc', x: w * .81, y: h * .86, sz: 56, label: 'Command &times;1' },
+  { id: 'kc', kind: 'kc', x: w * .15, y: h * .13, sz: 56, label: 'Vor&#39;cha &times;1' },
+  { id: 'kr', kind: 'kr', x: w * .5, y: h * .09, sz: 64, count: 5, label: 'K&#39;t&#39;inga &times;5' },
+  { id: 'kf', kind: 'kf', x: w * .85, y: h * .13, sz: 46, count: 2, label: 'May&#39;Duj &times;2' },
+  { id: 'ff', kind: 'ff', x: w * .19, y: h * .86, sz: 50, count: 3, label: 'Miranda &times;3' },
+  { id: 'fr', kind: 'fr', x: w * .5, y: h * .88, sz: 62, count: 4, label: 'Ambassador &times;4' },
+  { id: 'fc', kind: 'fc', x: w * .81, y: h * .86, sz: 56, label: 'Galaxy &times;1' },
 ].map(g => ({ ...g, ...(over[g.id] || {}) }));
 const ringGroups = (w, h, over = {}) => [
-  { id: 'fc', kind: 'fc', x: w * .17, y: h * .17, sz: 108, label: 'Command &times;1' },
-  { id: 'fr', kind: 'fr', x: w * .11, y: h * .49, sz: 112, count: 4, label: 'Cruisers &times;4' },
-  { id: 'ff', kind: 'ff', x: w * .18, y: h * .77, sz: 88, count: 3, label: 'Fast &times;3' },
-  { id: 'fs', kind: 'fs', x: w * .36, y: h * .9, sz: 62, count: 2, label: 'Support &times;2' },
-  { id: 'kc', kind: 'kc', x: w * .83, y: h * .17, sz: 104, label: 'Command D5 &times;1' },
-  { id: 'kr', kind: 'kr', x: w * .89, y: h * .49, sz: 110, count: 5, label: 'Cruisers D6 &times;5' },
-  { id: 'kf', kind: 'kf', x: w * .82, y: h * .77, sz: 86, count: 2, label: 'Raptor &times;2' },
+  { id: 'fc', kind: 'fc', x: w * .17, y: h * .17, sz: 108, label: 'Galaxy &times;1' },
+  { id: 'fr', kind: 'fr', x: w * .11, y: h * .49, sz: 112, count: 4, label: 'Ambassador &times;4' },
+  { id: 'ff', kind: 'ff', x: w * .18, y: h * .77, sz: 88, count: 3, label: 'Miranda &times;3' },
+  { id: 'fs', kind: 'fs', x: w * .36, y: h * .9, sz: 62, label: 'Oberth &times;1' },
+  { id: 'kc', kind: 'kc', x: w * .83, y: h * .17, sz: 104, label: 'Vor&#39;cha &times;1' },
+  { id: 'kr', kind: 'kr', x: w * .89, y: h * .49, sz: 110, count: 5, label: 'K&#39;t&#39;inga &times;5' },
+  { id: 'kf', kind: 'kf', x: w * .82, y: h * .77, sz: 86, count: 2, label: 'May&#39;Duj &times;2' },
 ].map(g => ({ ...g, sz: g.sz * Math.min(1, h / 720), ...(over[g.id] || {}) }));
-const presets = ['Aggressive', 'Balanced', 'Cautious', 'Hit and run'];
-const presetNote = { Aggressive: 'all Engage', Balanced: 'Engage, Harry', Cautious: 'Harry, Evade', 'Hit and run': 'Strafe, Harry' };
-const presetRow = `<div class="presets">${presets.map((p, i) => `<span class="btn two ${i === 1 ? 'on' : ''}">${i === 1 ? '&#10003; ' : ''}${p}<br><small>${presetNote[p]}</small></span>`).join('')}</div>`;
-const deployGroups = [['fc', 'Command &times;1', 'Engage', 'D5'], ['fr', 'Cruisers &times;4', 'Harry', 'D6'], ['ff', 'Fast &times;3', 'Engage', 'Raptor'], ['fs', 'Support &times;2', 'Evade', '']];
-const groupRows = deployGroups.map(([k, n, o, t], i) => `<div class="grow-row ${i === 1 ? 'sel' : ''}">${pic(k, 40)}<div class="grow"><b>${n}</b> <span class="small dim">${k === 'fs' ? 'cannot fire' : '&#8594; ' + t}</span></div><span class="btn ord">${o} &#9662;</span></div>`).join('');
-const deployCSS = `.presets{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.presets .btn{flex-direction:column;gap:0;border-radius:14px;padding:4px 2px}.presets small{font-size:12px}
-.grow-row{display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:4px 12px;padding:1px 4px 1px 8px}.grow-row.sel{border:2px solid var(--gold)}.grow-row .ord{width:100px}.sec{margin:0}.tip{line-height:1.25}
-.dep .btn.big{width:100%}
-@media(max-width:500px){.presets .btn{font-size:13px}.grow-row b{font-size:14px}.dep .col.dside{gap:4px}.dep .sec{display:none}.dep .odds2 .small{display:none}.tip{font-size:12.5px}.dep .btn.big{min-height:48px}.dep .dside .panel{padding-top:4px;padding-bottom:2px}}
-@media(min-width:501px){.dside{width:330px}.presets{grid-template-columns:1fr 1fr}.presets .btn{min-height:56px}.grow-row{min-height:62px}.grow-row .small{display:block}}`;
+const deployGroups = [['fc', 'Galaxy &times;1', 'Charge', 'all K&#39;t&#39;inga'], ['fr', 'Ambassador &times;4', 'Harry', 'all K&#39;t&#39;inga'], ['ff', 'Miranda &times;3', 'Strafe', 'all May&#39;Duj'], ['fs', 'Oberth &times;1', 'Circle', 'auto']];
+const groupRows = deployGroups.map(([k, n, o, t], i) => `<div class="grow-row ${i === 1 ? 'sel' : ''}">${pic(k, 40)}<div class="grow"><b>${n}</b> <span class="small dim tg">&#8594; ${t}</span></div><span class="btn ord">${o} &#9662;</span></div>`).join('');
+const deployCSS = `.grow-row{display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:4px 12px;padding:1px 4px 1px 8px}.grow-row.sel{border:2px solid var(--gold)}.grow-row .ord{width:100px}.sec{margin:0}.tip{line-height:1.25}
+.dep .btn.big{width:100%}.dbtns{display:grid;grid-template-columns:1fr 2fr;gap:8px}
+@media(max-width:500px){.grow-row b{font-size:14px}.dep .col.dside{gap:4px}.dep .sec{display:none}.dep .odds2 .small{display:none}.tip{font-size:12.5px}.dep .btn.big{min-height:48px}.dep .dside .panel{padding-top:4px;padding-bottom:2px}.dep .dviews{display:none}}
+@media(min-width:501px){.dside{width:330px}.grow-row{min-height:62px}.grow-row .small{display:block}}`;
 const deploySel = { kr: { target: 1 }, fr: { sel: 1 } };
-const hint = '<div class="small dim tip"><b class="gold">Tap an enemy group</b> to aim the selected group at it. Corner brackets mark the target.</div>';
-page('combat-deploy', 'Deployment', `${top('Antares: deploy', 'Round 0 of 50')}
+const hint = '<div class="small dim tip"><b class="gold">Pick a tactic, then tap an enemy ship.</b> Your group targets all of its class; command ships can single one out.</div>';
+page('combat-deploy', 'Deployment', `${top('Antares: deploy', 'Turn 0 of 50')}
 <div class="main cm dep">
  ${box({ w: 372, h: 298, mode: 'lanes', groups: laneGroups(372, 298, deploySel) }, 'narrow')}
- <div class="col wide grow">${box({ w: 814, h: 684, mode: 'rings', groups: ringGroups(814, 684, deploySel) })}</div>
+ <div class="col wide grow">${box({ w: 814, h: 634, mode: 'rings', groups: ringGroups(814, 634, deploySel) })}<div class="dviews">${views()}</div></div>
  <div class="col dside">
   ${hint}
-  <h2 class="sec">All groups <span>preset</span></h2>${presetRow}
-  <h2 class="sec">Per group <span>tap to change</span></h2>${groupRows}
+  <h2 class="sec">Groups by class <span>tap to change</span></h2>${groupRows}
   <div class="panel">${odds(64, 3, 33, 'Updates as you change orders or targets.')}</div>
-  <span class="btn primary big">&#9654; Begin battle</span>
+  <div class="dbtns"><span class="btn big">Auto</span><span class="btn primary big">Turn</span></div>
  </div>
 </div>`, deployCSS);
 
@@ -238,127 +233,125 @@ const roundFx = (groups, narrow) => ({
   groups,
   beams: [['fr', 'kr', -8], ['fr', 'kr', 10], ['fc', 'kc'], ['ff', 'kf'], ['kc', 'fr', 8], ['kr', 'fr', -10]],
   torps: [['ff', 'kf', .42, 12], ['fc', 'kc', .28, -12], ['kr', 'fr', .22, 18]],
-  boom: [{ at: 'kf', text: 'Raptor 1', r: narrow ? 26 : 42, dx: narrow ? -4 : -10, dy: narrow ? -8 : 0 }],
+  boom: [{ at: 'kf', text: 'May&#39;Duj 1', r: narrow ? 26 : 42, dx: narrow ? -4 : -10, dy: narrow ? -8 : 0 }],
   dmg: narrow
     ? [['kr', 70, 12, '&minus;175'], ['fr', 70, -20, '&minus;48 hull', 'hull'], ['kc', -4, 62, '&minus;150'], ['fr', -66, -14, '&minus;210']]
     : [['kr', -112, 34, '&minus;175 shields'], ['fr', 128, 28, '&minus;48 hull', 'hull'], ['fr', 130, 50, '&minus;210 shields'], ['kc', -100, -20, '&minus;150 shields'], ['fr', 130, 72, '&minus;260 shields']],
 });
-const fxOver = { kr: { flare: 'left', hp: [88, 40] }, fr: { flare: 'right', hp: [88, 52] }, kc: { hp: [96, 55] }, fc: { hp: [100, 85] }, ff: { hp: [92, 66] }, fs: { hp: [100, 100] }, kf: { hp: [50, 0], label: 'Raptor &times;1' } };
-const laneOver = { kr: { flare: 'down', x: 286, y: 78 }, kc: { x: 82, y: 56 }, kf: { x: 176, y: 160, label: 'Raptor &times;1' }, fr: { flare: 'up', x: 190, y: 356 }, ff: { x: 74, y: 252 }, fc: { x: 302, y: 408 } };
+const fxOver = { kr: { flare: 'left', hp: [88, 40] }, fr: { flare: 'right', hp: [88, 52] }, kc: { hp: [96, 55] }, fc: { hp: [100, 85] }, ff: { hp: [92, 66] }, fs: { hp: [100, 100] }, kf: { hp: [50, 0], label: 'May&#39;Duj &times;1' } };
+const laneOver = { kr: { flare: 'down', x: 286, y: 78 }, kc: { x: 82, y: 56 }, kf: { x: 176, y: 160, label: 'May&#39;Duj &times;1' }, fr: { flare: 'up', x: 190, y: 356 }, ff: { x: 74, y: 252 }, fc: { x: 302, y: 408 } };
 const legend = `<div class="legend small"><span>${ins('accord', 18)} phasers: solid</span><span>${ins('korvath', 18)} disruptors: dashed</span><span>&#9679;&#8226;&#183; torpedo</span><span>&#8978; shield hit</span></div>`;
-const tally = `<div class="panel"><h2>This round</h2><div class="row between small"><span>${ins('accord', 16)} Lost <b>0</b> &middot; hull hit 1</span><span>${ins('korvath', 16)} Lost <b class="warn">1</b> Raptor</span></div></div>`;
-const round1 = L('accord', 'Both fleets close from Long to Medium') + L('korvath', '<b>D6 1&ndash;5</b> torpedo <b>Constitution 4</b>: shields &minus;130') + L('accord', '<b>Constellations</b> hit <b>Raptor 1</b>: shields &minus;140, hull &minus;22');
-page('combat-round', 'Round in progress', `${top('Battle at Antares', 'Round 2 of 50')}
+const tally = `<div class="panel"><h2>This turn</h2><div class="row between small"><span>${ins('accord', 16)} Lost <b>0</b> &middot; hull hit 1</span><span>${ins('korvath', 16)} Lost <b class="warn">1</b> May&#39;Duj</span></div></div>`;
+const round1 = L('accord', 'Both fleets close from Long to Medium') + L('korvath', '<b>K&#39;t&#39;inga 1&ndash;5</b> torpedo <b>Ambassador 4</b>: shields &minus;130') + L('accord', '<b>Mirandas</b> hit <b>May&#39;Duj 1</b>: shields &minus;140, hull &minus;22');
+page('combat-round', 'Round in progress', `${top('Battle at Antares', 'Turn 2 of 50')}
 <div class="main cm rd">
  ${box({ w: 372, h: 470, mode: 'lanes', ...roundFx(laneGroups(372, 470, laneOver), true) }, 'narrow')}
  <div class="col grow wide">
   ${box({ w: 814, h: 620, mode: 'rings', ...roundFx(ringGroups(814, 620, fxOver)) }, 'tabf')}
   ${box({ w: 1028, h: 674, mode: 'rings', ...roundFx(ringGroups(1028, 674, fxOver)) }, 'desk')}
-  <div class="ctl">${playback()}<span class="btn">&#9998; Change orders</span></div>
+  ${views()}
+  <div class="ctl">${playback()}<span class="btn">&#9998; Orders</span><span class="btn">Auto</span><span class="btn primary">Turn</span></div>
  </div>
  <div class="col lside">
   <div class="wide col">${tally}</div>
-  <div class="panel log"><h2>Round 2 log <span class="narrow">swipe for more</span></h2>${roundLog.map((x, i) => i > 2 ? x.replace('class="lg"', 'class="lg wide"') : x).join('')}</div>
-  <div class="panel wide"><h2>Round 1</h2>${round1}</div>
-  <div class="narrow ctlp">${playback()}<span class="btn">&#9998; Change orders</span></div>
+  <div class="panel log"><h2>Tactical Events <span>turn 2</span></h2>${roundLog.map((x, i) => i > 2 ? x.replace('class="lg"', 'class="lg wide"') : x).join('')}</div>
+  <div class="panel wide"><h2>Turn 1</h2>${round1}</div>
+  <div class="narrow ctlp">${playback()}<div class="grid3"><span class="btn">&#9998; Orders</span><span class="btn">Auto</span><span class="btn primary">Turn</span></div></div>
   <div class="wide">${legend}</div>
  </div>
 </div>
-<div class="hints desk"><span><kbd>Space</kbd> pause / play</span><span><kbd>1</kbd> <kbd>2</kbd> speed</span><span><kbd>End</kbd> skip to result</span><span><kbd>O</kbd> change orders</span></div>`,
-`.ctl{display:flex;gap:10px;justify-content:center}.ctl .play{width:420px}.ctlp{display:flex;flex-direction:column;gap:6px}.legend{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--dim)}.legend span{display:inline-flex;gap:4px;align-items:center}
+<div class="hints desk"><span><kbd>Space</kbd> Turn</span><span><kbd>&larr;</kbd><kbd>&rarr;</kbd> rotate</span><span><kbd>I</kbd> <kbd>O</kbd> zoom</span><span><kbd>Tab</kbd> <kbd>&lt;</kbd> <kbd>&gt;</kbd> <kbd>[</kbd> <kbd>]</kbd> ships</span></div>`,
+`.ctl{display:flex;gap:10px;justify-content:center}.ctl .play{width:360px}.ctlp{display:flex;flex-direction:column;gap:6px}.legend{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--dim)}.legend span{display:inline-flex;gap:4px;align-items:center}
 .rd .col{gap:8px}
 @media(min-width:501px){.lside{width:320px}.lg{font-size:14px;padding:6px 0}}
 @media(min-width:1201px){.tabf{display:none}.lside{width:360px}}
-@media(max-width:500px){.rd .lg{font-size:12.5px;padding:2px 0}}`);
+@media(max-width:500px){.rd .lg{font-size:12.5px;padding:2px 0}.rd .views{display:none}.rd .log .lg:nth-of-type(n+3){display:none}}`);
 
 // ---------- 4 cloaked ambush ----------
 const amb = (h, over) => [
-  { id: 'fc', kind: 'fc', x: 300, y: h * .87, sz: 58, label: 'Command &times;1' },
-  { id: 'fr', kind: 'fr', x: 104, y: h * .85, sz: 66, count: 4, label: 'Cruisers &times;4' },
-  { id: 'ff', kind: 'ff', x: 204, y: h * .68, sz: 50, count: 3, label: 'Fast &times;3' },
+  { id: 'fc', kind: 'fc', x: 300, y: h * .87, sz: 58, label: 'Galaxy &times;1' },
+  { id: 'fr', kind: 'fr', x: 104, y: h * .85, sz: 66, count: 4, label: 'Ambassador &times;4' },
+  { id: 'ff', kind: 'ff', x: 204, y: h * .68, sz: 50, count: 3, label: 'Miranda &times;3' },
   ...over,
 ];
-page('combat-cloak', 'Cloaked contact', `${top('Hadar: contact', 'Round 1 of 50', 'veyl')}
+page('combat-cloak', 'Cloaked contact', `${top('Hadar: contact', 'Turn 1 of 50', 'veyl')}
 <div class="main cm">
  ${box({ w: 372, h: 392, mode: 'lanes', planet: 'barren', groups: amb(392, [
   { id: 'r1', kind: 'rc', x: 170, y: 62, sz: 92, cloak: 1, label: 'Cloaked: unknown' },
   { id: 'r2', kind: 'rr', x: 308, y: 164, sz: 62, cloak: 1, label: 'Unknown' }]) })}
- <div class="panel side-r"><h2>${ins('veyl', 22)}<b>Romulan signature</b></h2><div class="small">Ship types and numbers are hidden. A cloaked group <b>can't be targeted until it fires</b>. Its first shots from cloak do <b>&times;1.5 damage</b>.</div></div>
+ <div class="panel side-r"><h2>${ins('veyl', 22)}<b>Romulan signature</b></h2><div class="small">Ship types and numbers are hidden. A cloaked group <b>can't be targeted</b> until its commander gives it a tactic, which uncloaks it. Its first shots then do <b>&times;1.5 damage</b>.</div></div>
  <div class="panel">${L('accord', 'Your groups hold fire: there is nothing to target.')}<div class="small dim">No forecast against cloaked ships.</div></div>
- <div class="grid2"><span class="btn two">Evade all<br><small>+50% evasion</small></span><span class="btn two">Retreat all<br><small>leave in 2 rounds</small></span></div>
- <span class="btn primary big">Next round</span>
+ <div class="grid2"><span class="btn two">Evade all<br><small>+50% evasion</small></span><span class="btn two">Retreat all<br><small>leave in 2 turns</small></span></div>
+ <span class="btn primary big">Turn</span>
 </div>`, `.cm h2{justify-content:flex-start;align-items:center}`);
 
-page('combat-decloak', 'Decloak strike', `${top('Ambush at Hadar', 'Round 2 of 50', 'veyl')}
+page('combat-decloak', 'Decloak strike', `${top('Ambush at Hadar', 'Turn 2 of 50', 'veyl')}
 <div class="main cm">
  <div class="alert2"><b>&#9888; DECLOAK STRIKE</b><span>first shots from cloak: <b>damage &times;1.5</b></span></div>
  ${box({ w: 372, h: 388, mode: 'lanes', planet: 'barren', groups: amb(388, [
    { id: 'r1', kind: 'rc', x: 176, y: 52, sz: 100, label: 'D&#39;Deridex &times;1' },
-   { id: 'r2', kind: 'rr', x: 306, y: 134, sz: 68, count: 3, label: 'R&#39;Derex &times;3' },
-   { id: 'r3', kind: 'rf', x: 62, y: 110, sz: 58, count: 2, label: 'D&#39;Raniden &times;2' }]).map(g => g.id === 'fr' ? { ...g, flare: 'up', hp: [71, 4] } : g.id === 'ff' ? { ...g, x: 290 } : g),
+   { id: 'r2', kind: 'rr', x: 306, y: 134, sz: 68, count: 3, label: 'R&#39;derex &times;3' },
+   { id: 'r3', kind: 'rf', x: 62, y: 110, sz: 58, count: 2, label: 'D&#39;ridren &times;2' }]).map(g => g.id === 'fr' ? { ...g, flare: 'up', hp: [71, 4] } : g.id === 'ff' ? { ...g, x: 290 } : g),
   beams: [['r1', 'fr', -10], ['r2', 'fr', 12], ['r3', 'fr']], torps: [['r1', 'fr', .44, 16], ['r2', 'fr', .32, -16]],
-  dmg: [['fr', 80, -46, '&minus;720 (&times;1.5)', 'x15'], ['fr', 76, -20, '&minus;117 hull', 'hull']], boom: [{ at: 'fr', text: 'Constitution 1', r: 26, dx: -30, dy: -4 }] })}
- <div class="panel">${L('veyl', '<b>D&#39;Deridex 1</b> decloaks, torpedoes <b>Constitution 1</b>: &minus;720 (&times;1.5), <b class="warn">destroyed</b>')}${L('veyl', '<b>R&#39;Derex 1&ndash;3</b> hit <b>Constitution 2</b>: hull &minus;117')}<div class="small dim">The Romulans are now visible and stay decloaked.</div></div>
+  dmg: [['fr', 80, -46, '&minus;720 (&times;1.5)', 'x15'], ['fr', 76, -20, '&minus;117 hull', 'hull']], boom: [{ at: 'fr', text: 'Ambassador 1', r: 26, dx: -30, dy: -4 }] })}
+ <div class="panel">${L('veyl', '<b>D&#39;Deridex 1</b> decloaks, torpedoes <b>Ambassador 1</b>: &minus;720 (&times;1.5), <b class="warn">destroyed</b>')}${L('veyl', '<b>R&#39;derex 1&ndash;3</b> hit <b>Ambassador 2</b>: hull &minus;117')}<div class="small dim">The Romulans are now visible and stay decloaked.</div></div>
  ${playback(0)}
  <span class="btn primary big">&#9998; Answer with new orders</span>
 </div>`, `.alert2{display:flex;justify-content:space-between;align-items:center;gap:8px;border:2px solid #54d39a;border-radius:4px 16px;background:#0a2a1d;padding:6px 12px;font-size:13px}.alert2 b{white-space:nowrap}`);
 
 // ---------- 5 order change ----------
-const ords = [
-  ['Engage', 'Close one band, full fire', 'Even vs Engage (52%)', 'dim'],
-  ['Strafe', 'Dash in, fire, fall back', '&#9660; Weak vs Engage (33%)', 'bad'],
-  ['Harry', 'Hold Medium, +35% evasion', '&#9650; Strong vs Engage (59%)', 'ok'],
-  ['Evade', 'No fire, shields recharge &times;2', '&#9660; Very weak (0%)', 'bad'],
-  ['Retreat', 'Leave after 2 rounds, +40% evasion', 'No fire while leaving', 'dim'],
-  ['Ram', 'One ship is lost, hits for its hull', 'Strikes after closing', 'dim'],
-  ['Hail', 'Battle ends if both sides hail', 'They are Engaging', 'dim'],
-  ['Assault', 'Fires on stations and batteries', 'None here', 'dim', 1],
-];
-page('combat-order', 'Change orders', `${top('Battle at Antares', 'Round 3 of 50')}
-<div class="behind">${field({ w: 390, h: 146, mt: 34, mb: 14, mode: 'lanes', labels: false, groups: [{ id: 'kr', kind: 'kr', x: 232, y: 14, sz: 52, count: 5, label: 'D6 &times;5: Engage' }, { id: 'fr', kind: 'fr', x: 150, y: 122, sz: 54, count: 4, sel: 1, label: 'Cruisers &times;4' }] })}</div>
+// a small diagram of each manoeuvre: you on the left, the target (square) on the right
+const dia = n => {
+  const p = { Charge: 'M5 14H36', Assault: 'M5 14H27', Strafe: 'M5 22Q42 14 44 5', Flyby: 'M5 24Q30 20 44 10', Harry: 'M5 14H32C32 4 54 4 54 14S32 24 32 15', Circle: 'M5 14H22C22 -2 62 -2 62 14S22 30 22 15', Evade: 'M24 14L19 6L13 22L8 8L3 18', Ram: 'M5 14H46M40 8l6 6-6 6', Retreat: 'M26 14H3M9 8l-6 6 6 6', 'Open Hailing Frequencies': 'M12 8q6 6 0 12M19 5q10 9 0 18M26 2q14 12 0 24' }[n];
+  return `<svg width="64" height="28" viewBox="0 0 64 28" aria-hidden="true"><circle cx="5" cy="14" r="3.5" fill="#8fc4ff"/><rect x="43" y="10" width="8" height="8" fill="#ff7a63"/><path d="${p}" fill="none" stroke="#f2c66d" stroke-width="2" stroke-dasharray="${n === 'Evade' ? '' : '5 3'}"/></svg>`;
+};
+const ords = [['Charge', 'Approach, close'], ['Assault', 'Approach, medium'], ['Strafe', 'Fly past, close'], ['Flyby', 'Fly past, medium'], ['Harry', 'Circle, close'], ['Circle', 'Circle, long'], ['Evade', 'Dodge, no retreat'], ['Ram', 'Collision course'], ['Retreat', 'Leave the battle'], ['Open Hailing Frequencies', 'Ends if all hail']];
+page('combat-order', 'Change orders', `${top('Battle at Antares', 'Turn 3 of 50')}
+<div class="behind">${field({ w: 390, h: 146, mt: 34, mb: 14, mode: 'lanes', labels: false, groups: [{ id: 'kr', kind: 'kr', x: 232, y: 14, sz: 52, count: 5, label: 'K&#39;t&#39;inga &times;5: Charge' }, { id: 'fr', kind: 'fr', x: 150, y: 122, sz: 54, count: 4, sel: 1, label: 'Ambassador &times;4' }] })}</div>
 <div class="sheet os"><div class="grab"></div>
- <div class="row between"><div class="row">${pic('fr', 46)}<div><h3>Cruisers &times;4</h3><div class="small dim">Now: <b>Engage</b> &middot; target D6 &times;5 (Engage)</div></div></div><span class="btn" aria-label="Close">&#10005;</span></div>
- <div class="ol">${ords.map(([n, e, h, c, off]) => `<div class="opt ${n === 'Harry' ? 'sel' : ''} ${off ? 'off' : ''} btn"><span class="on1">${n === 'Harry' ? '&#10003; ' : ''}${n}</span><span class="ef">${e}</span><span class="hn ${c}">${h}</span></div>`).join('')}</div>
+ <div class="row between"><div class="row">${pic('fr', 46)}<div><h3>Ambassador &times;4</h3><div class="small dim">Now: <b>Charge</b> &middot; target all K&#39;t&#39;inga</div></div></div><span class="btn" aria-label="Close">&#10005;</span></div>
+ <div class="ol">${ords.map(([n, e]) => `<div class="opt ${n === 'Harry' ? 'sel' : ''} ${n.length > 12 ? 'wideo' : ''} btn"><span class="on1">${n === 'Harry' ? '&#10003; ' : ''}${n}</span>${dia(n)}<span class="ef">${e}</span></div>`).join('')}</div>
  <div class="fcbox">${odds(71, 3, 26, '', 64)}</div>
- <span class="btn primary big">Set Harry</span>
- <div class="small dim foot">Order percentages: equal fleets in balance tests. The forecast uses your fleets.</div>
+ <span class="btn primary big">Set Harry, then tap a target</span>
+ <div class="small dim foot">Only this ship type&#39;s tactics are listed.</div>
 </div>`, `.behind{height:146px;overflow:hidden;opacity:.8;line-height:0}.os{flex:1;display:flex;flex-direction:column;gap:5px;min-height:0;padding-bottom:2px}
-.ol{display:flex;flex-direction:column;gap:3px}.opt{display:grid;grid-template-columns:78px 1fr;grid-template-rows:auto auto;column-gap:8px;row-gap:0;justify-content:stretch;text-align:left;border-radius:12px;min-height:44px;padding:2px 10px;white-space:normal}.opt .on1{grid-row:span 2;align-self:center;font-size:15px}.opt .ef{font-size:12.5px;font-weight:400;line-height:1.2}.opt .hn{font-size:12px;line-height:1.2}.opt.sel{border:2px solid var(--gold);background:#2b3658}.os .btn.big{width:100%;min-height:48px;flex:none}.fcbox .odds2 .bar3{margin:2px 0}.foot{font-size:12px!important;text-align:center;line-height:1.2}`);
+.ol{display:grid;grid-template-columns:1fr 1fr;gap:4px}.opt{display:flex;flex-direction:column;gap:0;border-radius:12px;min-height:66px;padding:2px 4px;white-space:normal}.opt .on1{font-size:15px}.opt .ef{font-size:12.5px;font-weight:400;line-height:1.2}.opt.sel{border:2px solid var(--gold);background:#2b3658}.opt.wideo{grid-column:1/-1;min-height:48px;flex-direction:row;justify-content:space-between;padding:2px 10px}.opt.wideo .ef{display:none}.os .btn.big{width:100%;min-height:48px;flex:none}.fcbox .odds2 .bar3{margin:2px 0}.foot{font-size:12px!important;text-align:center;line-height:1.2}
+@media(max-height:850px){.opt{min-height:62px}}`);
 
 // ---------- 6 retreat and hail ----------
-page('combat-retreat', 'Retreat', `${top('Battle at Antares', 'Round 6 of 50')}
+page('combat-retreat', 'Retreat', `${top('Battle at Antares', 'Turn 6 of 50')}
 <div class="main cm">
  ${box({ w: 372, h: 372, mode: 'lanes', groups: [
-   { id: 'kr', kind: 'kr', x: 250, y: 120, sz: 66, count: 3, label: 'D6 &times;3', hp: [60, 20] }, { id: 'kc', kind: 'kc', x: 96, y: 38, sz: 58, label: 'D5 &times;1' },
-   { id: 'fr', kind: 'fr', x: 120, y: 240, sz: 66, count: 3, label: 'Cruisers &times;3' },
-   { id: 'ff', kind: 'ff', x: 258, y: 308, sz: 60, count: 2, sel: 1, label: 'Fast &times;2 leaving', hp: [34, 0] },
+   { id: 'kr', kind: 'kr', x: 250, y: 120, sz: 66, count: 3, label: 'K&#39;t&#39;inga &times;3', hp: [60, 20] }, { id: 'kc', kind: 'kc', x: 96, y: 38, sz: 58, label: 'Vor&#39;cha &times;1' },
+   { id: 'fr', kind: 'fr', x: 120, y: 240, sz: 66, count: 3, label: 'Ambassador &times;3' },
+   { id: 'ff', kind: 'ff', x: 258, y: 308, sz: 60, count: 2, sel: 1, label: 'Miranda &times;2 leaving', hp: [34, 0] },
  ], beams: [['fr', 'kr'], ['kr', 'fr', -8]] }).replace('</svg></div>', '<g stroke="#f2c66d" stroke-width="3" fill="none"><path d="M346 280L358 348" stroke-dasharray="7 5"/><path d="M348 340l10 9 5-13"/></g></svg></div>')}
- <div class="panel"><h2>Fast attack &times;2 <span>retreating</span></h2><div class="row">${pic('ff', 56)}<div class="grow"><b>Leaves after 1 more round</b><div class="steps2"><i class="done">&#10003; 1</i><i>2</i></div></div></div>
- <div class="small dim">No fire while retreating, +40% evasion. Ships slower than the fastest pursuer need 3 rounds; Constellations (speed 4) need 2.</div></div>
- <div class="panel">${L('korvath', '<b>D6 1&ndash;3</b> fire on <b>Constitution 1</b>: shields &minus;190')}${L('accord', '<b>Constellations</b> open to Long, no hits taken')}</div>
+ <div class="panel"><h2>Miranda &times;2 <span>retreating</span></h2><div class="row">${pic('ff', 56)}<div class="grow"><b>Leaves after 1 more turn</b><div class="steps2"><i class="done">&#10003; 1</i><i>2</i></div></div></div>
+ <div class="small dim">No fire while retreating, +40% evasion. Ships slower than the fastest pursuer need 3 turns; Mirandas (speed 4) need 2.</div></div>
+ <div class="panel">${L('korvath', '<b>K&#39;t&#39;inga 1&ndash;3</b> fire on <b>Ambassador 1</b>: shields &minus;190')}${L('accord', '<b>Mirandas</b> open to Long, no hits taken')}</div>
  <div class="grid2"><span class="btn">Cancel retreat</span><span class="btn">Retreat all</span></div>
- <span class="btn primary big">Next round</span>
+ <span class="btn primary big">Turn</span>
 </div>`, `.steps2{display:flex;gap:6px;margin-top:4px}.steps2 i{font-style:normal;flex:1;text-align:center;border:1px dashed var(--line);border-radius:8px;font-size:13px}.steps2 .done{border-style:solid;background:var(--gold);color:#141006;font-weight:700}`);
 
-page('combat-hail', 'Hail', `${top('Battle at Antares', 'Round 4 of 50')}
+page('combat-hail', 'Open Hailing Frequencies', `${top('Battle at Antares', 'Turn 4 of 50')}
 <div class="main cm hl">
- <div class="hailbox side-k"><div class="ring">${ins('korvath', 96)}</div><div class="small dim">Channel open &middot; both sides hailed in round 4</div><h3>The Klingon commander accepts a ceasefire</h3>${pic('kc', 120)}</div>
+ <div class="hailbox side-k"><div class="ring">${ins('korvath', 96)}</div><div class="small dim">Open Hailing Frequencies &middot; all sides hailed in turn 4</div><h3>The Klingon commander accepts a ceasefire</h3>${pic('kc', 120)}</div>
  <div class="panel"><h2>What this means</h2>
   <div class="line row"><span class="ok">&#10003;</span><span class="grow">This battle ends now. No more ships are lost.</span></div>
-  <div class="line row"><span class="ok">&#10003;</span><span class="grow">Both fleets stay at Antares.</span></div>
-  <div class="line row"><span class="warn">&#9888;</span><span class="grow">You are <b>still at war</b>. If both fleets are here next turn, they fight again.</span></div>
-  <div class="line row"><span class="gold">&#9993;</span><span class="grow">A lasting Cease Fire is a diplomacy proposal. Klingon regard 420 (needs 350).</span></div></div>
+  <div class="line row"><span class="ok">&#10003;</span><span class="grow">Both task forces stay at Antares.</span></div>
+  <div class="line row"><span class="warn">&#9888;</span><span class="grow">You are <b>still at war</b>. If both task forces are here next turn, they fight again.</span></div>
+  <div class="line row"><span class="gold">&#9993;</span><span class="grow">A lasting Cease Fire is a diplomacy proposal. Klingon sympathy 420 (needs 350).</span></div></div>
  <span class="btn primary big">Propose Cease Fire &#8250;</span>
- <div class="grid2"><span class="btn">Move fleet away</span><span class="btn">Back to map</span></div>
+ <div class="grid2"><span class="btn">Playback</span><span class="btn">End</span></div>
 </div>`, `.hailbox{text-align:center;background:radial-gradient(circle at 50% 30%,#5a1a16,#1a0809 70%);border:1px solid var(--line);border-radius:6px 24px;padding:16px 14px;color:var(--text);display:flex;flex-direction:column;align-items:center;gap:8px}.hailbox h3{font-size:22px;line-height:1.2}.ring{width:128px;height:128px;border-radius:50%;display:grid;place-items:center;border:2px solid #ff7a63;box-shadow:0 0 0 7px #ff7a6322,0 0 0 16px #ff7a6311,0 0 30px #ff7a6355}.hl .line{align-items:flex-start;font-size:15px;line-height:1.3}`);
 
 // ---------- 7 result ----------
 const ship1 = (k, name, state, hull, xp, rank) => `<div class="rs ${state}">${pic(k, 54)}<div class="grow"><b>${name}</b><div class="small">${state === 'lost' ? '<span class="bad">&#10005; Destroyed</span>' : state === 'left' ? '<span class="warn">&#8630; Retreated</span>' : `<span class="${hull < 100 ? 'warn' : 'ok'}">Hull ${hull}%</span>`}${xp ? ` <span class="dim">+${xp} XP</span>` : ''}</div></div>${rank ? `<span class="rk ${rank.includes('&rarr;') ? 'up' : ''}">${rank}</span>` : ''}</div>`;
-const fedRes = [ship1('fr', 'Constitution 4', 'lost'), ship1('ff', 'Constellation 3', 'lost'), ship1('fr', 'Constitution 3', 'hurt', 46, 710, 'Green &rarr; Regular'), ship1('ff', 'Constellation 1', 'hurt', 71, 820, 'Green &rarr; Regular'), ship1('fc', 'Ambassador 1', 'hurt', 92, 640, 'Regular &rarr; Veteran'), ship1('fr', 'Constitution 1', 'hurt', 88, 180, 'Regular')];
-const klRes = [ship1('kr', 'D6 1&ndash;4', 'lost'), ship1('kf', 'Raptor 1&ndash;2', 'lost'), ship1('kc', 'D5 1', 'left'), ship1('kr', 'D6 5', 'left')];
+const fedRes = [ship1('fr', 'Ambassador 4', 'lost'), ship1('ff', 'Miranda 3', 'lost'), ship1('fr', 'Ambassador 3', 'hurt', 46, 710, 'Green &rarr; Regular'), ship1('ff', 'Miranda 1', 'hurt', 71, 820, 'Green &rarr; Regular'), ship1('fc', 'Galaxy 1', 'hurt', 92, 640, 'Regular &rarr; Veteran'), ship1('fr', 'Ambassador 1', 'hurt', 88, 180, 'Regular')];
+const klRes = [ship1('kr', 'K&#39;t&#39;inga 1&ndash;4', 'lost'), ship1('kf', 'May&#39;Duj 1&ndash;2', 'lost'), ship1('kc', 'Vor&#39;cha 1', 'left'), ship1('kr', 'K&#39;t&#39;inga 5', 'left')];
 const morale = good => `<div class="panel"><h2>Morale <span>major battle</span></h2><div class="small"><b class="${good ? 'ok' : 'bad'}">${good ? '&#9650; Federation morale +5' : '&#9660; Federation morale &minus;7'}</b> across your 4 systems</div><div class="small dim">${good ? 'Sol, Vega, Altair, Procyon. The Klingons also take a loss for losing.' : 'Sol, Vega, Altair, Procyon. The Klingons gain morale for winning.'}</div></div>`;
-const repairs = `<div class="panel"><h2>Repairs <span>draft idea</span></h2><div class="small">4 ships damaged, worst: Constitution 3 (46% hull). Nearest shipyard: Vega, 2 turns.</div><div class="small dim">Repair and salvage are not in the rules yet.</div></div>`;
-const resBtns = `<div class="grid2 rbtn"><span class="btn big">&#8635; View replay</span><span class="btn primary big">Back to map</span></div>`;
+const repairs = `<div class="panel"><h2>Repairs <span>automatic</span></h2><div class="small">4 ships damaged, worst: Ambassador 3 (46% hull). 10% a turn here, 25% at the Vega shipyard.</div></div>`;
+const resBtns = `<div class="grid2 rbtn"><span class="btn big">&#8635; Playback</span><span class="btn primary big">End</span></div>`;
 const head = (kind, title, sub) => `<div class="verdict ${kind}"><b>${title}</b><span>${sub}</span></div>`;
 const resCSS = `.verdict{text-align:center;border-radius:6px 24px;padding:8px;border:2px solid}.verdict b{display:block;font-size:30px;letter-spacing:.14em;line-height:1.15}.verdict span{font-size:14px}
 .verdict.win{border-color:var(--gold);background:radial-gradient(circle at 50% 0,#6b5320,#0e1a33 75%);box-shadow:0 0 26px #f2c66d44}.verdict.win b{color:var(--gold)}.verdict.loss{border-color:var(--bad);background:radial-gradient(circle at 50% 0,#6b2020,#160b14 75%)}.verdict.loss b{color:var(--bad)}
@@ -367,26 +360,26 @@ const resCSS = `.verdict{text-align:center;border-radius:6px 24px;padding:8px;bo
 @media(min-width:501px){.res{flex-direction:column;align-items:center;padding:20px;gap:14px}.res>.verdict{width:1200px}.rcols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;width:1200px;align-items:start}.rcols .col{gap:12px}.rbtn{width:600px}.rs{padding:8px 0}.rs b{font-size:16px}.rs img{width:92px!important;height:70px!important}.verdict b{font-size:44px}}
 @media(max-width:500px){.rcols{display:flex;flex-direction:column;gap:6px}.rcols>.col{gap:6px}.res .rs img{width:40px!important;height:30px!important}.res .rs{padding:0;min-height:34px}.res .rs b{font-size:13px}.res .rs .small{font-size:12px}.res .panel .small{font-size:13px;line-height:1.3}}`;
 const resPanel = (cls, title, note, rows) => `<div class="panel ${cls}"><h2>${title} <span>${note}</span></h2>${rows}</div>`;
-page('combat-result', 'Battle result', `${top('Antares: result', 'Round 7')}
+page('combat-result', 'Battle result', `${top('Antares: result', 'Turn 7')}
 <div class="main cm res">${head('win', '&#9733; VICTORY', 'You hold Antares. 6 Klingon ships destroyed, 2 fled.')}
  <div class="rcols">
-  <div class="col">${resPanel('', '2nd Fleet', 'lost 2 &middot; damaged 4', fedRes.join(''))}</div>
+  <div class="col">${resPanel('', '2nd Task Force', 'lost 2 &middot; damaged 4', fedRes.join(''))}</div>
   <div class="col wide">${resPanel('side-k', 'Klingons', 'lost 6 &middot; fled 2', klRes.join(''))}</div>
   <div class="col"><div class="panel narrow side-k"><h2>Klingons <span>lost 6 &middot; fled 2</span></h2><div class="row between lostrow">${['kr', 'kr', 'kr', 'kr', 'kf', 'kf'].map(k => pic(k, 46)).join('')}</div></div>${morale(1)}${repairs}</div>
  </div>
  ${resBtns}
 </div>
-<div class="hints desk"><span><kbd>V</kbd> view replay</span><span><kbd>Enter</kbd> back to map</span></div>`, resCSS);
+<div class="hints desk"><span><kbd>V</kbd> playback</span><span><kbd>Enter</kbd> end</span></div>`, resCSS);
 
-page('combat-loss', 'Battle lost', `${top('Antares: result', 'Round 9')}
+page('combat-loss', 'Battle lost', `${top('Antares: result', 'Turn 9')}
 <div class="main cm res">${head('loss', '&#10005; DEFEAT', 'The Klingons hold Antares. 3 of your ships escaped to Vega.')}
  <div class="rcols">
-  <div class="col">${resPanel('', '2nd Fleet', 'lost 7 &middot; fled 3', [ship1('fc', 'Ambassador 1', 'lost'), ship1('fr', 'Constitution 1&ndash;4', 'lost'), ship1('ff', 'Constellation 2&ndash;3', 'lost'), ship1('ff', 'Constellation 1', 'left', 0, 760, 'Green &rarr; Regular'), ship1('fs', 'Chapman 1&ndash;2', 'left')].join(''))}
-  <div class="panel side-k"><h2>Klingons <span>lost 3 ships</span></h2><div class="row">${pic('kr', 52)}${pic('kr', 52)}${pic('kf', 52)}<span class="small dim">2 D6, 1 Raptor</span></div></div>
+  <div class="col">${resPanel('', '2nd Task Force', 'lost 7 &middot; fled 3', [ship1('fc', 'Galaxy 1', 'lost'), ship1('fr', 'Ambassador 1&ndash;4', 'lost'), ship1('ff', 'Miranda 2&ndash;3', 'lost'), ship1('ff', 'Miranda 1', 'left', 0, 760, 'Green &rarr; Regular'), ship1('fs', 'Oberth 1&ndash;2', 'left')].join(''))}
+  <div class="panel side-k"><h2>Klingons <span>lost 3 ships</span></h2><div class="row">${pic('kr', 52)}${pic('kr', 52)}${pic('kf', 52)}<span class="small dim">2 K&#39;t&#39;inga, 1 May&#39;Duj</span></div></div>
   ${morale(0)}
-  <div class="panel"><h2>Retreat</h2><div class="small">Survivors are at <b>Vega</b>, 1 sector back. Constellation 1 has 38% hull; both Chapmans are undamaged.</div></div></div>
+  <div class="panel"><h2>Retreat</h2><div class="small">Survivors are at <b>Vega</b>, 1 sector back. Miranda 1 has 38% hull; both Oberths are undamaged.</div></div></div>
  </div>
- <div class="small dim" style="text-align:center">A 50-round draw uses this screen headed DRAW: both fleets stay.</div>
+ <div class="small dim" style="text-align:center">A 50-turn draw uses this screen headed DRAW: both task forces stay.</div>
  ${resBtns}
 </div>`, resCSS);
 
@@ -429,17 +422,18 @@ const range = (l, lo, hi, v, col) => `<div class="rng"><span class="small">${l} 
 const troops = `<div class="panel"><h2>Ground battle <span>each side rolls 85&ndash;115%</span></h2>${range('You', 25.5, 34.5, '30', 'var(--accent)').replace('25.5&ndash;34.5', '25&ndash;34')}${range('Defenders', 23, 31, '27', '#ff7a63')}</div>`;
 const invFc = sub => `<div class="panel"><div class="row between"><b>Landing forecast</b><b class="ok big">78%</b></div><div class="small dim">${sub}</div></div>`;
 const bombRows = (title, note, rows) => `<div class="panel"><h2>${title} <span>${note}</span></h2>${rows.map(([a, b, c]) => `<div class="row between small"><span>${a}</span><b class="${c}">${b}</b></div>`).join('')}</div>`;
+const liberate = `<div class="panel"><h2>If you win <span>the Klingons had subjugated it</span></h2><div class="grid2"><span class="btn on">&#10003; Liberate</span><span class="btn">Subjugate</span></div><div class="small dim">Liberate: the people may help; joining you still needs diplomacy. Federation bonus applies.</div></div>`;
 const invCSS = `.mt{margin-top:4px}.rng{display:grid;grid-template-columns:120px 1fr 44px;gap:8px;align-items:center;padding:3px 0}.track{position:relative;height:14px;border-radius:7px;background:#0008;border:1px solid var(--line)}.track i{position:absolute;top:1px;bottom:1px;border-radius:6px}.big{font-size:22px}
 @media(max-width:500px){.inv .panel .small{font-size:13px;line-height:1.3}}
 @media(min-width:501px){.inv .iside{width:380px}.inv .btn.big{min-height:64px}}`;
-page('combat-invasion', 'Invasion', `${top('Antares II: orbit', 'Turn 63')}
+page('combat-invasion', 'Attack System', `${top('Attack System: Antares II', 'Turn 63')}
 <div class="main cm inv">
  <div class="fieldbox narrow">${orbit(372, 250, false)}</div>
  <div class="col grow wide"><div class="fieldbox">${orbit(758, 742, true)}</div></div>
  <div class="col iside narrow">
   ${defences(2, 280)}
-  ${bombRows('Bombard', 'one round', [['Population', '280 &rarr; 250', 'bad'], ['Facilities destroyed', '4', 'bad'], ['Batteries destroyed', '1 of 2', 'ok'], ['Federation morale', '&minus;1', 'warn']])}
-  ${invFc('After 2 bombard rounds: 30 troops against 27.')}
+  ${bombRows('Bombardment', 'one round', [['Population', '280 &rarr; 250', 'bad'], ['Facilities destroyed', '4', 'bad'], ['Batteries destroyed', '1 of 2', 'ok'], ['Federation morale', '&minus;1', 'warn']])}
+  ${invFc('After 2 bombard rounds: 30 troops against 27. Some transports are always lost.')}
   <div class="grid2"><span class="btn primary big">Bombard</span><span class="btn off big two">Invade<br><small>batteries still up</small></span></div>
   <span class="btn">Leave orbit</span>
  </div>
@@ -447,8 +441,9 @@ page('combat-invasion', 'Invasion', `${top('Antares II: orbit', 'Turn 63')}
   ${defences(0, 220)}
   ${troops}
   ${bombRows('Bombardment so far', '2 rounds', [['Population', '280 &rarr; 220', 'bad'], ['Facilities destroyed', '8', 'bad'], ['Federation morale', '&minus;2', 'warn']])}
-  ${invFc('Win: you take Antares; it loses 25% population and turns Defiant. Lose: the transport is used up.')}
-  <div class="grid2"><span class="btn primary big two">&#9660; Invade<br><small>land 1 Phobos transport</small></span><span class="btn big two">Bombard again<br><small>pop 220 &rarr; 190</small></span></div>
+  ${invFc('Some transports are always lost: here at least 1 of 2.')}
+  ${liberate}
+  <div class="grid2"><span class="btn primary big two">&#9660; Invade<br><small>land 2 London transports</small></span><span class="btn big two">Bombard again<br><small>pop 220 &rarr; 190</small></span></div>
   <span class="btn">Leave orbit</span>
  </div>
 </div>`, invCSS);
@@ -456,30 +451,31 @@ page('combat-invasion', 'Invasion', `${top('Antares II: orbit', 'Turn 63')}
 // ---------- 9 desktop full battle ----------
 const unit = (k, name, h, s, rank, sel) => `<div class="u ${sel ? 'sel' : ''}">${pic(k, 34)}<span class="nm">${name}<small>${rank}</small></span><div class="bars"><div class="bar hu"><i style="width:${h}%"></i></div><div class="bar sh"><i style="width:${s}%"></i></div></div><span class="v">${h ? `${h}/${s}` : '&#10005;'}</span></div>`;
 const units = list => list.map(([k, pre, arr, sel]) => arr.map(([h, s, rank = 'Green'], i) => unit(k, `${pre} ${i + 1}`, h, s, h ? rank : 'destroyed', sel)).join('')).join('');
-const fedUnits = units([['fc', 'Ambassador', [[100, 85, 'Regular']]], ['fr', 'Constitution', [[100, 80, 'Regular'], [100, 62], [82, 40], [70, 26]], 1], ['ff', 'Constellation', [[92, 66], [72, 30], [48, 15]]], ['fs', 'Chapman', [[100, 100], [100, 100]]]]);
-const klUnits = units([['kc', 'D5', [[96, 55, 'Regular']]], ['kr', 'D6', [[92, 70], [88, 55], [80, 40], [72, 38], [48, 17]]], ['kf', 'Raptor', [[0, 0], [100, 45]]]]);
-const groupsBar = [['1', 'fc', 'Command', 'Engage'], ['2', 'fr', 'Cruisers', 'Harry'], ['3', 'ff', 'Fast', 'Strafe'], ['4', 'fs', 'Support', 'Evade']];
-const keys = [['E', 'Engage'], ['S', 'Strafe'], ['H', 'Harry'], ['A', 'Assault'], ['V', 'Evade'], ['T', 'Retreat'], ['M', 'Ram'], ['L', 'Hail']];
-page('combat-full', 'Desktop battle', `${top('Battle at Antares', 'Round 3 of 50')}
+const fedUnits = units([['fc', 'Galaxy', [[100, 85, 'Regular']]], ['fr', 'Ambassador', [[100, 80, 'Regular'], [100, 62], [82, 40], [70, 26]], 1], ['ff', 'Miranda', [[92, 66], [72, 30], [48, 15]]], ['fs', 'Oberth', [[100, 100]]]]);
+const klUnits = units([['kc', 'Vor&#39;cha', [[96, 55, 'Regular']]], ['kr', 'K&#39;t&#39;inga', [[92, 70], [88, 55], [80, 40], [72, 38], [48, 17]]], ['kf', 'May&#39;Duj', [[0, 0], [100, 45]]]]);
+const groupsBar = [['1', 'fc', 'Galaxy', 'Charge'], ['2', 'fr', 'Ambassador', 'Harry'], ['3', 'ff', 'Miranda', 'Strafe'], ['4', 'fs', 'Oberth', 'Circle']];
+const keys = [['C', 'Charge'], ['A', 'Assault'], ['S', 'Strafe'], ['F', 'Flyby'], ['H', 'Harry'], ['K', 'Circle'], ['V', 'Evade'], ['M', 'Ram'], ['T', 'Retreat'], ['G', 'Open Hailing Frequencies']];
+page('combat-full', 'Desktop battle', `${top('Battle at Antares', 'Turn 3 of 50')}
 <div class="main full">
  <div class="col fl">
-  <div class="panel"><h2>${ins('accord', 18)} 2nd Fleet <span>10 ships &middot; hull/shield %</span></h2>${fedUnits}</div>
-  <div class="panel side-k"><h2>${ins('korvath', 18)} Klingons <span>7 left of 8</span></h2>${klUnits}</div>
+  <div class="panel"><h2>${ins('accord', 18)} 2nd Task Force <span>9 ships &middot; hull/shield %</span></h2>${fedUnits}</div>
+  <div class="panel side-k"><h2>${ins('korvath', 18)} Klingons <span>7 of 8 &middot; scout data</span></h2>${klUnits}</div>
  </div>
  <div class="col grow mid">
-  ${box({ w: 764, h: 560, mode: 'rings', groups: ringGroups(764, 560, { kr: { target: 1, hp: [76, 44] }, kc: { hp: [96, 55] }, kf: { label: 'Raptor &times;1', hp: [100, 45] }, fr: { sel: 1, hp: [88, 52] }, fc: { hp: [100, 85] }, ff: { hp: [70, 30] }, fs: { hp: [100, 100] } }) })}
+  ${views()}
+  ${box({ w: 764, h: 470, mode: 'rings', groups: ringGroups(764, 470, { kr: { target: 1, hp: [76, 44] }, kc: { hp: [96, 55] }, kf: { label: 'May&#39;Duj &times;1', hp: [100, 45] }, fr: { sel: 1, hp: [88, 52] }, fc: { hp: [100, 85] }, ff: { hp: [70, 30] }, fs: { hp: [100, 100] } }) })}
   <div class="gbar">${groupsBar.map(([n, k, t, o], i) => `<span class="btn ${i === 1 ? 'selg' : ''}"><kbd>${n}</kbd>${pic(k, 36)}<span>${t}<br><small>${o}</small></span></span>`).join('')}</div>
-  <div class="obar">${keys.map(([k, n]) => `<span class="btn ${n === 'Harry' ? 'on' : ''} ${n === 'Assault' ? 'off' : ''}">${n} <kbd>${k}</kbd></span>`).join('')}</div>
-  <div class="acts"><div class="panel">${odds(71, 3, 26, '')}</div><span class="btn big">Step <kbd>Space</kbd></span><span class="btn primary big">Resolve <kbd>R</kbd></span></div>
+  <div class="obar">${keys.map(([k, n]) => `<span class="btn ${n === 'Harry' ? 'on' : ''}">${n === 'Open Hailing Frequencies' ? 'Open Hailing Frequencies' : n} <kbd>${k}</kbd></span>`).join('')}</div>
+  <div class="acts"><div class="panel">${odds(71, 3, 26, '')}</div><span class="btn big">Auto <kbd>U</kbd></span><span class="btn primary big">Turn <kbd>Space</kbd></span></div>
  </div>
- <div class="col lc"><div class="panel grow"><h2>Battle log</h2><div class="rh">Round 2</div>${roundLog.join('')}<div class="rh">Round 1</div>${round1}${L('korvath', '<b>Raptor 2</b> misses <b>Constellation 3</b>')}</div></div>
+ <div class="col lc"><div class="panel grow"><h2>Tactical Events</h2>${playback()}<div class="rh">Turn 2</div>${roundLog.join('')}<div class="rh">Turn 1</div>${round1}${L('korvath', '<b>May&#39;Duj 2</b> misses <b>Miranda 3</b>')}</div></div>
 </div>
-<div class="hints desk"><span><kbd>1</kbd>&ndash;<kbd>4</kbd> select group</span><span><kbd>Tab</kbd> next target</span><span><kbd>E S H A V T M L</kbd> order</span><span><kbd>Space</kbd> step one round</span><span><kbd>R</kbd> resolve</span><span><kbd>Z</kbd> undo order</span><span><kbd>?</kbd> all shortcuts</span></div>`,
+<div class="hints desk"><span><kbd>1</kbd>&ndash;<kbd>4</kbd> select group</span><span><kbd>C A S F H K V M T G</kbd> order</span><span><kbd>Space</kbd> Turn</span><span><kbd>&larr;</kbd><kbd>&rarr;</kbd> rotate</span><span><kbd>I</kbd> <kbd>O</kbd> zoom</span><span><kbd>Tab</kbd> <kbd>&lt;</kbd> <kbd>&gt;</kbd> <kbd>[</kbd> <kbd>]</kbd> ships</span></div>`,
 `.full .fl{width:310px}.full .lc{width:300px}.full .col{gap:8px}
 .u{display:grid;grid-template-columns:38px 96px 1fr 50px;gap:6px;align-items:center;border-top:1px solid #ffffff12;height:35px}.u.sel{background:#f2c66d1c;box-shadow:inset 3px 0 var(--gold)}.u .nm{font-size:13px;line-height:1.05}.u small{display:block;color:var(--dim);font-size:11px}.u .v{font-size:12px;text-align:right}.bars{display:flex;flex-direction:column;gap:3px}.bars .bar{height:6px}.u img{width:34px!important;height:28px!important}
 .full h2{align-items:center;justify-content:flex-start;margin-bottom:2px}.full h2 span{margin-left:auto}.full .fl .panel{padding-top:6px;padding-bottom:4px}
 .gbar{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.gbar .btn{justify-content:flex-start;border-radius:4px 14px;min-height:50px;text-align:left}.gbar small{font-size:12px;color:var(--dim)}.gbar .selg{border:2px solid var(--gold)}
-.obar{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}.obar .btn{padding:2px 4px;border-radius:12px;font-size:14px}
+.obar{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.obar .btn{padding:2px 4px;border-radius:12px;font-size:14px;white-space:normal;line-height:1.1}
 .acts{display:grid;grid-template-columns:1fr 150px 190px;gap:8px;align-items:stretch}.acts .panel{padding-top:6px;padding-bottom:4px}.acts .btn.big{height:100%}
 .rh{font-size:12px;color:var(--gold);text-transform:uppercase;letter-spacing:.08em;margin-top:8px}.lc .lg{font-size:14px;padding:7px 0}`);
 };

@@ -55,3 +55,10 @@ The spec's AI budget assumed 110 systems joined by lanes, so it must be reworked
 - The Ferengi replace BotF2's Dominion as the fifth empire, as in 1999.
 - The engine is a new TypeScript build.
 - `rules.md` is the rules document. It wins over `spec.md` on game rules.
+
+## Follow the 1999 manual (2026-12-28)
+
+The owner attached the 1999 manual; notes are in `docs/manual-notes.md`.
+- Where the manual speaks, its rules, names and screens win over `docs/rules.md` and the mocks. BotF2 values stay only where the manual is silent.
+- Kept as modern extras: the win forecast before battle, reduced motion, and auto-resolve.
+- Victory: the manual's Domination, Vendetta and Team Play, plus an optional turn limit with a score winner so games can end. The spec's endgame targets (90% of AI games end by turn 240, no path above 45% of wins) apply to games with the turn limit on.
