@@ -1,6 +1,6 @@
 # Ship class names by era: research and proposal
 
-Status: proposal, waiting for the owner. Nothing in the game has changed.
+Status: the owner approved the three rule changes and asked for this detail. Nothing in the game has changed yet.
 
 The owner wants each era to bring new ships, to start with them, and to name each for its era.
 
@@ -12,49 +12,78 @@ The owner wants each era to bring new ships, to start with them, and to name eac
 ## Eras
 The show periods are our reading of the five Civilization Levels: Beginning (tech 1) as the 2150s, Early (2) the 2260s, Developed (3) the 2280s, Expanded (5) the 2340s, Advanced (8) the 2360s. Levels above 8 are reached only by research (the 2370s).
 
-## Proposed names
-`*` a web search supported the name and rough date. `~` on screen or in reference works as far as I know, not checked. `+` from the game data or made up, to fill a gap.
+## The plan, ship by ship
+Each cell says where the ship comes from:
+- **R** an existing model, renamed. **M** an existing model, renamed and unlocked at this era instead of its present tech level (shown). **N** a new model.
+- `*` a web search supports the name; `~` from the shows or reference works as far as I know, not checked; `+` from the game data; `!` invented by me.
 
-| Federation | Beginning | Early | Developed | Expanded | Advanced |
+A new model takes statistics halfway between its neighbours in the same line (or the neighbour's, plus or minus a step, at an end), uses the neighbour's picture, and is added to the end of the data so old saves still load.
+
+Eras and tech levels: Beginning 1, Early 2, Developed 3, Expanded 5, Advanced 8.
+
+### Federation
+| Type | Beginning | Early | Developed | Expanded | Advanced | Later, by research |
+|---|---|---|---|---|---|---|
+| Scout | Hermes R+ | Antares N~ | Oberth N~ | Soyuz M~ (6) | Nova N~ | Sabre |
+| Escort | - | Saladin M~ (2) | Miranda M* (4) | Constellation R* | New Orleans R~ | Steamrunner, Defiant |
+| Warship | NX M* (2) | Constitution M* (3) | Excelsior M* (5) | Ambassador M* (7) | Intrepid M~ (11) | Prometheus |
+| Strike | - | - | - | - | Nebula M~ (6) | Akira |
+| Command | - | - | - | - | Galaxy M* (7) | Galaxy-X, Sovereign |
+| Colony | Conestoga R* | DY-500 N~ | Deneva N! | Edwards R+ | Olympic N~ | Quebec |
+| Transport | Y-class M* (1) | Antares freighter N~ | Ptolemy N~ | London R+ | Sydney N~ | Yorkshire |
+
+### Klingon
+| Type | Beginning | Early | Developed | Expanded | Advanced | Later |
+|---|---|---|---|---|---|---|
+| Scout | Raptor R* | R'Kuf N+ | K3 M+ (4) | K3 refit N! | B'Rel M* (7) | - |
+| Escort | - | Scorpion M+ (4) | B'Rel strike N* | Fek'lhr M+ (8) | K'Vort M* (9) | Fireblade |
+| Warship | D5 M~ (2) | D7 M* (3) | K't'inga M* (5) | K't'inga refit M! (7) | Vor'cha M* (10) | - |
+| Strike | - | - | - | - | D12 R~ | Qang N! |
+| Command | - | - | - | - | Vor'cha flagship M* (5) | Negh'Var |
+| Colony | M'Char R+ | Qo'taj N! | LI'wI' M+ (7) | toDuj N! | ghobchuq N! | - |
+| Transport | Vor'Chang R+ | Toron N! | Gavroh N! | CharghwI' R+ | ChorghwI' N+ | K'Toch |
+
+### Romulan
+| Type | Beginning | Early | Developed | Expanded | Advanced | Later |
+|---|---|---|---|---|---|---|
+| Scout | R'Mor R+ | Vas Hatham N~ | R'Mor II N! | D'Kor M+ (6) | Science class N* | R'Kovar |
+| Escort | - | D'Lokra R+ | D'Raniden M+ (5) | T'Varo N* | D'Rutura R+ | D'Xokra |
+| Warship | T'Liss M* (2) | Bird-of-Prey M~ (4) | D7 (Romulan) N* | D'Renedex M+ (7) | D'Deridex M* (10) | D'Bora |
+| Strike | - | - | - | - | R'Tan R+ | D'Drexon, D'Idricon |
+| Command | - | - | - | - | D'Deridex flagship M* (5) | Norexan, Valdore |
+| Colony | D'Trexor R+ | D'Vaen N! | D'Saren N! | D'Retex R+ | D'Lirus N! | D'Vetor |
+| Transport | R'Deminor R+ | R'Kaveth N! | R'Tovan N! | R'Daran R+ | R'Selan N! | R'Jol |
+
+### Cardassian
+The shows give nothing before the 2360s, so only Galor, Keldon and Hideki are theirs.
+
+| Type | Beginning | Early | Developed | Expanded | Advanced | Later |
+|---|---|---|---|---|---|---|
+| Scout | Drexoran R+ | Selek N! | Vetar N! | Komax R+ | Hideki M* (5) | Tra'Kor |
+| Escort | - | Trager R+ | Akril N! | Ulat N! | Konar R+ | Jurdek |
+| Warship | Kraxon M+ (2) | Tekoran M+ (5) | Kirol M+ (8) | Rakal N! | Galor M* (10) | - |
+| Strike | - | - | - | - | Irkon R+ | Keldon |
+| Command | - | - | - | - | Monak R+ | Koronak, Ranor |
+| Colony | Kureal R+ | Orias N! | Athra N! | Ranol R+ | Dorvan N! | Kornal |
+| Transport | Ravinok R+ | Groumall N* | Lakar N! | Toran R+ | Vetta N! | Bok'Nor |
+
+### Ferengi
+Only the D'Kora is from the shows. Ferengi share the Cardassian hulls for scouts, colony ships and transports in the game data; they get their own names.
+
+| Type | Beginning | Early | Developed | Expanded | Advanced |
 |---|---|---|---|---|---|
-| Scout | Hermes + | Antares ~ | Oberth ~ | Soyuz ~ | Nova ~ |
-| Escort | - | Saladin ~ | Miranda * | Constellation * | New Orleans ~ |
-| Warship | NX * | Constitution * | Excelsior * | Ambassador * | Galaxy * |
-| Strike | - | - | - | - | Nebula ~ |
-| Colony | Conestoga ~ | DY-500 + | Sydney + | Edwards + | Olympic ~ |
-| Transport | Y-class ~ | Ptolemy ~ | Sydney ~ | London + | Yorkshire + |
+| Scout | Bront R! | Nagus N! | Latinum N! | Zek N! | Gint N! |
+| Warship | Ngort M+ (2) | Goront N+ | Ooron N+ | Tokorn R+ | D'Kora R* |
+| Colony | Tomax R+ | Lek N! | Sluggo N! | Vessel of Acquisition N! | Marab N! |
+| Transport | Frin R! | Daimon N! | Krax N! | Gral N! | Prax N! |
 
-| Klingon | Beginning | Early | Developed | Expanded | Advanced |
-|---|---|---|---|---|---|
-| Scout | R'Kuf + | K3 + | B'rel * | B'rel * | B'rel * |
-| Escort | - | Raptor ~ | Scorpion + | K'Vort * | Fek'lhr + |
-| Warship | D5 ~ | D7 * | K't'inga * | K't'inga * | Vor'cha * |
-| Strike | - | - | - | - | D12 ~ |
+## Starting fleet
+Two scouts, one colony ship and one warship, all of the era's row, at every level. Advanced adds an escort, as its "extra starship".
 
-| Romulan | Beginning | Early | Developed | Expanded | Advanced |
-|---|---|---|---|---|---|
-| Scout | R'Mor + | T'Varo ~ | R'Mor II + | D'Kor + | R'Kovar + |
-| Escort | - | T'Liss ~ | D'Raniden + | D'Rutura + | D'Rutura + |
-| Warship | Drone ship ~ | Bird-of-Prey ~ | D7 (Romulan) ~ | D'Renedex + | D'Deridex * |
-| Strike | - | - | - | - | R'Tan + |
-
-| Cardassian | Beginning | Early | Developed | Expanded | Advanced |
-|---|---|---|---|---|---|
-| Scout | Drexoran + | Drexoran + | Komax + | Komax + | Hideki * |
-| Escort | - | Trager + | Trager + | Konar + | Konar + |
-| Warship | - | Kraxon + | Tekoran + | Kirol + | Galor * |
-| Strike | - | - | - | - | Keldon * |
-
-Ferengi: only the D'Kora Marauder is from the shows (Advanced flagship). Keep Ngort and Tokorn for earlier warships.
-
-Colony ships and transports of the other empires keep the game data's names: the shows give almost nothing to use.
-
-Dates that do not fit neatly: the Nova and Olympic belong to the 2370s, and the searches gave no firm dates for Klingon or Romulan ships of the 2150s.
-
-## What building this would change (needs the owner's approval)
-1. **Names:** one per model, replacing the manual's one per type (rules section 6).
-2. **Starting fleet:** the newest model of each type the era allows, with the era's warship added at every level (rules section 15 gives an extra ship only at Advanced).
-3. **What each era unlocks:** today nothing but scouts, colony ships and transports exist at Beginning, and Developed adds only a cruiser over Early. To give every era new ships, the models' tech requirements must move. That changes balance, so the computer-only test games must be rerun.
+## Changes to my first proposal
+- Galaxy is a command ship in the game, so the Federation's Advanced warship is now the Intrepid.
+- The Raptor is a scout in Enterprise, so it moved to the Klingon Beginning scout.
+- A search places the T'Liss in the 22nd century, so it replaces the unnamed drone ship.
 
 ## Sources
 - https://shiporama.org/starfleet-ship-classes/
@@ -64,3 +93,7 @@ Dates that do not fit neatly: the Nova and Olympic belong to the 2370s, and the 
 - https://ex-astris-scientia.org/schematics/romulan_ships.htm
 - https://ex-astris-scientia.org/schematics/cardassian_ships.htm
 - https://memory-alpha.fandom.com/wiki/Star_Trek:_The_Next_Generation_-_Birth_of_the_Federation
+- https://memory-beta.fandom.com/wiki/T'Liss_class
+- https://memory-beta.fandom.com/wiki/T'varo_class
+- https://memory-alpha.fandom.com/wiki/D'Kora_class
+- https://memory-beta.fandom.com/wiki/Raptor_class_(Klingon)
