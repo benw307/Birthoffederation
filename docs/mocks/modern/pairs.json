@@ -1,0 +1,86 @@
+[
+  {
+    "title": "Five empire skins",
+    "caption": "One layout and one set of components, with a distinct frame shape, color, type and texture for each empire.",
+    "before": null,
+    "after": "modern/png/skins.png",
+    "device": "Computer"
+  },
+  {
+    "title": "Galaxy map, Klingon skin",
+    "caption": "The same map and controls recast for a Klingon player, with chamfered bronze frames, blood red actions and heavy type.",
+    "before": "png/map-iphone.png",
+    "after": "modern/png/map-klingon.png",
+    "device": "iPhone"
+  },
+  {
+    "title": "Living galaxy map",
+    "caption": "A tilted grid over a layered starfield, glowing borders, trade routes, fleet trails and a replay of what changed this turn.",
+    "before": "png/map-iphone.png",
+    "after": "modern/png/map-iphone.png",
+    "device": "iPhone"
+  },
+  {
+    "title": "Living galaxy map",
+    "caption": "Depth, glow and motion cues on the map, with the replay strip docked under it and the system and fleets at the side.",
+    "before": "png/map-ipad.png",
+    "after": "modern/png/map-ipad.png",
+    "device": "iPad"
+  },
+  {
+    "title": "Living galaxy map",
+    "caption": "The turn report list gives way to a larger tilted map with numbered change markers that replay in order.",
+    "before": "png/map-desktop.png",
+    "after": "modern/png/map-desktop.png",
+    "device": "Computer"
+  },
+  {
+    "title": "System view",
+    "caption": "Planets are lit spheres with atmosphere and moons on orbit lines around the star, above larger vital figures and worker pips.",
+    "before": "png/system-iphone.png",
+    "after": "modern/png/system-iphone.png",
+    "device": "iPhone"
+  },
+  {
+    "title": "System view",
+    "caption": "A full-height orbital view replaces the map slice, so the system reads as a place with its controls beside it.",
+    "before": "png/system-ipad.png",
+    "after": "modern/png/system-ipad.png",
+    "device": "iPad"
+  },
+  {
+    "title": "Turn digest",
+    "caption": "The end of a turn is told as a short stack of illustrated stories, each with a Show on map action.",
+    "before": null,
+    "after": "modern/png/digest-iphone.png",
+    "device": "iPhone"
+  },
+  {
+    "title": "Turn digest",
+    "caption": "Three large story cards sit over the dimmed map, followed by the decisions still waiting.",
+    "before": null,
+    "after": "modern/png/digest-desktop.png",
+    "device": "Computer"
+  },
+  {
+    "title": "Sound and haptics",
+    "caption": "A dedicated screen offers the three Kenneth Welch tracks, effects volume, haptics toggles and reduced motion.",
+    "before": "png/saves-iphone.png",
+    "after": "modern/png/settings-iphone.png",
+    "device": "iPhone"
+  },
+  {
+    "title": "Diplomacy",
+    "caption": "The rival now faces you through a lit portrait stage (a clearly marked placeholder until new portraits are made) with their offer up front.",
+    "before": "png/diplomacy-ipad.png",
+    "after": "modern/png/diplomacy-ipad.png",
+    "device": "iPad"
+  },
+  {
+    "title": "Research",
+    "caption": "An allocation ring and next-breakthrough card lead the screen, and each field shows its unlock art and twelve level steps.",
+    "before": "png/research-desktop.png",
+    "after": "modern/png/research-desktop.png",
+    "device": "Computer"
+  }
+]

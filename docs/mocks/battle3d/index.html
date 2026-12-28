@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Battle at Antares in 3D</title>
+<meta name="claude:search" content="Interactive 3D space battle mock for a private fan remake of a turn-based space strategy game. A Federation fleet fights Klingon ships around a desert planet: choose Hail, Fight or Auto, pick a ship group, give it an order, tap an enemy to target its class, then press Turn and watch beams, torpedoes, shields and explosions. Works by touch on phones and tablets, with camera presets.">
+<style>
+:root{--ink:#e8efff;--dim:#9fb0cc;--line:#2a3d66;--panel:rgba(7,13,30,.9);--fed:#8fc2ff;--gold:#f2c66d;--kli:#ff7a5c;--ok:#7fe0a6;--bad:#ff8f8f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#02040a;color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+header{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 8px) 14px 18px;display:flex;align-items:center;gap:10px;background:linear-gradient(#02040aee,#02040a00);pointer-events:none}
+header img{width:30px;height:30px}
+header h1{font-size:18px;margin:0;flex:1}
+.chip{border:1px solid var(--line);border-radius:999px;padding:4px 10px;background:var(--panel);font-size:13px;white-space:nowrap}
+#fc{position:fixed;left:12px;right:76px;top:calc(env(safe-area-inset-top) + 58px);font-size:13px;pointer-events:none;white-space:normal;width:fit-content}
+#fc b.w{color:var(--ok)}#fc b.l{color:var(--bad)}
+#cams{position:fixed;right:10px;top:calc(env(safe-area-inset-top) + 56px);display:flex;flex-direction:column;align-items:flex-end;gap:6px;z-index:3}
+#cams button,#views button{min-width:44px;min-height:44px;border-radius:14px;border:1px solid var(--line);background:var(--panel);font-size:12px;padding:4px 8px}
+#cams button[aria-pressed=true],#cams button[aria-expanded=true],#views button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+#cyc{display:flex;gap:4px}
+#views{display:none;flex-direction:column;gap:4px}#views.open{display:flex}#views button{width:124px}
+#radar{position:fixed;left:12px;top:calc(env(safe-area-inset-top) + 124px);width:108px;height:108px;border-radius:50%;pointer-events:none}
+#radar[hidden]{display:none}
+#labels{position:fixed;inset:0;pointer-events:none}
+.lab{position:absolute;transform:translate(-50%,-100%);display:flex;align-items:center;gap:5px;padding:3px 9px 3px 4px;border-radius:999px;background:rgba(4,8,20,.78);border:1px solid var(--line);font-size:12px;font-weight:600;white-space:nowrap;pointer-events:auto;min-height:30px}
+.lab img{width:20px;height:20px}
+.lab.k{border-color:#7a2a1e}.lab.sel{border-color:var(--gold);color:var(--gold)}.lab.tgt{border-color:var(--kli);box-shadow:0 0 0 2px #ff7a5c55}
+.lab::after{content:"";position:absolute;inset:-7px}
+.lab.clk{border-style:dashed;opacity:.8}
+#panel{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);padding:8px 10px calc(env(safe-area-inset-bottom) + 8px);display:flex;flex-direction:column;gap:6px;backdrop-filter:blur(8px)}
+#cards{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:2px}
+.card{flex:0 0 auto;scroll-snap-align:start;width:152px;min-height:56px;border:1px solid var(--line);border-radius:12px;background:#0b1430;padding:4px 6px;text-align:left;display:grid;grid-template-columns:36px 1fr;gap:1px 6px;align-items:center;line-height:1.2}
+.card img{grid-row:span 3;width:36px;height:30px;object-fit:contain}
+.card b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.card small{font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.card.dead{opacity:.45}
+.bars{display:flex;flex-direction:column;gap:2px}
+.bar{height:4px;border-radius:2px;background:#1c2a4a;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}.bar.s i{background:var(--fed)}
+#who{display:flex;gap:8px;align-items:center}
+#whot{flex:1;font-size:13px;line-height:1.25;color:var(--dim)}#whot b{color:var(--gold)}
+#cloak{min-height:44px;border-radius:14px;border:1px solid var(--line);background:#101c3e;padding:4px 10px;font-weight:600}
+#cloak[aria-pressed=true]{background:#54d39a;color:#04140c;border-color:#54d39a}
+#orders{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#orders button{min-height:46px;border-radius:12px;border:1px solid var(--line);background:#101c3e;padding:3px 2px;line-height:1.15;font-weight:600;font-size:14px}
+#orders button small{display:block;font-weight:400;font-size:11px;color:var(--dim)}
+#orders button.hail{grid-column:span 3}
+#orders button[aria-pressed=true]{background:#9fc6ff;color:#061024;border-color:#9fc6ff}#orders button[aria-pressed=true] small{color:#1b2c4f}
+#ctl{display:flex;gap:6px}
+#ctl button{min-height:48px;min-width:56px;border-radius:999px;border:1px solid var(--line);background:#101c3e;font-weight:700;font-size:16px;padding:0 14px}
+#ctl #turn{flex:1;background:var(--gold);color:#1d1406;border-color:var(--gold)}
+#ctl #auto[aria-pressed=true]{background:#9fc6ff;color:#061024}
+#ctl button:disabled,#orders button:disabled{opacity:.55}
+#logbox{display:none;position:fixed;left:12px;right:12px;max-height:30vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 12px;font-size:13px}
+#logbox.open{display:block}
+#logbox p{margin:3px 0}#logbox .r{color:var(--gold);font-weight:700}
+.modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#02040ac9;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px);z-index:5}
+.modal.open{display:flex}
+.modal>div{background:var(--panel);border:1px solid var(--gold);border-radius:20px;padding:18px;width:100%;max-width:420px;max-height:100%;overflow:auto;text-align:center}
+.modal h2{margin:0 0 6px;font-size:24px}.modal p{margin:6px 0}
+.modal button{min-height:48px;min-width:44px;border-radius:999px;border:1px solid var(--line);background:#101c3e;font-weight:700;padding:0 18px}
+.modal button.pri{border:0;background:var(--gold);color:#1d1406}
+.modal button:disabled{opacity:.5}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}.seg button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+.fl{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:left;font-size:13px;margin:8px 0}.fl b{display:block;color:var(--gold)}
+#keys{display:none;font-size:12px;color:var(--dim)}
+.note{font-size:12px;color:var(--dim);margin:0}
+@media (max-width:999px){#panel>.note{display:none}}
+@media (min-width:700px){#vbtn{display:none}#views{display:flex}#radar{width:150px;height:150px}}
+@media (max-width:699px){#views.open~#cyc{display:none}}
+@media (min-width:1000px){
+  #panel{left:auto;top:0;width:400px;border-top:0;border-left:1px solid var(--line);padding-top:calc(env(safe-area-inset-top) + 64px);overflow:auto}
+  #panel>*{flex:none}
+  header{right:400px}#cams{right:412px}
+  #cards{display:grid;grid-template-columns:1fr 1fr;overflow:visible}.card{width:auto}
+  #orders{grid-template-columns:repeat(3,minmax(0,1fr))}#orders button.hail{grid-column:1/-1}
+  #logbox{display:block;position:static;max-height:none;flex:1 1 80px;min-height:80px}
+  #logbtn{display:none}#keys{display:block;margin:0}
+}
+@media (min-width:700px) and (max-width:999px){#cards{overflow:visible;flex-wrap:wrap}.card{width:calc(33.3% - 4px)}#orders{grid-template-columns:repeat(5,minmax(0,1fr))}#orders button.hail{grid-column:span 1}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="c" aria-label="3D battle view: your ships on the left, Klingon ships on the right, around three faint range rings"></canvas>
+<div id="labels"></div>
+<header><img id="mine" src="art/federation.webp" alt="Federation"><h1>Battle at Antares</h1><span class="chip" id="round">Turn 0 of 50</span><img src="art/klingons.webp" alt="Klingons"></header>
+<div id="fc" class="chip" aria-live="polite">Forecast…</div>
+<canvas id="radar" aria-label="Tactical radar: your ships are green circles, enemy ships red squares; the wedge is your view"></canvas>
+<div id="cams" role="group" aria-label="View">
+  <button id="vbtn" aria-expanded="false">Views</button>
+  <div id="views" role="group" aria-label="Camera views">
+    <button data-cam="top">Top View</button>
+    <button data-cam="chase">Chasing View</button>
+    <button data-cam="reverse">Reverse Angle</button>
+    <button data-cam="from">From Target</button>
+    <button data-cam="towards">Towards Target</button>
+    <button data-cam="reset">Reset</button>
+  </div>
+  <button id="rbtn" aria-pressed="true">Radar</button>
+  <div id="cyc"><button id="prev" aria-label="Previous ship">&#8249;</button><button id="next" aria-label="Next ship">&#8250;</button></div>
+</div>
+<section id="panel" aria-label="Battle controls">
+  <div id="cards" role="group" aria-label="Your ship groups"></div>
+  <div id="who"><div id="whot" aria-live="polite"></div><button id="cloak" hidden></button></div>
+  <div id="orders" role="group" aria-label="Orders"></div>
+  <div id="ctl">
+    <button id="turn">Turn</button>
+    <button id="auto" aria-pressed="false">Auto</button>
+    <button id="speed" aria-label="Playback speed">1×</button>
+    <button id="logbtn" aria-expanded="false">Events</button>
+  </div>
+  <div id="logbox" aria-live="polite" aria-label="Tactical Events"></div>
+  <p id="keys">Keys: 1–5 group · C A S F H K V M T G order · Space Turn · arrows rotate · I O zoom · Tab, &lt; &gt;, [ ] ships</p>
+  <p class="note">Mock only: a simplified stand-in for the battle rules. Ships and insignias from BotF2 (CC BY-SA 2.0).</p>
+</section>
+<div id="pre" class="modal" role="dialog" aria-modal="true" aria-labelledby="preh"><div>
+  <h2 id="preh">Initiate Combat</h2>
+  <p>Your task force meets a Klingon task force at Antares. You are at war.</p>
+  <div class="seg" role="group" aria-label="Your task force"><button data-fleet="Federation" aria-pressed="true">Federation</button><button data-fleet="Romulans" aria-pressed="false">Romulans (cloaked)</button></div>
+  <div class="fl" id="fleets"></div>
+  <p class="chip" id="prefc" style="white-space:normal"></p>
+  <div class="three"><button id="hail">Hail</button><button id="fight" class="pri">Fight</button><button id="preauto">Auto</button></div>
+  <p class="note" id="premsg" aria-live="polite">Hail: no battle if all sides hail. Auto: shows only the result.</p>
+</div></div>
+<div id="res" class="modal" role="dialog" aria-modal="true" aria-labelledby="resh"><div><h2 id="resh"></h2><p id="resp"></p><button id="back" class="pri">Back to map</button></div></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { makeBattle, step, forecast, pickTarget, alive, allowed, autoOrder, giveOrder, hasScout, enemyAccepts, ORDERS, BANDS, HAIL } from './sim.js';
+{
+const $ = id => document.getElementById(id);
+const mq = matchMedia('(prefers-reduced-motion: reduce)');
+let reduce = mq.matches;
+mq.addEventListener('change', e => { reduce = e.matches; });
+
+// ---------- scene ----------
+const canvas = $('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#02040a');
+const camera = new THREE.PerspectiveCamera(50, 1, 0.5, 2000);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.minDistance = 20; controls.maxDistance = 320;
+controls.maxPolarAngle = Math.PI * 0.47;
+
+const loader = new THREE.TextureLoader();
+const tex = f => { const t = loader.load('art/' + f + '.webp'); t.colorSpace = THREE.SRGBColorSpace; return t; };
+const glowTex = (inner, outer) => {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, inner); r.addColorStop(0.35, outer); r.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+};
+
+// starfield, seeded
+{
+  let s = 99; const r = () => ((s = Math.imul(s ^ (s >>> 15), 2246822507) + 0x9E3779B9 | 0) >>> 0) / 4294967296;
+  const n = 2500, pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const u = r() * 2 - 1, th = r() * Math.PI * 2, rad = 600 + r() * 300, q = Math.sqrt(1 - u * u);
+    pos.set([rad * q * Math.cos(th), rad * u, rad * q * Math.sin(th)], i * 3);
+    const w = 0.6 + r() * 0.4, tint = r(); col.set([w * (tint > .8 ? 1 : .85), w * .9, w * (tint < .2 ? 1 : .95)], i * 3);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ size: 1.6, vertexColors: true, sizeAttenuation: false })));
+  for (const [x, y, z, sc, a, b] of [[-500, 120, -600, 900, 'rgba(120,70,200,.35)', 'rgba(60,40,140,.12)'], [600, -80, -500, 700, 'rgba(200,80,60,.28)', 'rgba(120,40,40,.1)'], [100, 260, -800, 800, 'rgba(60,120,220,.25)', 'rgba(30,60,140,.08)']]) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(a, b), depthWrite: false, blending: THREE.AdditiveBlending }));
+    sp.position.set(x, y, z); sp.scale.setScalar(sc); scene.add(sp);
+  }
+}
+// light and planet
+scene.add(new THREE.AmbientLight('#334466', 0.6));
+const sun = new THREE.DirectionalLight('#ffd7b0', 2.4); sun.position.set(-200, 120, 160); scene.add(sun);
+const planet = new THREE.Mesh(new THREE.SphereGeometry(70, 64, 48), new THREE.MeshStandardMaterial({ map: tex('desert01'), roughness: 1 }));
+planet.position.set(40, -60, -230); scene.add(planet);
+const atm = new THREE.Mesh(new THREE.SphereGeometry(76, 64, 48), new THREE.ShaderMaterial({
+  transparent: true, blending: THREE.AdditiveBlending, side: THREE.BackSide, depthWrite: false,
+  vertexShader: 'varying vec3 n;void main(){n=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader: 'varying vec3 n;void main(){float i=pow(0.75-dot(n,vec3(0,0,1)),3.);gl_FragColor=vec4(1.,.62,.35,1.)*i;}',
+}));
+atm.position.copy(planet.position); scene.add(atm);
+
+// battle plane: grid disc and range rings
+const R = [58, 36, 14];
+{
+  const grid = new THREE.PolarGridHelper(66, 16, 6, 96, '#1b2b52', '#13203d');
+  grid.material.transparent = true; grid.material.opacity = 0.55; scene.add(grid);
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(66, 96), new THREE.MeshBasicMaterial({ color: '#0a1838', transparent: true, opacity: 0.35, depthWrite: false }));
+  disc.rotation.x = -Math.PI / 2; disc.position.y = -0.05; scene.add(disc);
+  R.forEach((r, i) => {
+    const ring = new THREE.Mesh(new THREE.RingGeometry(r - 0.25, r + 0.25, 160), new THREE.MeshBasicMaterial({ color: ['#3f6fc0', '#6f9be0', '#b9d4ff'][i], transparent: true, opacity: 0.35, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+    ring.rotation.x = -Math.PI / 2; scene.add(ring);
+  });
+}
+
+// ---------- battle state and ships ----------
+let b, sel = 0, cam = 'reset', speed = 1, busy = false, fleet = 'Federation', auto = false, autoRun = false, saved = null, focus = null;
+const ships = new Map(); // ship id -> {sprite, line, mark, g, home}
+const groupMeshes = [];
+const labels = $('labels'); const EL = [];
+const shipTex = {}; const ins = () => [fleet === 'Romulans' ? 'art/romulans.webp' : 'art/federation.webp', 'art/klingons.webp'];
+const sideName = i => i ? 'Klingon' : fleet === 'Romulans' ? 'Romulan' : 'Federation';
+const sideCol = ['#8fc2ff', '#ff7a5c'];
+
+function anchor(g) {
+  const same = b.groups.filter(x => x.side === g.side), k = same.indexOf(g);
+  const x = (g.side ? 1 : -1) * R[g.band];
+  const z = (k - (same.length - 1) / 2) * 14 * (g.side ? -1 : 1);
+  return new THREE.Vector3(x, 0, z);
+}
+function slot(j, n) {
+  const cols = Math.ceil(Math.sqrt(n)), cx = j % cols, cz = Math.floor(j / cols);
+  return new THREE.Vector3((cx - (cols - 1) / 2) * 5, 5 + ((j * 37) % 5), (cz - (Math.ceil(n / cols) - 1) / 2) * 5);
+}
+function build() {
+  for (const s of ships.values()) { scene.remove(s.sprite, s.line, s.mark); }
+  ships.clear(); labels.textContent = '';
+  for (const g of b.groups) {
+    if (!shipTex[g.img]) {
+      const t = tex(g.img); if (g.side) { t.wrapS = THREE.RepeatWrapping; t.repeat.x = -1; t.offset.x = 1; } shipTex[g.img] = t;
+    }
+    const a = anchor(g);
+    g.ships.forEach((s, j) => {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: shipTex[g.img], transparent: true, depthWrite: false }));
+      sp.scale.set(g.size, g.size * 167 / 200, 1); sp.userData = { gid: g.id };
+      const p = a.clone().add(slot(j, g.n)); sp.position.copy(p);
+      const lg = new THREE.BufferGeometry().setFromPoints([p, new THREE.Vector3(p.x, 0, p.z)]);
+      const line = new THREE.Line(lg, new THREE.LineBasicMaterial({ color: sideCol[g.side], transparent: true, opacity: 0.35 }));
+      const mark = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.6, 24), new THREE.MeshBasicMaterial({ color: sideCol[g.side], transparent: true, opacity: 0.8, side: THREE.DoubleSide }));
+      mark.rotation.x = -Math.PI / 2; mark.position.set(p.x, 0.05, p.z);
+      scene.add(sp, line, mark);
+      ships.set(s.id, { sprite: sp, line, mark, g, s, j });
+      if (!s.alive) { sp.visible = line.visible = mark.visible = false; }
+    });
+    const el = document.createElement('button');
+    el.className = 'lab' + (g.side ? ' k' : ''); el.dataset.g = g.id;
+    el.innerHTML = `<img src="${ins()[g.side]}" alt="${sideName(g.side)}"><span></span>`;
+    el.addEventListener('click', () => g.side ? setTarget(g.id, null) : select(g.id));
+    labels.appendChild(el); EL[g.id] = el;
+  }
+}
+function place(sh, p) {
+  sh.sprite.position.copy(p);
+  const a = sh.line.geometry.attributes.position; a.setXYZ(0, p.x, p.y, p.z); a.setXYZ(1, p.x, 0, p.z); a.needsUpdate = true;
+  sh.mark.position.set(p.x, 0.05, p.z);
+}
+
+// ---------- tweens ----------
+const anims = [];
+let clockT = 0;
+const tween = (dur, upd, done) => {
+  if (reduce || dur <= 0) { upd(1); done && done(); return; }
+  anims.push({ t0: clockT, dur: dur / speed, upd, done });
+};
+const ease = t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+const fx = [];
+const beamMat = side => new THREE.MeshBasicMaterial({ color: side ? '#ff9a6a' : '#a9d6ff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+const cyl = new THREE.CylinderGeometry(0.16, 0.16, 1, 6, 1, true);
+const torpTex = [glowTex('rgba(200,230,255,1)', 'rgba(90,150,255,.6)'), glowTex('rgba(255,220,180,1)', 'rgba(255,90,50,.6)')];
+const boomTex = glowTex('rgba(255,250,220,1)', 'rgba(255,140,40,.7)');
+const shieldGeo = new THREE.SphereGeometry(1, 20, 14);
+
+function beam(a, c, side, delay) {
+  const m = new THREE.Mesh(cyl, beamMat(side)); const d = c.clone().sub(a);
+  m.position.copy(a).addScaledVector(d, 0.5); m.scale.set(1, d.length(), 1);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize());
+  m.visible = false; scene.add(m); fx.push(m);
+  setTimeout(() => { m.visible = true; tween(450, p => m.material.opacity = 1 - p, () => { if (!reduce) { scene.remove(m); } }); }, reduce ? 0 : delay / speed);
+}
+function torp(a, c, side, delay, onHit) {
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: torpTex[side], transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  sp.scale.setScalar(2.4); sp.position.copy(a); sp.visible = false; scene.add(sp); fx.push(sp);
+  const trail = new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, a]), new THREE.LineBasicMaterial({ color: side ? '#ff9a6a' : '#a9d6ff', transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending }));
+  scene.add(trail); fx.push(trail);
+  setTimeout(() => {
+    sp.visible = true;
+    tween(700, p => {
+      const pos = a.clone().lerp(c, p); pos.y += Math.sin(p * Math.PI) * 4; sp.position.copy(pos);
+      const tail = a.clone().lerp(c, Math.max(0, p - 0.18)); tail.y += Math.sin(Math.max(0, p - .18) * Math.PI) * 4;
+      const at = trail.geometry.attributes.position; at.setXYZ(0, tail.x, tail.y, tail.z); at.setXYZ(1, pos.x, pos.y, pos.z); at.needsUpdate = true;
+    }, () => { if (!reduce) scene.remove(sp, trail); onHit && onHit(); });
+  }, reduce ? 0 : delay / speed);
+}
+function shield(sh, side, delay) {
+  if (reduce) return;
+  const m = new THREE.Mesh(shieldGeo, new THREE.MeshBasicMaterial({ color: side ? '#ffb08a' : '#9fd0ff', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+  m.scale.setScalar(sh.g.size * 0.55); m.position.copy(sh.sprite.position); scene.add(m);
+  setTimeout(() => tween(500, p => m.material.opacity = 0.35 * Math.sin(p * Math.PI), () => scene.remove(m)), delay / speed);
+}
+function boom(sh, delay) {
+  const kill = () => { sh.sprite.visible = sh.line.visible = sh.mark.visible = false; };
+  if (reduce) { kill(); return; }
+  setTimeout(() => {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: boomTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    sp.position.copy(sh.sprite.position); scene.add(sp);
+    const light = new THREE.PointLight('#ffb060', 30, 60); light.position.copy(sp.position); scene.add(light);
+    tween(900, p => { sp.scale.setScalar(2 + p * 18); sp.material.opacity = 1 - p; light.intensity = 30 * (1 - p); sh.sprite.material.opacity = 1 - p; },
+      () => { scene.remove(sp, light); kill(); });
+  }, delay / speed);
+}
+
+// ---------- rounds ----------
+function clearStatic() { for (const m of fx.splice(0)) scene.remove(m); }
+function settle() { for (const sh of ships.values()) { place(sh, anchor(sh.g).add(slot(sh.j, sh.g.n))); if (!sh.s.alive || sh.g.gone) sh.sprite.visible = sh.line.visible = sh.mark.visible = false; } }
+function playRound() {
+  if (b.over || busy) return;
+  if (auto) applyAuto();
+  clearStatic();
+  const ev = step(b);
+  busy = true;
+  // move
+  for (const sh of ships.values()) {
+    const from = sh.sprite.position.clone(), to = anchor(sh.g).add(slot(sh.j, sh.g.n));
+    if (sh.g.gone) to.x += (sh.g.side ? 1 : -1) * 60;
+    if (!from.equals(to)) tween(800, p => place(sh, from.clone().lerp(to, ease(p))));
+  }
+  // fire
+  const t0 = 850; let k = 0;
+  const killed = new Set(ev.kills);
+  for (const s of ev.shots) {
+    const A = ships.get(s.from), C = ships.get(s.to); if (!A || !C) continue;
+    const d = t0 + (k++ % 14) * 70;
+    const a = A.sprite.position.clone(), c = C.sprite.position.clone();
+    if (s.kind === 'beam') { beam(a, c, A.g.side, d); shield(C, C.g.side, d); }
+    else torp(a, c, A.g.side, d, () => shield(C, C.g.side, 0));
+  }
+  for (const r of ev.rams) { const A = ships.get(r.from); if (A) boom(A, t0); }
+  let kd = 0; for (const id of killed) { const sh = ships.get(id); if (sh) boom(sh, t0 + 900 + (kd++) * 120); }
+  const end = reduce ? 0 : (t0 + 1100 + kd * 120) / speed;
+  setTimeout(() => {
+    busy = false; if (reduce) settle(); if (cam !== 'reset' && cam !== 'free') setCam(cam); refresh(ev);
+    if (autoRun && !b.over) setTimeout(playRound, reduce ? 150 : 200 / speed);
+  }, end);
+  refresh();
+}
+// Auto: the AI gives the orders. It can be taken back before Turn; once a turn has run on Auto it continues to the end.
+function applyAuto() { for (const g of b.groups) if (!g.side && alive(g)) { giveOrder(g, autoOrder(g)); g.target = g.aim = null; } }
+function toggleAuto() {
+  if (autoRun || b.over) return;
+  auto = !auto;
+  if (auto) { saved = b.groups.map(g => [g.order, g.cloaked, g.target, g.aim]); applyAuto(); }
+  else saved.forEach(([o, c, t, a], i) => Object.assign(b.groups[i], { order: o, cloaked: c, target: t, aim: a }));
+  refresh();
+}
+function turn() {
+  if (busy) return;
+  if (b.over) return showResult();
+  if (auto) autoRun = true;
+  playRound();
+}
+
+// ---------- UI ----------
+const count = g => g.ships.filter(s => s.alive).length;
+const pct = (g, key) => Math.round(g.ships.filter(s => s.alive).reduce((a, s) => a + s[key], 0) / (g.n * g[key]) * 100);
+function fcText(short) {
+  const f = forecast(b, 200);
+  const theirs = hasScout(b) ? `, they lose ${Math.round(f.lost[1])}` : '';
+  return `Win <b class="w">${f.win}%</b> · Draw ${f.draw}% · Loss <b class="l">${f.loss}%</b>${short ? '<br>' : ' · '}you lose about ${Math.round(f.lost[0])} ships${theirs}`;
+}
+function refresh(ev) {
+  $('round').textContent = `Turn ${b.round} of 50`;
+  const box = $('logbox');
+  if (ev && ev.log.length) box.insertAdjacentHTML('afterbegin', `<p class="r">Turn ${ev.round}</p>` + ev.log.map(l => `<p>${l}</p>`).join(''));
+  if (!busy) $('fc').innerHTML = b.over ? 'Battle over. Press End.' : fcText();
+  $('cards').innerHTML = b.groups.filter(g => !g.side).map(g => `<button class="card ${alive(g) ? '' : 'dead'}" data-g="${g.id}" aria-pressed="${g.id === sel}"><img src="art/${g.img}.webp" alt=""><b>${g.cls} ×${count(g)}</b><small>${g.gone ? 'left' : g.cloaked ? 'Cloaked' : (g.order === HAIL ? 'Hailing' : g.order) + ' · ' + BANDS[g.band]}</small><span class="bars"><span class="bar"><i style="width:${pct(g, 'hull')}%"></i></span><span class="bar s"><i style="width:${pct(g, 'shield')}%"></i></span></span></button>`).join('');
+  const g = b.groups[sel], t = pickTarget(b, g), live = alive(g);
+  let tl = '';
+  if (live && t && !g.cloaked) {
+    const one = g.type === 'Command' && g.target === t.id && t.ships.find(s => s.id === g.aim && s.alive);
+    const stats = hasScout(b) ? (one ? `hull ${Math.round(one.hull / t.hull * 100)}% shields ${Math.round(one.shield / t.shield * 100)}%` : `hull ${pct(t, 'hull')}% shields ${pct(t, 'shield')}%`) : 'no scout, no statistics';
+    tl = `<br>Target: ${one ? `${t.cls} ${one.no} only` : `all ${t.cls}`} (${stats})`;
+  }
+  const help = g.cloaked ? 'Cloaked. A tactic uncloaks it.' : g.type === 'Command' ? 'Tap an enemy ship to single it out.' : '';
+  $('whot').innerHTML = `<b>${g.cls} ×${count(g)}</b> · ${g.type}${tl || (help ? '<br>' + help : '')}`;
+  const c = $('cloak'); c.hidden = !(live && g.cloaks && (b.round === 0 || g.cloaked)); c.textContent = g.cloaked ? 'Cloaked' : 'Cloak'; c.setAttribute('aria-pressed', g.cloaked); c.disabled = b.round > 0;
+  $('orders').innerHTML = allowed(g).map(n => `<button data-o="${n}" class="${n === HAIL ? 'hail' : ''}" aria-pressed="${g.order === n}" ${!live || autoRun || b.over ? 'disabled' : ''}>${n}<small>${ORDERS[n].hint}</small></button>`).join('');
+  const scout = hasScout(b);
+  for (const x of b.groups) {
+    if (!EL[x.id]) continue;
+    EL[x.id].querySelector('span').textContent = `${x.cls} ×${count(x)}${x.cloaked ? ' · cloaked' : !x.side || scout ? ' · ' + BANDS[x.band] : ''}`;
+    EL[x.id].classList.toggle('sel', x.id === sel); EL[x.id].classList.toggle('tgt', !!t && live && x.id === t.id); EL[x.id].classList.toggle('clk', x.cloaked);
+  }
+  for (const sh of ships.values()) if (sh.s.alive) sh.sprite.material.opacity = sh.g.cloaked ? 0.3 : 1;
+  $('turn').textContent = b.over && !busy ? 'End' : 'Turn';
+  $('turn').disabled = busy || (!b.over && autoRun);
+  $('auto').setAttribute('aria-pressed', auto); $('auto').textContent = autoRun && !b.over ? 'Auto on' : 'Auto';
+  $('auto').disabled = autoRun || !!b.over;
+}
+function showResult() {
+  const lost = s => b.groups.filter(g => g.side === s).reduce((a, g) => a + g.ships.filter(x => !x.alive).length, 0);
+  $('resh').textContent = { win: 'Victory at Antares', loss: 'Defeat at Antares', draw: 'Draw at Antares', retreat: 'Retreated from Antares', ceasefire: 'Battle ended: all hailed', off: 'No battle: all hailed' }[b.over];
+  $('resp').textContent = `Turn ${b.round}. Ships lost: ${sideName(0)} ${lost(0)}, Klingon ${lost(1)}.`;
+  $('res').classList.add('open');
+}
+function select(id) { if (b.groups[id].side) return; sel = id; focus = null; if (cam !== 'reset' && cam !== 'free' && cam !== 'top') setCam(cam); refresh(); }
+function setTarget(id, shipId) { const g = b.groups[sel]; if (b.groups[id].cloaked || autoRun) return; g.target = id; g.aim = g.type === 'Command' ? shipId : null; refresh(); }
+function setOrder(o) { const g = b.groups[sel]; if (!alive(g) || autoRun || b.over || busy || !allowed(g).includes(o)) return; if (auto) { auto = false; } giveOrder(g, o); refresh(); }
+function toggleCloak() { const g = b.groups[sel]; if (b.round || !g.cloaks) return; if (g.cloaked) giveOrder(g, autoOrder(g)); else { g.cloaked = true; g.ambush = true; g.order = null; } refresh(); }
+
+// ---------- pre-battle ----------
+function preBattle(seed) {
+  start(seed);
+  const list = side => `<div><b>${side ? 'Klingons' : fleet === 'Romulans' ? 'Romulans' : 'Federation'}</b>${b.groups.filter(g => g.side === side).map(g => `${g.cls} ×${g.n}`).join('<br>')}</div>`;
+  $('fleets').innerHTML = list(0) + list(1);
+  $('prefc').innerHTML = fcText(1);
+  $('mine').src = ins()[0]; $('mine').alt = sideName(0);
+  $('hail').disabled = false; $('premsg').textContent = 'Hail: no battle if all sides hail. Auto: shows only the result.';
+  $('pre').classList.add('open');
+}
+$('pre').addEventListener('click', e => {
+  const c = e.target.closest('button'); if (!c) return;
+  if (c.dataset.fleet) { fleet = c.dataset.fleet; document.querySelectorAll('[data-fleet]').forEach(x => x.setAttribute('aria-pressed', x.dataset.fleet === fleet)); preBattle(7); return; }
+  if (c.id === 'hail') {
+    if (enemyAccepts(b)) { b.over = 'off'; $('pre').classList.remove('open'); showResult(); }
+    else { c.disabled = true; $('premsg').textContent = 'The Klingons do not answer your hail. Fight or Auto.'; }
+    return;
+  }
+  $('pre').classList.remove('open');
+  if (c.id === 'preauto') { while (!b.over) { applyAuto(); step(b); } settle(); refresh(); showResult(); }
+  else refresh();
+});
+
+// ---------- camera ----------
+const centre = id => { const l = [...ships.values()].filter(s => s.g.id === id && s.sprite.visible); return l.length ? l.reduce((a, s) => a.add(s.sprite.position), new THREE.Vector3()).divideScalar(l.length) : new THREE.Vector3(); };
+function moveCam(to, at) {
+  if (!to) return;
+  const from = camera.position.clone(), fromT = controls.target.clone();
+  tween(600, p => { camera.position.lerpVectors(from, to, ease(p)); controls.target.lerpVectors(fromT, at, ease(p)); });
+}
+const portrait = () => innerWidth < innerHeight;
+const panorama = () => portrait() ? new THREE.Vector3(-168, 112, 38) : new THREE.Vector3(-28, 80, 140);
+function setCam(c) {
+  cam = c;
+  document.querySelectorAll('#views button').forEach(x => x.setAttribute('aria-pressed', x.dataset.cam === c));
+  const O = new THREE.Vector3(), g = b.groups[sel], t = pickTarget(b, g);
+  const A = centre(sel), T = t ? centre(t.id) : O.clone();
+  const dir = A.clone().sub(T).setY(0).normalize(), up = y => new THREE.Vector3(0, y, 0), k = portrait() ? 1.5 : 1;
+  if (c === 'top') moveCam(new THREE.Vector3(0, portrait() ? 240 : 170, 1), O);
+  else if (c === 'reset') moveCam(panorama(), O);
+  else if (c === 'chase') moveCam(A.clone().addScaledVector(dir, 34 * k).add(up(18 * k)), A.clone().lerp(T, 0.4));
+  else if (c === 'reverse') moveCam(A.clone().addScaledVector(dir, -30 * k).add(up(12 * k)), A);
+  else if (c === 'from') moveCam(T.clone().addScaledVector(dir, -30 * k).add(up(18 * k)), A);
+  else if (c === 'towards') moveCam(T.clone().addScaledVector(dir, 28 * k).add(up(12 * k)), T);
+}
+function rotate(dTheta, dPhi, zoom = 1) {
+  const s = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
+  s.theta += dTheta; s.phi = Math.max(0.05, Math.min(controls.maxPolarAngle, s.phi + dPhi));
+  s.radius = Math.max(controls.minDistance, Math.min(controls.maxDistance, s.radius * zoom));
+  camera.position.setFromSpherical(s).add(controls.target); cam = 'free';
+  document.querySelectorAll('#views button').forEach(x => x.setAttribute('aria-pressed', 'false'));
+}
+function cycle(step, side) {
+  const l = [...ships.values()].filter(s => s.sprite.visible && (side === undefined || s.g.side === side));
+  if (!l.length) return;
+  let i = l.indexOf(focus); i = i < 0 ? (step > 0 ? 0 : l.length - 1) : (i + step + l.length) % l.length;
+  const sh = focus = l[i]; if (!sh.g.side) sel = sh.g.id; else setTarget(sh.g.id, sh.s.id);
+  refresh();
+  const p = sh.sprite.position.clone(), off = camera.position.clone().sub(controls.target).setLength(48);
+  moveCam(p.clone().add(off), p); cam = 'free';
+}
+
+// ---------- radar ----------
+const rc = $('radar'), rx = rc.getContext('2d');
+function radar() {
+  if (rc.hidden) return;
+  const w = rc.clientWidth * 2; if (rc.width !== w || rc.height !== w) rc.width = rc.height = w;
+  const m = w / 2, k = (m - 8) / 74;
+  rx.clearRect(0, 0, w, w);
+  rx.fillStyle = '#07102aee'; rx.strokeStyle = '#3a5590'; rx.lineWidth = 2;
+  rx.beginPath(); rx.arc(m, m, m - 2, 0, 7); rx.fill(); rx.stroke();
+  // screen up is the camera's forward direction
+  const a = Math.atan2(controls.target.x - camera.position.x, -(controls.target.z - camera.position.z));
+  const at = p => { const x = p.x * k, y = p.z * k; return [m + x * Math.cos(a) + y * Math.sin(a), m - x * Math.sin(a) + y * Math.cos(a)]; };
+  rx.fillStyle = '#ffffff1f'; rx.beginPath(); rx.moveTo(m, m); rx.arc(m, m, m - 4, -Math.PI / 2 - 0.45, -Math.PI / 2 + 0.45); rx.fill();
+  for (const sh of ships.values()) {
+    if (!sh.sprite.visible || (sh.g.side && sh.g.cloaked)) continue;
+    const [x, y] = at(sh.sprite.position);
+    rx.fillStyle = sh.g.side ? '#ff6b57' : '#7fe0a6';
+    if (sh.g.side) rx.fillRect(x - 4, y - 4, 8, 8);
+    else { rx.beginPath(); rx.arc(x, y, 5, 0, 7); rx.fill(); }
+  }
+}
+
+$('cards').addEventListener('click', e => { const c = e.target.closest('.card'); if (c) select(+c.dataset.g); });
+$('orders').addEventListener('click', e => { const c = e.target.closest('button'); if (c) setOrder(c.dataset.o); });
+$('turn').addEventListener('click', turn);
+$('auto').addEventListener('click', toggleAuto);
+$('cloak').addEventListener('click', toggleCloak);
+$('speed').addEventListener('click', () => { speed = speed === 1 ? 2 : 1; $('speed').textContent = speed + '×'; });
+$('logbtn').addEventListener('click', () => { const o = $('logbox').classList.toggle('open'); $('logbtn').setAttribute('aria-expanded', o); placeLog(); });
+$('back').addEventListener('click', () => { $('res').classList.remove('open'); preBattle(b.rs ^ 0x5bd1e995); });
+const views = open => { $('views').classList.toggle('open', open); $('vbtn').setAttribute('aria-expanded', open); };
+$('vbtn').addEventListener('click', () => views(!$('views').classList.contains('open')));
+$('views').addEventListener('click', e => { const c = e.target.closest('button'); if (c) { setCam(c.dataset.cam); views(false); } });
+$('rbtn').addEventListener('click', () => { rc.hidden = !rc.hidden; $('rbtn').setAttribute('aria-pressed', !rc.hidden); });
+$('prev').addEventListener('click', () => cycle(-1));
+$('next').addEventListener('click', () => cycle(1));
+addEventListener('keydown', e => {
+  if (e.target.closest('input,textarea') || e.metaKey || e.ctrlKey || $('pre').classList.contains('open') || $('res').classList.contains('open')) return;
+  const own = b.groups.filter(g => !g.side), k = e.key.toLowerCase();
+  if (e.key === 'Tab') { e.preventDefault(); cycle(e.shiftKey ? -1 : 1); return; }
+  if (/^[1-9]$/.test(k) && own[k - 1]) select(own[k - 1].id);
+  const o = Object.entries(ORDERS).find(([, v]) => v.key.toLowerCase() === k); if (o) setOrder(o[0]);
+  if (k === ' ') { e.preventDefault(); turn(); }
+  const arrow = { arrowleft: [-0.12, 0], arrowright: [0.12, 0], arrowup: [0, -0.08], arrowdown: [0, 0.08] }[k];
+  if (arrow) { e.preventDefault(); rotate(...arrow); }
+  if (k === 'i') rotate(0, 0, 0.85);
+  if (k === 'o') rotate(0, 0, 1.18);
+  if (k === '<' || k === ',') cycle(-1, 0);
+  if (k === '>' || k === '.') cycle(1, 0);
+  if (k === '[') cycle(-1, 1);
+  if (k === ']') cycle(1, 1);
+});
+// tap an enemy ship in 3D to target it (command ships single it out), one of yours to select its group
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let down = null;
+canvas.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; views(false); });
+canvas.addEventListener('pointerup', e => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) { cam = 'free'; return; }
+  ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObjects([...ships.values()].filter(s => s.sprite.visible).map(s => s.sprite))[0];
+  if (hit) { const sh = [...ships.values()].find(s => s.sprite === hit.object); sh.g.side ? setTarget(sh.g.id, sh.s.id) : select(sh.g.id); }
+});
+function placeLog() { const r = $('panel').getBoundingClientRect(); $('logbox').style.bottom = innerWidth >= 1000 ? '' : (innerHeight - r.top + 8) + 'px'; }
+
+// ---------- loop ----------
+function resize() {
+  const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.fov = w < h ? 62 : 48; camera.updateProjectionMatrix();
+  const wide = w >= 1000; camera.setViewOffset(w, h, wide ? 200 : 0, wide ? 0 : Math.min(h * 0.2, $('panel').offsetHeight * 0.45), w, h);
+  placeLog();
+}
+addEventListener('resize', resize);
+const v = new THREE.Vector3(); let last = performance.now(), hidden = false;
+document.addEventListener('visibilitychange', () => { hidden = document.hidden; if (!hidden) { last = performance.now(); requestAnimationFrame(loop); } });
+// group labels, kept inside the open part of the view and pushed apart so none cover each other
+function placeLabels() {
+  const wide = innerWidth >= 1000, maxX = wide ? innerWidth - 400 : innerWidth, top = $('fc').getBoundingClientRect().bottom + 4;
+  const bottom = wide ? innerHeight - 8 : $('panel').getBoundingClientRect().top - 4;
+  const taken = [$('cams').getBoundingClientRect(), rc.getBoundingClientRect()].filter(r => r.width);
+  const list = [];
+  for (const g of b.groups) {
+    const el = EL[g.id]; if (!el) continue;
+    const live = alive(g) ? [...ships.values()].filter(s => s.g === g && s.sprite.visible) : [];
+    if (!live.length) { el.style.display = 'none'; continue; }
+    v.set(0, 0, 0); live.forEach(s => v.add(s.sprite.position)); v.divideScalar(live.length); v.y += 9; v.project(camera);
+    const x = (v.x + 1) / 2 * innerWidth, y = (1 - v.y) / 2 * innerHeight;
+    const off = v.z > 1 || x < 0 || x > maxX || y < top - 40 || y > bottom + 40;
+    el.style.display = off ? 'none' : ''; if (!off) list.push({ el, x, y, w: el.offsetWidth, h: el.offsetHeight });
+  }
+  list.sort((a, b) => a.y - b.y);
+  for (const l of list) {
+    l.x = Math.max(l.w / 2 + 4, Math.min(maxX - l.w / 2 - 4, l.x));
+    let y = Math.max(top + l.h, Math.min(bottom, l.y));
+    const hits = y => taken.find(r => l.x - l.w / 2 < r.right + 3 && l.x + l.w / 2 > r.left - 3 && y - l.h < r.bottom + 3 && y > r.top - 3);
+    for (let r, n = 0; (r = hits(y)) && n < 20; n++) y = r.bottom + l.h + 4;
+    if (y > bottom) { y = Math.min(bottom, l.y); for (let r, n = 0; (r = hits(y)) && n < 20; n++) y = r.top - 4; }
+    if (y - l.h < top - 1 || hits(y)) { l.el.style.display = 'none'; continue; }
+    l.el.style.left = l.x + 'px'; l.el.style.top = y + 'px';
+    taken.push({ left: l.x - l.w / 2, right: l.x + l.w / 2, top: y - l.h, bottom: y });
+  }
+}
+function loop(now) {
+  if (hidden) return;
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; clockT += dt * 1000;
+  for (let i = anims.length - 1; i >= 0; i--) {
+    const a = anims[i], p = Math.min(1, (clockT - a.t0) / a.dur); a.upd(p);
+    if (p >= 1) { anims.splice(i, 1); a.done && a.done(); }
+  }
+  planet.rotation.y += reduce ? 0 : dt * 0.01;
+  controls.update(); renderer.render(scene, camera);
+  placeLabels(); radar();
+  requestAnimationFrame(loop);
+}
+
+// ---------- start ----------
+function start(seed) {
+  b = makeBattle(fleet, seed); sel = 0; busy = auto = autoRun = false; focus = null; saved = null;
+  $('logbox').textContent = '';
+  build(); resize(); refresh();
+}
+preBattle(7); camera.position.copy(panorama()); setCam('reset'); requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

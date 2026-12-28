@@ -63,3 +63,10 @@ Asked to approve `vite`, `@vitejs/plugin-react`, `react`, `react-dom`, `pixi.js`
 > I'm fine with all those dependencies as long as it feel as a browser and browser game.
 
 Read as: approved, provided the result plays as a game in the browser. It must work from a plain link in a browser tab; installing it to the home screen stays optional. This approves the dependencies, not the start of Phase 2.
+
+## Follow the 1999 manual (2026-12-28)
+
+The owner attached the 1999 manual; notes are in `docs/manual-notes.md`.
+- Where the manual speaks, its rules, names and screens win over `docs/rules.md` and the mocks. BotF2 values stay only where the manual is silent.
+- Kept as modern extras: the win forecast before battle, reduced motion, and auto-resolve.
+- Victory: the manual's Domination, Vendetta and Team Play, plus an optional turn limit with a score winner so games can end. The spec's endgame targets (90% of AI games end by turn 240, no path above 45% of wins) apply to games with the turn limit on.
