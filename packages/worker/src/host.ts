@@ -26,6 +26,8 @@ export function meta(): Meta {
     defaults: SETUP.defaults,
     turnLimit: R.victory.turnLimit,
     sizes: Object.entries(R.sizes as Record<string, number[]>).map(([key, [w, h]]) => ({ key, w, h })),
+    maps: R.galaxy.maps,
+    canonSizes: R.galaxy.canon.sizes,
     shapes: Object.keys(SETUP.shapes),
     minorRaces: Object.entries(SETUP.minorRaces as Record<string, number>).map(([key, count]) => ({ key, count })),
     difficulties: Object.entries(SETUP.difficulty as Record<string, { aiPct: number }>).map(([key, d]) => ({ key, aiPct: d.aiPct })),

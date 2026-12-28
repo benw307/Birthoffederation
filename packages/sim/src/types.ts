@@ -48,7 +48,7 @@ export type Rel = { s: number; until: number; gift: number; pay?: Payment[]; pac
 export type Terms = { third?: number; turns?: number; credits?: number; perTurn?: boolean; system?: number; join?: boolean };
 export type Proposal = { id: number; from: Power; to: Power; kind: string; turn: number } & Terms;
 export type Setup = {
-  shape: string; minorRaces: string; difficulty: string; events: boolean;
+  map?: string; shape: string; minorRaces: string; difficulty: string; events: boolean;
   /** How the player's battles are meant to be shown; the engine only stores it. */
   combat: string; victory: string; levels: string[];
 };

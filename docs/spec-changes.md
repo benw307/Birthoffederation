@@ -87,3 +87,4 @@ The owner attached the 1999 manual; notes are in `docs/manual-notes.md`.
 
 - The owner approved three.js 0.188.0 as the only new dependency.
 - Ship lines: the owner approved a class name per model in place of the manual's one per type, a starting fleet of the era's newest ships with a warship at every level, and new and re-levelled models so that every era has its own.
+- Canon map: the owner approved fixed places for the empires, their named neighbours and ten well-known minor races, as the default with Random as the other choice. Small maps stay random.

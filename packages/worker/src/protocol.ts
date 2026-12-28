@@ -92,9 +92,11 @@ export type AttackResult = {
 
 export type Meta = {
   title: string;
-  defaults: { size: string; shape: string; minorRaces: string; difficulty: string; events: boolean; combat: string; victory: string; level: string };
+  defaults: { size: string; map: string; shape: string; minorRaces: string; difficulty: string; events: boolean; combat: string; victory: string; level: string };
   turnLimit: number;
   sizes: { key: string; w: number; h: number }[];
+  maps: string[];
+  canonSizes: string[];
   shapes: string[];
   minorRaces: { key: string; count: number }[];
   difficulties: { key: string; aiPct: number }[];

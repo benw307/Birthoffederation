@@ -29,6 +29,7 @@ export function NewGame({ meta, busy }: { meta: Meta; busy: boolean }) {
   const [levels, setLevels] = useState(() => meta.empires.map(() => d.level));
   const [levelFor, setLevelFor] = useState('all');
   const [size, setSize] = useState(d.size);
+  const [map, setMap] = useState(d.map);
   const [shape, setShape] = useState(d.shape);
   const [minorRaces, setMinorRaces] = useState(d.minorRaces);
   const [difficulty, setDifficulty] = useState(d.difficulty);
@@ -61,7 +62,7 @@ export function NewGame({ meta, busy }: { meta: Meta; busy: boolean }) {
     void keepStorage();
     const params = new URLSearchParams(location.search);
     void client.newGame({
-      empire, size, shape, minorRaces, difficulty, events, combat, victory, level: levels,
+      empire, size, map, shape, minorRaces, difficulty, events, combat, victory, level: levels,
       turnLimit: limit ? Math.max(1, Math.floor(Number(turns)) || meta.turnLimit) : 0,
       // a galaxy can be replayed from its seed; without one, a new one each time
       seed: seed.trim() ? Number(seed) >>> 0 : crypto.getRandomValues(new Uint32Array(1))[0] >>> 1,
@@ -105,6 +106,8 @@ export function NewGame({ meta, busy }: { meta: Meta; busy: boolean }) {
                 </select>
               </label>
             </div>
+            <div className="panel"><h2>Galaxy Map</h2><Pick label="Galaxy Map" choices={meta.maps.map(v => ({ value: v, label: v, off: v === 'Canon' && !meta.canonSizes.includes(size) }))} value={meta.canonSizes.includes(size) ? map : 'Random'} onPick={setMap} />
+              <p className="note">{!meta.canonSizes.includes(size) ? `${size} maps are too crowded for the canon map.` : map === 'Canon' ? 'The empires and the best-known races start where the shows put them.' : 'Everyone starts somewhere new.'}</p></div>
             <div className="panel"><h2>Galaxy Shape</h2><Pick label="Galaxy Shape" choices={same(meta.shapes)} value={shape} onPick={setShape} /></div>
             <div className="panel"><h2>Minor Races <em>up to {Math.max(...meta.minorRaces.map(m => m.count))}</em></h2><Pick label="Minor Races" choices={same(meta.minorRaces.map(m => m.key))} value={minorRaces} onPick={setMinorRaces} /></div>
             <div className="panel">

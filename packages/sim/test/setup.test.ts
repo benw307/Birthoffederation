@@ -230,3 +230,18 @@ test('liberate is refused where no race is held subjugated', () => {
   relMake(S, 0, 1).s = WAR;
   assert.strictEqual(legal(S, 0, { t: 'fleet', fleet: f.id, order: 'move', x: s.x, y: s.y, liberate: true }), false);
 });
+
+test('the canon map puts the empires and the best-known races in the same places every game', () => {
+  const layout = (S: State) => S.systems.filter(s => s.civ >= 0 || s.owner >= 0).slice(0, 25).map(s => `${s.name} ${s.x},${s.y} ${s.planets.length}`);
+  const [a, b] = [1, 2].map(seed => newGame({ seed, level: 'Advanced' }));
+  assert.deepStrictEqual(layout(a).slice(0, 20), layout(b).slice(0, 20));
+  assert.deepStrictEqual(owned(a, 0).map(s => s.name), ['Sol', 'Alpha Centauri', 'Vega']);
+  for (const name of ['Vulcan', 'Andoria', 'Bajor', 'Breen']) assert.ok(a.systems.some(s => s.name === name), name);
+  assert.strictEqual(new Set(a.systems.map(s => s.name)).size, a.systems.length, 'no name twice');
+  // an early start owns only its home, with the named neighbours there to claim
+  const early = newGame({ seed: 1 });
+  assert.deepStrictEqual(owned(early, 0).map(s => s.name), ['Sol']);
+  assert.strictEqual(early.systems.find(s => s.name === 'Vega')!.owner, -1);
+  assert.notStrictEqual(layout(newGame({ seed: 1, map: 'Random' })).join(), layout(early).join());
+  assert.strictEqual(newGame({ seed: 1, size: 'Small' }).setup.map, 'Random');
+});

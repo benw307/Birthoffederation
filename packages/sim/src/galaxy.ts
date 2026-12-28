@@ -47,7 +47,13 @@ function blank(id: number, x: number, y: number, name: string): System {
     fac: Array(NC).fill(0), tier: Array(NC).fill(0), work: Array(NC).fill(0), built: [], off: [], batteries: [], queue: [], prog: 0, focus: null, civ: -1, home: -1, causes: [] };
 }
 
-type Galaxy = { systems: System[]; homes: number[]; minors: { civ: number; sys: number }[]; links: number[][]; unstable: number[] };
+type Galaxy = {
+  systems: System[]; homes: number[]; minors: { civ: number; sys: number }[]; links: number[][]; unstable: number[];
+  /** The canon map's named systems, which are never changed to even the starts, and each empire's own among them. */
+  fixed: Set<number>; extras: number[][];
+};
+/** The canon map's layouts come from their own seed, so they are the same in every game. */
+const CANON_SEED = 7919;
 
 /** Whether a galaxy shape lets a sector hold a star. The grid stays the same. */
 export function inShape(shape: string, w: number, h: number, x: number, y: number): boolean {
@@ -55,18 +61,46 @@ export function inShape(shape: string, w: number, h: number, x: number, y: numbe
   return !mask || mask[Math.floor(y * mask.length / h)][Math.floor(x * mask[0].length / w)] === '#';
 }
 
-function attempt(seed: number, w: number, h: number, shape: string, minorCount: number): Galaxy {
+function attempt(seed: number, w: number, h: number, shape: string, minorCount: number, map: string): Galaxy {
   const r = rng(seed), gal = R.galaxy;
   const n = Math.floor(w * h * gal.systemPct / 100), gap = Math.floor(w * gal.startGapPct / 100);
   const taken = new Set<number>(), pos: [number, number][] = [];
-  // home cells: at least `gap` apart
-  for (let tries = 0; pos.length < NE; tries++) {
-    const x = 1 + r(w - 2), y = 1 + r(h - 2);
-    if (inShape(shape, w, h, x, y) && pos.every(([a, b]) => cheb(a, b, x, y) >= gap)) { pos.push([x, y]); taken.add(y * w + x); }
-    else if (tries % 500 === 499) { pos.length = 0; taken.clear(); }
+  const canon = map === 'Canon' ? gal.canon : null;
+  const civOf = (key: string) => CIVS.findIndex(c => c.key === key);
+  // the free sector nearest to a wanted one, on the grid and in the galaxy's shape
+  const place = (wx: number, wy: number, fits: (x: number, y: number) => boolean = () => true): void => {
+    let best: [number, number] | null = null, score = Infinity;
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+      const d = cheb(x, y, wx, wy) * 1000 + (x - wx) ** 2 + (y - wy) ** 2;
+      if (d < score && !taken.has(y * w + x) && inShape(shape, w, h, x, y) && fits(x, y)) { best = [x, y]; score = d; }
+    }
+    if (!best) throw new Error('no room for the canon map');
+    taken.add(best[1] * w + best[0]); pos.push(best);
+  };
+  const extraNames: string[] = [], canonMinors: number[] = [];
+  const extras: number[][] = Array.from({ length: NE }, () => []);
+  if (canon) {
+    const at = (px: number, py: number): [number, number] => [Math.round(px * (w - 1) / 100), Math.round(py * (h - 1) / 100)];
+    for (let e = 0; e < NE; e++) place(...at(...canon.homes[CIVS[e].key] as [number, number]));
+    for (let e = 0; e < NE; e++) for (const [name, dx, dy] of canon.extras[CIVS[e].key] as [string, number, number][]) {
+      extras[e].push(pos.length); extraNames.push(name);
+      place(pos[e][0] + dx, pos[e][1] + dy);
+    }
+    for (const [key, px, py] of (canon.minors as [string, number, number][]).slice(0, minorCount)) {
+      canonMinors.push(civOf(key));
+      place(...at(px, py), (x, y) => pos.slice(0, NE).every(([a, b]) => cheb(a, b, x, y) >= gal.canonMinorGap));
+    }
+  } else {
+    // home cells: at least `gap` apart
+    for (let tries = 0; pos.length < NE; tries++) {
+      const x = 1 + r(w - 2), y = 1 + r(h - 2);
+      if (inShape(shape, w, h, x, y) && pos.every(([a, b]) => cheb(a, b, x, y) >= gap)) { pos.push([x, y]); taken.add(y * w + x); }
+      else if (tries % 500 === 499) { pos.length = 0; taken.clear(); }
+    }
   }
+  const named = pos.length;
   while (pos.length < n) { const x = r(w), y = r(h); if (!taken.has(y * w + x) && inShape(shape, w, h, x, y)) { taken.add(y * w + x); pos.push([x, y]); } }
-  const names: string[] = [...G.starNames], neb: string[] = [...G.nebulaNames];
+  const names: string[] = (G.starNames as string[]).filter(x => !extraNames.includes(x)), neb: string[] = [...G.nebulaNames];
   const starTypes = Object.keys(TAB.starTypes), starW = starTypes.map(s => TAB.starTypes[s]);
   const systems = pos.map(([x, y], id) => {
     const s = blank(id, x, y, '');
@@ -81,16 +115,22 @@ function attempt(seed: number, w: number, h: number, shape: string, minorCount: 
   });
   const install = (sys: System, civ: number) => {
     const c = CIVS[civ];
-    sys.name = c.home.name; sys.star = c.home.star; sys.planets = homePlanets(r, civ); sys.bonuses = [...c.home.bonuses]; sys.civ = civ; sys.home = civ;
+    sys.name = c.home.name; sys.star = c.home.star; sys.planets = homePlanets(canon ? rng(mix(CANON_SEED, civ)) : r, civ); sys.bonuses = [...c.home.bonuses]; sys.civ = civ; sys.home = civ;
     // a home too small to live on gets one more world, before the starts are compared
     if (basePop(c, sys) < 100) sys.planets = [...sys.planets, { size: 'Medium', type: c.homeType, moons: 0 }];
   };
   const homes: number[] = [];
   for (let e = 0; e < NE; e++) { install(systems[e], e); homes.push(e); }
+  // each empire's named neighbours, with a world it can live on
+  extras.flatMap((ids, e) => ids.map(id => [id, e])).forEach(([id, e], k) => {
+    const s = systems[id];
+    s.name = extraNames[k]; s.star = 'Yellow'; s.bonuses = []; s.planets = randomPlanets(rng(mix(CANON_SEED, 1000 + k)), s.star);
+    if (basePop(CIVS[e], s) < 100) s.planets = [...s.planets, { size: 'Medium', type: CIVS[e].homeType, moons: 0 }];
+  });
   // minor races, weighted toward the home quadrants
-  const pool = CIVS.map((_, i) => i).filter(i => !CIVS[i].empire && CIVS[i].type !== 'Empire');
+  const pool = CIVS.map((_, i) => i).filter(i => !CIVS[i].empire && CIVS[i].type !== 'Empire' && !canonMinors.includes(i));
   const weight = pool.map(i => gal.homeQuadrants.includes(CIVS[i].quadrant) ? gal.homeQuadrantWeight : 1);
-  const free = systems.filter(s => s.id >= NE && homes.every(e => cheb(systems[e].x, systems[e].y, s.x, s.y) >= 3)).map(s => s.id);
+  const free = systems.filter(s => s.id >= named && homes.every(e => cheb(systems[e].x, systems[e].y, s.x, s.y) >= 3)).map(s => s.id);
   // wormholes are placed first, so that crowding minor races cannot push them off a small map
   const links: number[][] = [];
   for (let i = 0; i < gal.wormholePairs && free.length > 1; i++) {
@@ -102,8 +142,10 @@ function attempt(seed: number, w: number, h: number, shape: string, minorCount: 
     links.push([systems[a].y * w + systems[a].x, systems[b].y * w + systems[b].x]);
   }
   const minors: { civ: number; sys: number }[] = [];
+  canonMinors.forEach((civ, k) => { const sys = named - canonMinors.length + k; install(systems[sys], civ); minors.push({ civ, sys }); });
   // a small map has no room for them all
-  const count = Math.min(minorCount, free.length);
+  // a small map has no room for them all
+  const count = Math.min(minorCount, minors.length + free.length);
   while (minors.length < count && pool.length) {
     const k = Number(weighted(r, pool.map((_, i) => String(i)), weight));
     const civ = pool[k]; pool.splice(k, 1); weight.splice(k, 1);
@@ -112,7 +154,7 @@ function attempt(seed: number, w: number, h: number, shape: string, minorCount: 
     minors.push({ civ, sys });
   }
   const unstable = links.map((_, i) => i).filter(() => r(100) < gal.unstablePct);
-  return { systems, homes, minors, links, unstable };
+  return { systems, homes, minors, links, unstable, extras, fixed: new Set(Array.from({ length: canon ? named : 0 }, (_, i) => i)) };
 }
 
 /** Start worth: summed max population and specials within the fairness radius of each home. */
@@ -138,11 +180,11 @@ function even(g: Galaxy, r: Rand) {
     if (spread(v) <= R.galaxy.fairPct) return;
     const e = v.indexOf(Math.min(...v)), top = v.indexOf(Math.max(...v)), home = g.systems[g.homes[e]];
     const reaches = (s: System, o: number) => cheb(s.x, s.y, g.systems[g.homes[o]].x, g.systems[g.homes[o]].y) <= R.galaxy.fairRadius;
-    const near = g.systems.filter(s => s.civ < 0 && s.star !== 'Wormhole' && s.planets.length < 10 && reaches(s, e));
+    const near = g.systems.filter(s => s.civ < 0 && !g.fixed.has(s.id) && s.star !== 'Wormhole' && s.planets.length < 10 && reaches(s, e));
     const helps = (s: System) => v.reduce((n, worth, o) => n + (o !== e && worth > v[e] && reaches(s, o) ? 1 : 0), 0);
     const least = Math.min(...near.map(helps)), own = near.filter(s => helps(s) === least);
     if (least > 0) {
-      const thin = g.systems.filter(s => s.civ < 0 && s.planets.length > 0 && reaches(s, top) && !reaches(s, e));
+      const thin = g.systems.filter(s => s.civ < 0 && !g.fixed.has(s.id) && s.planets.length > 0 && reaches(s, top) && !reaches(s, e));
       if (thin.length) { const s = thin[r(thin.length)]; s.planets = s.planets.slice(0, -1); continue; }
     }
     const need = Math.max(...v) * (100 - R.galaxy.fairPct) / 100 - v[e];
@@ -153,7 +195,7 @@ function even(g: Galaxy, r: Rand) {
 }
 
 export type NewGame = {
-  seed?: number; size?: string; shape?: string; minorRaces?: string; difficulty?: string; events?: boolean; combat?: string; victory?: string;
+  seed?: number; size?: string; map?: string; shape?: string; minorRaces?: string; difficulty?: string; events?: boolean; combat?: string; victory?: string;
   /** Civilization Level: one for every empire, or one each. */
   level?: string | string[];
   /** The empire a single player takes. `humans` names several. */
@@ -167,12 +209,14 @@ export function newGame(opts: NewGame = {}): State {
   const seed = opts.seed ?? 1, size = opts.size ?? D.size;
   const level = opts.level ?? D.level;
   const setup: Setup = {
-    shape: opts.shape ?? D.shape, minorRaces: opts.minorRaces ?? D.minorRaces, difficulty: opts.difficulty ?? D.difficulty,
+    // a small map is too crowded to hold the canon layout and still start the empires evenly
+    map: R.galaxy.canon.sizes.includes(size) ? opts.map ?? D.map : 'Random', shape: opts.shape ?? D.shape, minorRaces: opts.minorRaces ?? D.minorRaces, difficulty: opts.difficulty ?? D.difficulty,
     events: opts.events ?? D.events, combat: opts.combat ?? D.combat, victory: opts.victory ?? D.victory,
     levels: Array.from({ length: NE }, (_, e) => typeof level === 'string' ? level : level[e] ?? D.level)
   };
   const known = (ok: boolean, what: string) => { if (!ok) throw new Error(`unknown ${what}`); };
   known(Object.hasOwn(R.sizes, size), 'galaxy size');
+  known(R.galaxy.maps.includes(opts.map ?? D.map), 'galaxy map');
   known(Object.hasOwn(R.setup.shapes, setup.shape), 'galaxy shape');
   known(Object.hasOwn(R.setup.minorRaces, setup.minorRaces), 'number of minor races');
   known(Object.hasOwn(R.setup.difficulty, setup.difficulty), 'difficulty');
@@ -183,7 +227,7 @@ export function newGame(opts: NewGame = {}): State {
   // each attempt is evened out; the first fair one is taken, else the fairest
   let best: Galaxy | null = null, bestGap = 101;
   for (let k = 0; k < R.galaxy.fairTries && bestGap > R.galaxy.fairPct; k++) {
-    const g = attempt(mix(seed, k, 1), w, h, setup.shape, R.setup.minorRaces[setup.minorRaces]);
+    const g = attempt(mix(seed, k, 1), w, h, setup.shape, R.setup.minorRaces[setup.minorRaces], setup.map!);
     even(g, rng(mix(seed, k, 99)));
     const gap = spread(startWorth(g.systems, g.homes));
     if (gap < bestGap) { best = g; bestGap = gap; }
@@ -242,7 +286,9 @@ export function newGame(opts: NewGame = {}): State {
     const near = (s: System, k: number) => cheb(s.x, s.y, S.systems[g.homes[k]].x, S.systems[g.homes[k]].y);
     const more = S.systems.filter(s => s.civ < 0 && s.owner < 0 && s.star !== 'Wormhole' && g.homes.every((_, k) => k === e || near(s, k) > near(s, e)))
       .sort((a, b) => Number(!basePop(CIVS[e], a)) - Number(!basePop(CIVS[e], b)) || near(a, e) - near(b, e) || basePop(CIVS[e], b) - basePop(CIVS[e], a) || a.id - b.id);
-    for (const s of more.slice(0, L.systems - 1)) { populate(s, e, e, eco.startPopPct); s.focus = 'industry'; }
+    // on the canon map an empire's further systems are its own named ones
+    const further = g.extras[e].length ? g.extras[e].map(id => S.systems[id]) : more;
+    for (const s of further.slice(0, L.systems - 1)) { populate(s, e, e, eco.startPopPct); s.focus = 'industry'; }
     const starting = CIVS[e].start![setup.levels[e]];
     for (const d of starting) S.fleets.push({ id: S.nextId++, owner: e, x: home.x, y: home.y, ships: [{ id: S.nextId++, d, hull: G.items[d].hull, xp: 0 }], order: null, cloak: false });
   }

@@ -4,7 +4,23 @@
   "sizes": { "Small": [16, 12], "Medium": [25, 18], "Large": [52, 39] },
   "galaxy": {
     "systemPct": 25, "maxSlots": 10,
-    "startGapPct": 30, "fairPct": 10, "fairRadius": 4, "fairTries": 8,
+    "startGapPct": 30,
+    "maps": ["Canon", "Random"], "canonMinorGap": 2,
+    "canon": {
+      "sizes": ["Medium", "Large"],
+      "homes": { "FEDERATION": [50, 50], "KLINGONS": [82, 72], "ROMULANS": [80, 22], "CARDASSIANS": [20, 70], "FERENGI": [16, 22] },
+      "extras": {
+        "FEDERATION": [["Alpha Centauri", -1, 1], ["Vega", 2, -1]],
+        "KLINGONS": [["Boreth", -2, 0], ["Ty'Gokor", 0, -2]],
+        "ROMULANS": [["Rator", -2, 0], ["Unroth", 0, 2]],
+        "CARDASSIANS": [["Septimus", 2, 1], ["Chin'toka", 1, -2]],
+        "FERENGI": [["Clarus", 2, 0], ["Volchok", 0, 2]]
+      },
+      "minors": [
+        ["VULCANS", 58, 58], ["ANDORIANS", 42, 62], ["TELLARITES", 60, 42], ["BAJORANS", 27, 56], ["BETAZOIDS", 36, 45],
+        ["TRILL", 44, 32], ["BOLIANS", 58, 28], ["GORN", 72, 90], ["ORIONS", 66, 70], ["BREEN", 8, 86]
+      ]
+    }, "fairPct": 10, "fairRadius": 4, "fairTries": 8,
     "specialWorth": { "Dilithium": 50, "RawMaterials": 20 },
     "fuelPct": 12, "rawMaterialsPct": 25, "nebulaNamed": true,
     "homeQuadrants": ["Alpha", "Beta"], "homeQuadrantWeight": 4, "wormholePairs": 2, "unstablePct": 35
@@ -26,7 +42,7 @@
   "wheel": ["Terran", "Oceanic", "Arctic", "Barren", "Volcanic", "Desert", "Jungle"],
   "wheelRatings": ["Ideal", "Comfortable", "Marginal", "Hostile"],
   "setup": {
-    "defaults": { "size": "Medium", "shape": "Irregular", "minorRaces": "Many", "difficulty": "Normal", "events": true, "combat": "Manual", "victory": "Domination", "level": "Early" },
+    "defaults": { "size": "Medium", "map": "Canon", "shape": "Irregular", "minorRaces": "Many", "difficulty": "Normal", "events": true, "combat": "Manual", "victory": "Domination", "level": "Early" },
     "combat": ["Manual", "Automatic"],
     "victory": ["Domination", "Vendetta"],
     "minorRaces": { "None": 0, "Few": 10, "Some": 20, "Many": 30 },
