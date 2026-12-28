@@ -55,3 +55,11 @@ The spec's AI budget assumed 110 systems joined by lanes, so it must be reworked
 - The Ferengi replace BotF2's Dominion as the fifth empire, as in 1999.
 - The engine is a new TypeScript build.
 - `rules.md` is the rules document. It wins over `spec.md` on game rules.
+
+## Phase 2 dependencies (2026-12-28)
+
+Asked to approve `vite`, `@vitejs/plugin-react`, `react`, `react-dom`, `pixi.js`, `idb`, `vite-plugin-pwa` and `@playwright/test` at the versions pinned in `design.md`:
+
+> I'm fine with all those dependencies as long as it feel as a browser and browser game.
+
+Read as: approved, provided the result plays as a game in the browser. It must work from a plain link in a browser tab; installing it to the home screen stays optional. This approves the dependencies, not the start of Phase 2.
