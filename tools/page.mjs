@@ -3,7 +3,7 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 
 const dir = 'apps/web/dist-page', assets = readdirSync(`${dir}/assets`);
 const read = end => assets.filter(f => f.endsWith(end)).map(f => readFileSync(`${dir}/assets/${f}`, 'utf8')).join('\n');
-const about = 'A private, unofficial fan version of a turn-based space strategy game. Run your systems, research and task forces on a sector map by touch or mouse, end turns while computer empires expand, and save, load or export your game.';
+const about = 'A private, unofficial fan version of a turn-based space strategy game. Run your systems, research and task forces on a sector map by touch or mouse, fight fleet battles in a 3D view, end turns while computer empires expand, and save, load or export your game.';
 const page = `<!doctype html>
 <html lang="en">
 <head>
