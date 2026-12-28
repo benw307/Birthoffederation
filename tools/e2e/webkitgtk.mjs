@@ -1,0 +1,71 @@
+// The same-seed check in WebKit without Playwright's own WebKit build: WebKitGTK's MiniBrowser over WebDriver.
+// Needs `npm run build`, and on Linux: apt install webkit2gtk-driver xvfb
+//   node tools/e2e/webkitgtk.mjs
+import { spawn } from 'node:child_process';
+import { Host } from '../../packages/worker/src/host.ts';
+import { SETUP } from '../../packages/sim/src/index.ts';
+
+const BROWSER = process.env.MINIBROWSER ?? '/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/MiniBrowser';
+const APP = 'http://localhost:4174/', DRIVER = 'http://localhost:4444';
+const sleep = ms => new Promise(done => setTimeout(done, ms));
+const started = [
+  spawn('Xvfb', [':99', '-screen', '0', '1440x900x24'], { stdio: 'ignore' }),
+  spawn('node', ['node_modules/vite/bin/vite.js', 'preview', '--config', 'apps/web/vite.config.ts', '--port', '4174', '--strictPort'], { stdio: 'ignore' }),
+  spawn('WebKitWebDriver', ['--port=4444'], { stdio: 'ignore', env: { ...process.env, DISPLAY: ':99' } })
+];
+
+async function call(method, path, body) {
+  const r = await fetch(DRIVER + path, { method, headers: { 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const json = await r.json();
+  if (!r.ok) throw new Error(`${path}: ${json.value?.message ?? r.status}`);
+  return json.value;
+}
+
+let failed = 0;
+try {
+  await sleep(2500);
+  const session = await call('POST', '/session', { capabilities: { alwaysMatch: { 'webkitgtk:browserOptions': { binary: BROWSER, args: ['--automation'] } } } });
+  const id = session.sessionId;
+  console.log(`WebKitGTK ${session.capabilities.browserVersion}`);
+  const run = (script, ...args) => call('POST', `/session/${id}/execute/sync`, { script, args });
+  const until = async (script, ...args) => {
+    for (let i = 0; i < 600; i++) { const v = await run(script, ...args); if (v) return v; await sleep(50); }
+    throw new Error(`waited too long for: ${script}`);
+  };
+
+  for (const [seed, size] of [[1, 'Small'], [7, 'Medium'], [1999, 'Large']]) {
+    const host = new Host();
+    const node = host.handle({ type: 'newGame', options: { ...SETUP.defaults, empire: 0, size, seed, turnLimit: 0, autoplay: true } })[0];
+    await call('POST', `/session/${id}/url`, { url: `${APP}?autoplay` });
+    await until(`return !!document.querySelector('[data-testid=start]')`);
+    await run(`
+      [...document.querySelectorAll('[aria-label="Galaxy Size"] button')].find(b => b.textContent.endsWith(arguments[0])).click();
+      const input = document.querySelector('[data-testid=seed]');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, arguments[1]);
+      input.dispatchEvent(new Event('input', { bubbles: true }));`, size, String(seed));
+    await sleep(200);
+    await run(`document.querySelector('[data-testid=start]').click()`);
+    const read = `const g = document.querySelector('[data-testid=game]'); return g && { turn: +g.dataset.turn, map: g.dataset.mapHash, state: g.dataset.stateHash }`;
+    const at = await until(read);
+    let same = at.map === node.mapHash && at.state === node.stateHash, last = at;
+    for (let turn = 2; turn <= 11; turn++) {
+      const done = host.handle({ type: 'endTurn' }).find(m => m.type === 'turnDone');
+      await run(`document.querySelector('[data-testid=end-turn]').click()`);
+      last = await until(`const g = document.querySelector('[data-testid=game]'); return +g.dataset.turn === arguments[0] && g.dataset.stateHash !== arguments[1] && { map: g.dataset.mapHash, state: g.dataset.stateHash }`, turn, last.state);
+      same &&= last.state === done.stateHash;
+    }
+    if (!same) failed++;
+    console.log(`  seed ${seed} ${size}: map ${last.map}, state at turn 11 ${last.state} ${same ? 'matches Node' : 'DIFFERS from Node'}`);
+  }
+  await sleep(1500);
+  const map = await run(`return { frames: window.__map.frames, canvas: !!document.querySelector('[data-testid=map] canvas') }`);
+  console.log(`  map canvas ${map.canvas ? 'present' : 'missing'}, ${map.frames} frames drawn`);
+  if (!map.canvas || !map.frames) failed++;
+  const shot = await call('GET', `/session/${id}/screenshot`);
+  if (process.env.SHOT) (await import('node:fs')).writeFileSync(process.env.SHOT, shot, 'base64');
+  await call('DELETE', `/session/${id}`);
+} finally {
+  for (const p of started) p.kill();
+}
+console.log(failed ? 'FAIL' : 'PASS');
+process.exitCode = failed ? 1 : 0;

@@ -7,13 +7,27 @@
   },
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc -p .",
+    "typecheck": "tsc -p . && tsc -p apps/web",
     "soak": "node tools/soak/soak.ts",
     "games": "node tools/soak/games.ts",
-    "data": "node packages/data/build.ts"
+    "data": "node packages/data/build.ts",
+    "dev": "vite --config apps/web/vite.config.ts",
+    "build": "vite build --config apps/web/vite.config.ts",
+    "preview": "vite preview --config apps/web/vite.config.ts",
+    "e2e": "playwright test",
+    "e2e:webkitgtk": "node tools/e2e/webkitgtk.mjs"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@vitejs/plugin-react": "6.4.0",
     "typescript": "7.1.2",
+    "vite": "8.4.6",
+    "vite-plugin-pwa": "2.0.0",
     "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "pixi.js": "8.24.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   }
 }

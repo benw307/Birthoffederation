@@ -1,0 +1,118 @@
+// Every option of the setup screen (rules section 15).
+import { useState } from 'react';
+import { client } from './client.ts';
+import { insigniaUrl } from './art.ts';
+import { keepStorage, usePwa, STORAGE_TEXT } from './pwa.ts';
+import { InstallHint } from './InstallHint.tsx';
+import type { Meta } from '../../../packages/worker/src/protocol.ts';
+
+type Choice = { value: string; label: string; off?: boolean };
+function Pick({ label, choices, value, onPick }: { label: string; choices: Choice[]; value: string; onPick: (v: string) => void }) {
+  return (
+    <div className="pick" role="radiogroup" aria-label={label}>
+      {choices.map(c => (
+        <button key={c.value} role="radio" aria-checked={c.value === value} disabled={c.off} className={`btn ${c.value === value ? 'on' : ''} ${c.off ? 'off' : ''}`} onClick={() => onPick(c.value)}>
+          {c.value === value ? <span aria-hidden="true">&#10003;</span> : null}{c.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+const same = (list: string[]): Choice[] => list.map(v => ({ value: v, label: v }));
+
+export function NewGame({ meta, busy }: { meta: Meta; busy: boolean }) {
+  const d = meta.defaults;
+  const [empire, setEmpire] = useState(0);
+  const [levels, setLevels] = useState(() => meta.empires.map(() => d.level));
+  const [levelFor, setLevelFor] = useState('all');
+  const [size, setSize] = useState(d.size);
+  const [shape, setShape] = useState(d.shape);
+  const [minorRaces, setMinorRaces] = useState(d.minorRaces);
+  const [difficulty, setDifficulty] = useState(d.difficulty);
+  const [events, setEvents] = useState(d.events);
+  const [combat, setCombat] = useState(d.combat);
+  const [victory, setVictory] = useState(d.victory);
+  const [limit, setLimit] = useState(false);
+  const [turns, setTurns] = useState(String(meta.turnLimit));
+  const [seed, setSeed] = useState('');
+  const pwa = usePwa();
+
+  const chosen = meta.empires[empire];
+  const shown = levelFor === 'all' ? empire : Number(levelFor);
+  const level = levelFor === 'all' && !levels.every(l => l === levels[0]) ? '' : levels[shown];
+  const tech = meta.levels.find(l => l.key === levels[shown])!.tech;
+  const bonus = meta.difficulties.find(x => x.key === difficulty)!.aiPct;
+  const note = bonus === 0 ? `${difficulty}: AI gets no bonuses.`
+    : `${difficulty}: AI ${bonus > 0 ? 'gets' : 'loses'} ${Math.abs(bonus)}% credits, population and morale.`;
+
+  const start = () => {
+    void keepStorage();
+    const params = new URLSearchParams(location.search);
+    void client.newGame({
+      empire, size, shape, minorRaces, difficulty, events, combat, victory, level: levels,
+      turnLimit: limit ? Math.max(1, Math.floor(Number(turns)) || meta.turnLimit) : 0,
+      // a galaxy can be replayed from its seed; without one, a new one each time
+      seed: seed.trim() ? Number(seed) >>> 0 : crypto.getRandomValues(new Uint32Array(1))[0] >>> 1,
+      ...params.has('autoplay') && { autoplay: true },
+      ...params.has('bench') && { bench: { fleets: Number(params.get('bench')) || 500 } }
+    });
+  };
+  const startButton = <button className="btn pri big" disabled={busy} onClick={start} data-testid="start">{busy ? 'Making the galaxy…' : `Start as the ${chosen.short}`}</button>;
+
+  return (
+    <div className={`app skin-${chosen.skin}`}>
+      <header className="top"><h1>New game</h1><span className="grow" /><button className="btn off" disabled title="Saved games arrive in Phase 3">Load Game</button></header>
+      <main className="setup">
+        <InstallHint title={meta.title} />
+        <section className="emp" aria-label="Empire selection">
+          <h2>Empire Selection</h2>
+          {meta.empires.map((e, i) => (
+            <button key={e.id} className={`panel card ${i === empire ? 'sel' : ''}`} aria-pressed={i === empire} onClick={() => setEmpire(i)}>
+              <img className="ins" src={insigniaUrl(e.insignia)} alt="" width={44} height={44} />
+              <span><b>{e.name}</b>{i === empire ? <span className="chip gold">&#10003; Chosen</span> : null}<span className="small dim block">{e.blurb}</span></span>
+            </button>
+          ))}
+        </section>
+        <section className="opts" aria-label="Galaxy and game">
+          <div className="panel">
+            <h2>Civilization Level <em>{meta.empires[shown].short} &middot; tech {tech}</em></h2>
+            <Pick label="Civilization Level" choices={same(meta.levels.map(l => l.key))} value={level}
+              onPick={v => setLevels(levels.map((old, i) => levelFor === 'all' || i === Number(levelFor) ? v : old))} />
+            <label className="field">Set for
+              <select value={levelFor} onChange={e => setLevelFor(e.target.value)}>
+                <option value="all">All empires</option>
+                {meta.empires.map((e, i) => <option key={e.id} value={String(i)}>{e.short}: {levels[i]}</option>)}
+              </select>
+            </label>
+          </div>
+          <div className="panel"><h2>Galaxy Size</h2><Pick label="Galaxy Size" choices={same(meta.sizes.map(s => s.key))} value={size} onPick={setSize} />
+            <p className="note">{meta.sizes.find(s => s.key === size)!.w} &times; {meta.sizes.find(s => s.key === size)!.h} sectors</p></div>
+          <div className="panel"><h2>Galaxy Shape</h2><Pick label="Galaxy Shape" choices={same(meta.shapes)} value={shape} onPick={setShape} /></div>
+          <div className="panel"><h2>Minor Races <em>up to {Math.max(...meta.minorRaces.map(m => m.count))}</em></h2><Pick label="Minor Races" choices={same(meta.minorRaces.map(m => m.key))} value={minorRaces} onPick={setMinorRaces} /></div>
+          <div className="panel"><h2>Difficulty</h2><Pick label="Difficulty" choices={same(meta.difficulties.map(x => x.key))} value={difficulty} onPick={setDifficulty} />
+            <p className="note ok" data-testid="ai-bonus">&#9432; {note}</p></div>
+          <div className="panel">
+            <h2>Victory Conditions</h2>
+            <Pick label="Victory Conditions" choices={[...same(meta.victory), { value: 'Team Play', label: 'Team Play', off: true }]} value={victory} onPick={setVictory} />
+            <p className="note">Team Play needs multiplayer.</p>
+            <Pick label="Turn limit" choices={[{ value: 'off', label: 'No turn limit' }, { value: 'on', label: 'Turn limit' }]} value={limit ? 'on' : 'off'} onPick={v => setLimit(v === 'on')} />
+            {limit ? <label className="field">Turns<input type="number" inputMode="numeric" min={1} value={turns} onChange={e => setTurns(e.target.value)} /></label> : null}
+          </div>
+          <div className="panel">
+            <h2>Random Events</h2>
+            <Pick label="Random Events" choices={[{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }]} value={events ? 'on' : 'off'} onPick={v => setEvents(v === 'on')} />
+            <h2 className="second">Tactical Combat</h2>
+            <Pick label="Tactical Combat" choices={same(meta.combat)} value={combat} onPick={setCombat} />
+            <p className="note">Battles are resolved automatically until the battle screen is built.</p>
+          </div>
+          <div className="panel">
+            <h2>Galaxy seed</h2>
+            <label className="field">Optional<input type="number" inputMode="numeric" min={0} value={seed} placeholder="random" onChange={e => setSeed(e.target.value)} data-testid="seed" /></label>
+          </div>
+          <p className="note" data-testid="storage">{STORAGE_TEXT[pwa.storage]}</p>
+        </section>
+      </main>
+      <footer className="foot"><p className="note ok">&#9432; {note}</p>{startButton}</footer>
+    </div>
+  );
+}

@@ -35,4 +35,6 @@ Current phase: Phase 1 in `docs/plan.md` (the proof of concept is done). Do not 
 - Convert art and music: `python3 tools/botf2/art.py vendor-trial/botf2-2018/SupremacyClient/Resources assets/botf2` (needs Pillow and ffmpeg)
 - Build engine data: `npm run data` (writes `packages/data/game.json` from the BotF2 JSON and `packages/data/rules.json`)
 - Engine tests: `npm test` (Node 22.18+ runs the TypeScript directly; no dependencies)
+- Web client: `npm run dev`, or `npm run build` then `npm run preview`
+- Browser checks (after a build): `npm run e2e`; WebKit without Playwright's browsers: `npm run e2e:webkitgtk`. `CHROMIUM=<path>` uses an installed Chromium. Run the speed checks with nothing else running.
 - AI-only soak and speed gate: `npm run soak -- <seed> <Small|Medium|Large> <turns> [csv]`

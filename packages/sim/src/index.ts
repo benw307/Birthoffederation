@@ -13,6 +13,7 @@ export { intelChance, empireStatus } from './intel.ts';
 export { judge, aims, sympathy, sympathyWord } from './diplomacy.ts';
 export { EVENTS } from './events.ts';
 export { legal } from './orders.ts';
+export { tradeRoutes } from './economy.ts';
 export { check, hash } from './check.ts';
 export { fight, result as battleResult, makeShip, autoPolicy, fixedPolicy, allowed, ORDERS, hasScout } from './battle.ts';
 export type { State, Order, System, Fleet, QItem } from './types.ts';

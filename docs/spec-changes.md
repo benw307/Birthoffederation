@@ -70,3 +70,9 @@ The owner attached the 1999 manual; notes are in `docs/manual-notes.md`.
 - Where the manual speaks, its rules, names and screens win over `docs/rules.md` and the mocks. BotF2 values stay only where the manual is silent.
 - Kept as modern extras: the win forecast before battle, reduced motion, and auto-resolve.
 - Victory: the manual's Domination, Vendetta and Team Play, plus an optional turn limit with a score winner so games can end. The spec's endgame targets (90% of AI games end by turn 240, no path above 45% of wins) apply to games with the turn limit on.
+
+## Phase 2 start (2026-12-28)
+
+- The owner approved these exact dependencies, at the versions pinned in `design.md`: vite, @vitejs/plugin-react, react, react-dom, pixi.js, idb, vite-plugin-pwa, @playwright/test. No others. (`idb` is not installed yet: nothing is saved until Phase 3.)
+- The oldest supported iPhone and iPad software is iOS 17.
+- The screens follow the modern mocks in `docs/mocks/modern/`. The owner: "Make sure you're using the right mocks, the modernized mocks."

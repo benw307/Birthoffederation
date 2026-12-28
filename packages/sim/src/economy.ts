@@ -181,46 +181,54 @@ function raids(S: State, gains: Gains): Map<number, Power> {
 }
 
 /**
- * Trade routes: first the ones their owners chose, then every free slot takes the most populous free partner.
- * Income goes to the exporter, or to a raider at either end, and the receiver grows warmer to the exporter.
+ * Which routes an empire runs: first the ones its owner chose, then every free slot takes the most populous free
+ * partner. Changes nothing. `byPop` is every owned system, most populous first.
  */
+export function tradeRoutes(S: State, e: number, byPop: System[] = routeOrder(S), outs?: Map<number, Out>): [System, System][] {
+  const routes: [System, System][] = [];
+  if (!S.empires[e].alive || blocked(S, e, 'trade')) return routes;
+  const partners = byPop.filter(s => tradePartner(S, e, s.owner));
+  const sources = byPop.filter(s => s.owner === e);
+  const taken = new Set<number>(), used = new Map<number, number>();
+  const slots = new Map(sources.map(s => [s.id, routeSlots(S, s, outs ? outs.get(s.id)?.bonus ?? {} : output(S, s).bonus)]));
+  const run = (s: System, d: System) => { taken.add(d.id); used.set(s.id, (used.get(s.id) ?? 0) + 1); routes.push([s, d]); };
+  const room = (s: System) => slots.get(s.id)! - (used.get(s.id) ?? 0);
+  for (const s of sources) for (const id of s.routes ?? []) if (room(s) > 0 && !taken.has(id) && routeValid(S, s, S.systems[id])) run(s, S.systems[id]);
+  if (!partners.length) return routes;
+  for (const s of sources) for (const d of partners) {
+    if (room(s) <= 0) break;
+    if (!taken.has(d.id) && routeValid(S, s, d)) run(s, d);
+  }
+  return routes;
+}
+export const routeOrder = (S: State): System[] => S.systems.filter(s => s.owner >= 0).sort((a, b) => b.pop - a.pop || a.id - b.id);
+
+/** Income goes to the exporter, or to a raider at either end, and the receiver grows warmer to the exporter. */
 export function tradePhase(S: State, outs: Map<number, Out>, gains: Gains = new Map()) {
   const t = R.trade;
-  const byPop = S.systems.filter(s => s.owner >= 0).sort((a, b) => b.pop - a.pop || a.id - b.id);
+  const byPop = routeOrder(S);
   for (const E of S.empires) E.trade = 0;
   const raided = raids(S, gains);
   for (const E of S.empires) {
     if (!E.alive || blocked(S, E.id, 'trade')) continue;
     const e = E.id;
-    const partners = byPop.filter(s => tradePartner(S, e, s.owner));
-    const sources = byPop.filter(s => s.owner === e);
-    const taken = new Set<number>(), warmed = new Set<Power>(), used = new Map<number, number>();
-    const slots = new Map(sources.map(s => [s.id, routeSlots(S, s, outs.get(s.id)?.bonus ?? {})]));
-    const run = (s: System, d: System) => {
-      taken.add(d.id); used.set(s.id, (used.get(s.id) ?? 0) + 1);
+    // a chosen route that can no longer run is dropped
+    for (const s of byPop) if (s.owner === e && s.routes) {
+      s.routes = s.routes.filter(id => routeValid(S, s, S.systems[id]));
+      if (!s.routes.length) delete s.routes;
+    }
+    const warmed = new Set<Power>();
+    for (const [s, d] of tradeRoutes(S, e, byPop, outs)) {
       const out = outs.get(s.id);
       const base = Math.floor(Math.floor((s.pop * t.sourcePermille + d.pop * t.targetPermille) / 1000) * (100 + (out?.bonus.PercentTradeIncome ?? 0)) / 100);
       const income = Math.floor(base * (100 + aiPct(S, e)) / 100);
       if (!warmed.has(d.owner)) { warmed.add(d.owner); warm(S, d.owner, e); }
       // a raider at either end takes the whole of the route's credits
       const raider = raided.get(s.id) ?? raided.get(d.id);
-      if (raider !== undefined) { S.empires[raider].trade += income; return; }
+      if (raider !== undefined) { S.empires[raider].trade += income; continue; }
       E.trade += income;
       const g = gains.get(s.id);
       if (g) g.total += income;
-    };
-    const room = (s: System) => slots.get(s.id)! - (used.get(s.id) ?? 0);
-    for (const s of sources) {
-      if (!s.routes) continue;
-      // a chosen route that can no longer run is dropped
-      s.routes = s.routes.filter(id => routeValid(S, s, S.systems[id]));
-      for (const id of s.routes) if (room(s) > 0 && !taken.has(id)) run(s, S.systems[id]);
-      if (!s.routes.length) delete s.routes;
-    }
-    if (!partners.length) continue;
-    for (const s of sources) for (const d of partners) {
-      if (room(s) <= 0) break;
-      if (!taken.has(d.id) && routeValid(S, s, d)) run(s, d);
     }
   }
   for (const E of S.empires) E.credits += E.trade;

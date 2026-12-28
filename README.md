@@ -6,7 +6,19 @@ This is a private, unofficial, non-commercial fan project. It is not affiliated 
 
 Data, art and music come from [BotF2](https://github.com/BotF2/BotF2) under [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/).
 
-**Status:** the reuse trial is done. It recommends a new TypeScript build. Nothing is playable yet.
+**Status:** Phase 2 of [the plan](docs/plan.md) is done. The game runs in the browser with the galaxy map and setup screen. You can end turns, but not yet give orders or save (Phase 3).
+
+## Run it
+
+Needs Node 22.18 or later.
+
+```
+npm ci
+npm run build
+npm run preview          # http://localhost:4173 on this computer
+```
+
+`npm run dev` rebuilds as you edit. Browser checks, after a build: `npm run e2e` (and `npm run e2e:webkitgtk` for WebKit on Linux without Playwright's download).
 
 - [Rules](docs/rules.md)
 - [Spec](docs/spec.md) and [changes to it](docs/spec-changes.md)

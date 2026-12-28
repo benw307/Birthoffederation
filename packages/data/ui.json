@@ -1,0 +1,33 @@
+{
+  "title": "Birth of the Federation",
+  "note": "Names, colors and descriptions the screens show. Rules code never reads this file.",
+  "empires": [
+    { "insignia": "federation", "skin": "fed", "color": "#5aa2ff", "dash": [], "blurb": "Diplomacy: credits go further, minor races like you more. Strong shields and hulls." },
+    { "insignia": "klingons", "skin": "kli", "color": "#ff6b57", "dash": [9, 4], "blurb": "Warriors: strong ground troops, armed transports, cloaked Birds of Prey." },
+    { "insignia": "romulans", "skin": "rom", "color": "#54d39a", "dash": [2, 4], "blurb": "Secrecy: cloaking ships, strong intelligence, plasma torpedoes." },
+    { "insignia": "cardassians", "skin": "car", "color": "#c18cff", "dash": [14, 4, 2, 4], "blurb": "Subjugation: more from subjugated races. Intelligence, beams, hulls." },
+    { "insignia": "ferengi", "skin": "fer", "color": "#ffd84d", "dash": [5, 3, 2, 3, 2, 3], "blurb": "Money: trade without treaties, strong shields and torpedoes." }
+  ],
+  "minor": { "color": "#ffa04d", "dash": [3, 3] },
+  "unclaimedColor": "#ffa04d",
+  "events": {
+    "battle": ["Battles", "Battle at {system}"],
+    "raid": ["Battles", "Raid on {system}"],
+    "conquest": ["Battles", "{system} taken"],
+    "liberation": ["Battles", "{system} liberated"],
+    "repulsed": ["Battles", "Invasion of {system} thrown back"],
+    "wormholeLoss": ["Battles", "Task force lost in a wormhole"],
+    "colony": ["Colonies", "{system} colonized"],
+    "outpost": ["Colonies", "Outpost finished"],
+    "starbase": ["Colonies", "Starbase finished"],
+    "terraformed": ["Colonies", "Planet terraformed at {system}"],
+    "rebellion": ["Colonies", "{system} has broken away"],
+    "research": ["Research", "{field} reached level {level}"],
+    "war": ["Diplomacy", "War declared"],
+    "expired": ["Diplomacy", "A treaty expired"],
+    "intel": ["Intelligence", "Intelligence report"],
+    "eliminated": ["Diplomacy", "An empire has fallen"],
+    "surrender": ["Diplomacy", "An empire surrendered"],
+    "other": ["Other", "{system}: {kind}"]
+  }
+}
