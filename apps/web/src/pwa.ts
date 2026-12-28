@@ -27,7 +27,8 @@ export function startPwa() {
     // never reload under a game: the player chooses
     onNeedRefresh: () => set({ update: () => void update(true) })
   });
-  navigator.serviceWorker?.ready.then(() => set({ offline: true }));
+  // a page inside a locked-down frame may not even ask
+  try { navigator.serviceWorker?.ready.then(() => set({ offline: true })); } catch { /* no offline use there */ }
   void keepStorage();
 }
 
@@ -35,5 +36,6 @@ export function startPwa() {
 export function needsInstallHint(): boolean {
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.userAgent.includes('Macintosh') && navigator.maxTouchPoints > 1);
   const installed = matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
-  return ios && !installed;
+  // inside another page's frame there is nothing to add to the Home Screen
+  return ios && !installed && window.top === window.self;
 }

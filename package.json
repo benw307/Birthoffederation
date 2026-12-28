@@ -15,7 +15,8 @@
     "build": "vite build --config apps/web/vite.config.ts",
     "preview": "vite preview --config apps/web/vite.config.ts",
     "e2e": "playwright test",
-    "e2e:webkitgtk": "node tools/e2e/webkitgtk.mjs"
+    "e2e:webkitgtk": "node tools/e2e/webkitgtk.mjs",
+    "build:page": "vite build --config apps/web/vite.config.ts --mode page && node tools/page.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",

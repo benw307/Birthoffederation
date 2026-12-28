@@ -2,6 +2,8 @@
 // on top, one upright node per system, task force, station and mark, placed by the same projection and culled.
 import { Application, Container, Sprite, Text } from 'pixi.js';
 import { Builder, Layer, rgba } from './geometry.ts';
+// PixiJS without eval, which strict content security policies forbid
+import 'pixi.js/unsafe-eval';
 import { Textures } from './textures.ts';
 import { anchor, project, unproject } from './projection.ts';
 import type { Camera } from './projection.ts';

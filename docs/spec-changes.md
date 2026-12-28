@@ -76,3 +76,9 @@ The owner attached the 1999 manual; notes are in `docs/manual-notes.md`.
 - The owner approved these exact dependencies, at the versions pinned in `design.md`: vite, @vitejs/plugin-react, react, react-dom, pixi.js, idb, vite-plugin-pwa, @playwright/test. No others. (`idb` is not installed yet: nothing is saved until Phase 3.)
 - The oldest supported iPhone and iPad software is iOS 17.
 - The screens follow the modern mocks in `docs/mocks/modern/`. The owner: "Make sure you're using the right mocks, the modernized mocks."
+
+## Playtesting on an iPhone (2026-12-28)
+
+- The owner asked to run the game as a Claude artifact, to test it on an iPhone without a terminal. `npm run build:page` makes the one-page build (`apps/web/dist-page/game.html`). The artifact stays private to the owner.
+- That build has no offline service worker and no Home Screen install.
+

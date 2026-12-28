@@ -28,3 +28,4 @@ playwright-report/
 .idea/
 *.log
 soak-*.csv
+dist-page/

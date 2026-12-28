@@ -1,4 +1,5 @@
 // The screen's side of the worker: sends messages, and keeps the visible game built from the changes it gets back.
+import { spawnSim } from './spawn.ts';
 import { useSyncExternalStore } from 'react';
 import type { Changes, Decision, EmpireView, EventView, FleetView, FromWorker, Meta, NewGameOptions, OutpostView, PowerView, RouteView, SystemView, ToWorker, Vis, Winner } from '../../../packages/worker/src/protocol.ts';
 
@@ -42,7 +43,7 @@ function apply(old: Game | null, c: Changes): Game {
   return g;
 }
 
-const worker = new Worker(new URL('../../../packages/worker/src/worker.ts', import.meta.url), { type: 'module' });
+const worker = spawnSim();
 const waiting: (() => void)[] = [];
 worker.onmessage = (e: MessageEvent<FromWorker>) => {
   const m = e.data;

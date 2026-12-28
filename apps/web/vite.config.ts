@@ -6,13 +6,16 @@ import { fileURLToPath } from 'node:url';
 // The oldest iPhone and iPad software supported is iOS 17.
 const target = ['safari17', 'ios17', 'chrome120', 'edge120', 'firefox121'];
 
-export default defineConfig({
+// `--mode page` builds everything into one HTML file (tools/page.mjs), for a host that serves a single page.
+export default defineConfig(({ mode }) => ({
   root: fileURLToPath(new URL('.', import.meta.url)),
   // relative paths, so the built game works from any folder of a host
   base: './',
+  ...mode === 'page' && { publicDir: false, resolve: { alias: [{ find: './spawn.ts', replacement: './spawn.inline.ts' }] } },
   plugins: [
     react(),
     VitePWA({
+      disable: mode === 'page',
       registerType: 'prompt',
       manifest: {
         name: 'Birth of the Federation', short_name: 'Federation', description: 'Turn-based space strategy. A private fan game.',
@@ -30,7 +33,9 @@ export default defineConfig({
       }
     })
   ],
-  build: { target, assetsInlineLimit: 0, outDir: 'dist', chunkSizeWarningLimit: 4000 },
+  build: mode === 'page'
+    ? { target, assetsInlineLimit: () => true, outDir: 'dist-page', cssCodeSplit: false, chunkSizeWarningLimit: 16000, rolldownOptions: { output: { inlineDynamicImports: true } } }
+    : { target, assetsInlineLimit: 0, outDir: 'dist', chunkSizeWarningLimit: 4000 },
   worker: { format: 'es' },
   server: { fs: { allow: [fileURLToPath(new URL('../..', import.meta.url))] } }
-});
+}));
