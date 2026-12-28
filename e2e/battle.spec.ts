@@ -174,6 +174,8 @@ for (const name of SIZES) {
       await practice(page, 'attack');
       await expect(page.getByTestId('screen-attack')).toBeVisible();
       await controls(page, 'attack');
+      // two batteries, which the battle can destroy: the screen must not promise bombardment only
+      await expect(page.getByTestId('attack-outlook')).toContainText('transports land this turn');
       await page.getByTestId('attack-order').tap();
       await page.getByTestId('attack-go').tap();
       await expect(page.getByTestId('battle').or(page.getByTestId('screen-attack-results'))).toBeVisible();

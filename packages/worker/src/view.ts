@@ -3,7 +3,7 @@ import ui from '../../data/ui.json' with { type: 'json' };
 import { CIVS, ITEMS, NE, R, G, FIELDS } from '../../sim/src/data.ts';
 import { tradeRoutes, hash } from '../../sim/src/index.ts';
 import { sight, visibleFleet } from '../../sim/src/movement.ts';
-import { cell, civIndex, civOf, itemCost, maxPop, moraleLabel, output, rating, refineries, slotShips, status, supply, trait, upkeep, WAR } from '../../sim/src/state.ts';
+import { cell, civIndex, civOf, fleetRange, itemCost, maxPop, moraleLabel, output, rating, refineries, slotShips, status, supply, trait, upkeep, WAR } from '../../sim/src/state.ts';
 import type { State, System, Fleet, Power, QItem } from '../../sim/src/types.ts';
 import type { Changes, Decision, EmpireView, EventView, FleetView, OutpostView, PowerView, RouteView, SystemView, Vis } from './protocol.ts';
 
@@ -94,6 +94,7 @@ export function buildView(S: State, player: number, reveal = false, holds: Holds
       const key = R.empires[player].key;
       v.mine = {
         name: forceName(S, f, numbers), held: isHeld(S, f, holds),
+        reach: 1 << [R.ships.ranges.short, R.ships.ranges.medium, R.ships.ranges.long].indexOf(fleetRange(f)),
         ships: f.ships.map(s => ITEMS[s.d].cls?.[key] ?? ITEMS[s.d].name),
         order: f.order?.t ?? null,
         dest: f.order && (f.order.x !== f.x || f.order.y !== f.y) ? cell(S, f.order.x, f.order.y) : null

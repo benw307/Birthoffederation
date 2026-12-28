@@ -16,6 +16,8 @@ export type Show = {
   /** Numbered changes of this turn, in order. */
   marks: { cell: number; n: number }[]; current: number;
   unclaimed: string;
+  /** The range bit of the open task force: its area is filled and the others fade. */
+  reach?: number;
 };
 type Node = { u: number; v: number; key: object | null; extra: string; node: Container; label?: Container; badge?: Container; ship?: Container };
 
@@ -302,12 +304,13 @@ export class MapView {
     const mid = (cell: number): [number, number] => [cell % g.w + 0.5, Math.floor(cell / g.w) + 0.5];
     if (show.layers.has('range')) for (const style of RANGE_STYLE) {
       const inside = (x: number, y: number) => x >= 0 && y >= 0 && x < g.w && y < g.h && (g.range[y * g.w + x] & style.bit) > 0;
-      const color = rgba(style.color, 0.95);
+      const mine = show.reach === style.bit, color = rgba(style.color, !show.reach || mine ? 0.95 : 0.35), thick = mine ? 5 : 2.5;
       for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) if (inside(x, y)) {
-        if (!inside(x - 1, y)) b.line(x + 0.05, y, x + 0.05, y + 1, 2.5, color, { dash: style.dash });
-        if (!inside(x + 1, y)) b.line(x + 0.95, y, x + 0.95, y + 1, 2.5, color, { dash: style.dash });
-        if (!inside(x, y - 1)) b.line(x, y + 0.05, x + 1, y + 0.05, 2.5, color, { dash: style.dash });
-        if (!inside(x, y + 1)) b.line(x, y + 0.95, x + 1, y + 0.95, 2.5, color, { dash: style.dash });
+        if (mine) b.rect(x, y, 1, 1, rgba(style.color, 0.07));
+        if (!inside(x - 1, y)) b.line(x + 0.05, y, x + 0.05, y + 1, thick, color, { dash: style.dash });
+        if (!inside(x + 1, y)) b.line(x + 0.95, y, x + 0.95, y + 1, thick, color, { dash: style.dash });
+        if (!inside(x, y - 1)) b.line(x, y + 0.05, x + 1, y + 0.05, thick, color, { dash: style.dash });
+        if (!inside(x, y + 1)) b.line(x, y + 0.95, x + 1, y + 0.95, thick, color, { dash: style.dash });
       }
     }
     // a route that starts in your territory is green, another's is yellow and dashed

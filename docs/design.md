@@ -118,6 +118,7 @@ The 1999 game slowed down from AI path searches per fleet across every sector (t
   - **Choices:** a colony ship lists and numbers the best worlds it knows of. The Treasury (tap Credits) lists the best uses of credits. Buying leaves a governor on. Research can be chosen as a goal, and the sliders follow it until it is reached or moved by hand.
   - **First steps:** a new game opens on who you are, how to win and five goals, which can be put away for good.
 - **Orders that cannot be given** are folded under More orders.
+- **Range:** an open task force's own supply range is filled and drawn thick, and marked in the key; the other two fade.
 - **Accessibility:**
   - Touch targets are at least 44 points, with no hover dependence.
   - The layout respects safe areas.

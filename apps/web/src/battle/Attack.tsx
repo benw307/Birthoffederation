@@ -15,8 +15,11 @@ export function AttackScreen({ fleet, rev, onClose, onGo, goLabel }: {
   const [error, setError] = useState('');
   if (!a) return <Screen id="attack" title="Attack System" onClose={onClose}><p className="dim">There is nothing to attack in sight.</p></Screen>;
   const order = (o: string, liberate?: boolean) => void client.act({ a: 'order', fleet: a.fleet, order: o, cell: a.cell, ...liberate !== undefined && { liberate } }).then(e => setError(e ?? ''));
+  // batteries fight in the battle before the attack: if it destroys them all, the troops land the same turn
+  const mayLand = !a.land && a.batteries > 0 && a.transports > 0 && a.troops > 0 && a.troops * 2 >= a.defence && (a.shield === 0 || a.fire > a.shield);
   const next = a.blocked ? 'Their warships are in the way. Beat them before the attack can go on.'
     : a.land ? `Your transports land this turn, with a ${a.odds}% chance of taking the system. All ${a.transports} are lost in the assault, win or lose.`
+      : mayLand ? `Their batteries fight your ships first. If that battle destroys them all, your transports land this turn and all ${a.transports} are lost, win or lose. If any battery survives, your ships only bombard.`
       : !a.fire ? (a.transports ? 'You have no armed ships, and the troops cannot land yet.' : 'You have no armed ships or troops here.')
         : a.transports && !a.defencesDown ? 'The batteries and shields must go before troops can land. Your ships bombard this turn.'
           : a.transports ? 'The troops wait: they are less than half the defence. Your ships bombard this turn.'

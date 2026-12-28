@@ -108,7 +108,7 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
     const layers = new Set(mode === 'Overlay' ? overlays : MODE_LAYERS[mode]);
     // a task force on the move shows how far its ships can go
     if (force !== null) { layers.add('range'); layers.add('paths'); }
-    map.current?.setData(game, { layers, selected, unclaimed: meta.unclaimedColor, marks: picks.length ? picks.map((cell, i) => ({ cell, n: i + 1 })) : shownMarks, current: picks.length ? -1 : shownMarks.findIndex(m => m.i === at) });
+    map.current?.setData(game, { layers, reach: force === null ? undefined : game.fleets.get(force)?.mine?.reach, selected, unclaimed: meta.unclaimedColor, marks: picks.length ? picks.map((cell, i) => ({ cell, n: i + 1 })) : shownMarks, current: picks.length ? -1 : shownMarks.findIndex(m => m.i === at) });
   }, [game, mode, overlays, selected, at, events, force, picks]);
 
   const goTo = (i: number) => {
@@ -230,7 +230,10 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
     </div>
   ) : null;
   const rangeShown = force !== null || mode === 'Military' || (mode === 'Overlay' && overlays.has('range'));
-  const legend = rangeShown ? <div className="legend" data-testid="range-key"><span className="chip"><i className="key short" />Short range</span><span className="chip"><i className="key medium" />Medium</span><span className="chip"><i className="key long" />Long</span></div>
+  const legend = rangeShown ? <div className="legend" data-testid="range-key">{(['short', 'medium', 'long'] as const).map((k, i) => {
+    const mine = force !== null && game.fleets.get(force)?.mine?.reach === 1 << i;
+    return <span key={k} className={`chip ${mine ? 'own' : ''}`} aria-current={mine || undefined}><i className={`key ${k}`} />{['Short range', 'Medium', 'Long'][i]}{mine ? ' ✓' : ''}</span>;
+  })}</div>
     : mode === 'Economic' || mode === 'Map' && !phone && game.routes.length ? <div className="legend"><span className="chip"><i className="key short" />Route from your space</span><span className="chip"><i className="key medium" />From another&apos;s</span></div> : null;
 
   return (

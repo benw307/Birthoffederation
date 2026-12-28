@@ -131,7 +131,7 @@ export type FleetView = {
   /** File name of the art of its costliest ship, in assets/botf2/ships. */
   art: string;
   /** Own task forces only. */
-  mine?: { name: string; ships: string[]; order: string | null; dest: number | null; held: boolean };
+  mine?: { name: string; ships: string[]; order: string | null; dest: number | null; held: boolean; /** Its supply range, as the bit used in the range layer. */ reach: number };
 };
 export type OutpostView = { id: number; cell: number; owner: number; type: string };
 export type RouteView = { from: number; to: number; own: boolean };
