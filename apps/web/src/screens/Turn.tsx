@@ -31,8 +31,8 @@ export function Decide({ turn, list, onGo, onEnd, onClose }: { turn: number; lis
 
 const CAT_ART: Record<string, string> = { Battles: '⚔', Colonies: '◍', Research: '⚛', Diplomacy: '✉', Intelligence: '◉', Events: '✦', Other: '•' };
 
-export function TurnReport({ game, turn, events, summary, auto, onAuto, onShow, onClose }: {
-  game: Game; turn: number; events: EventView[]; summary: TurnSummary | null; auto: boolean; onAuto: (on: boolean) => void; onShow: (cell: number) => void; onClose: () => void;
+export function TurnReport({ game, turn, events, summary, auto, onAuto, onShow, onOpen, onClose }: {
+  game: Game; turn: number; events: EventView[]; summary: TurnSummary | null; auto: boolean; onAuto: (on: boolean) => void; onShow: (cell: number) => void; onOpen: (cell: number) => void; onClose: () => void;
 }) {
   const me = game.powers.get(game.player)!;
   const order = ['Battles', 'Colonies', 'Research', 'Diplomacy', 'Intelligence', 'Events', 'Other'];
@@ -54,7 +54,10 @@ export function TurnReport({ game, turn, events, summary, auto, onAuto, onShow, 
               <div className={`banner ${e.cat.toLowerCase()}`} aria-hidden="true"><img className="ins" src={insigniaUrl(me.insignia)} alt="" width={40} height={40} /><span>{CAT_ART[e.cat] ?? '•'}</span></div>
               <div className="row between"><span className="kicker">{e.cat}</span><span className="small dim">{i + 1} of {sorted.length}</span></div>
               <h3>{e.title}</h3>
-              {e.cell !== null ? <button className="btn" onClick={() => onShow(e.cell!)}>&#8982; Show on map</button> : null}
+              {e.cell === null ? null : <div className="two">
+                {e.open ? <button className="btn" onClick={() => onOpen(e.cell!)}>Open system</button> : null}
+                <button className="btn" onClick={() => onShow(e.cell!)}>&#8982; Show on map</button>
+              </div>}
             </article>
           ))}
         </div>

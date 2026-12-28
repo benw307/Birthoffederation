@@ -1,8 +1,15 @@
 import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
+/** A phone folds the less common choices of a new game away. */
+export async function allOptions(page: Page) {
+  const more = page.getByRole('button', { name: 'More options' });
+  await expect(page.getByTestId('start')).toBeVisible();
+  if (await more.count()) await more.click();
+}
 export async function start(page: Page, { query = '', seed = 7, size = '' } = {}) {
   await page.goto(`./${query}`);
+  await allOptions(page);
   if (size) await page.getByRole('radio', { name: size, exact: true }).click();
   await page.getByTestId('seed').fill(String(seed));
   await page.getByTestId('start').click();

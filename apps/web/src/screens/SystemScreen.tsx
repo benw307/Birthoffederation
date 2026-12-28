@@ -33,10 +33,20 @@ export function SystemScreen({ cell, rev, onClose }: { cell: number; rev: number
   const s = useQuery<SystemDetail | null>({ q: 'system', cell }, rev);
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState('');
+  // the focus a change of the player's own has just switched off, so it can be said and taken back
+  const [dropped, setDropped] = useState<{ focus: string; at: 'workers' | 'queue' } | null>(null);
   const [ask, setAsk] = useState<{ text: string; yes: string; action: Action } | null>(null);
   if (!s) return <Screen id="system" title="System" onClose={onClose}><p className="dim">Loading…</p></Screen>;
-  const act = (a: Action) => { setError(''); void client.act(a).then(e => setError(e ?? '')); };
   const o = s.own;
+  const act = (a: Action) => {
+    setError('');
+    const had = o?.focus, mine = a.a === 'worker' || a.a === 'queueAdd' || a.a === 'queueMove' || a.a === 'queueRemove' || a.a === 'buy';
+    if (a.a === 'focus') setDropped(null);
+    void client.act(a).then(e => { setError(e ?? ''); if (!e && had && mine) setDropped({ focus: had, at: a.a === 'worker' ? 'workers' : 'queue' }); });
+  };
+  const notice = (at: 'workers' | 'queue') => dropped?.at === at ? (
+    <p className="alert governed" role="status"><span className="grow">Governor switched off.</span><button className="btn" onClick={() => act({ a: 'focus', cell, focus: dropped.focus as never })}>Turn it back on</button></p>
+  ) : null;
   const stage = (
     <div className="stage3">
       <div className="sun" aria-hidden="true" />
@@ -59,6 +69,7 @@ export function SystemScreen({ cell, rev, onClose }: { cell: number; rev: number
             {o.causes.length ? <p className="note">Morale last turn: {o.causes.map(([k, v]) => `${k.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()} ${signed(v)}`).join(', ')}</p> : null}
             <div className="panel" data-testid="workers">
               <h2>Workers <em>{o.idle} idle</em></h2>
+              {notice('workers')}
               {o.facilities.map(f => (
                 <div className="work" key={f.c}>
                   <span className="gold ico" aria-hidden="true">{ICONS[f.c]}</span>
@@ -83,6 +94,7 @@ export function SystemScreen({ cell, rev, onClose }: { cell: number; rev: number
           <div className="col">
             <div className="panel" data-testid="queue">
               <h2>Build queue <em>{o.queue.length} of {o.queueMax}</em></h2>
+              {notice('queue')}
               {o.queue.map((q, k) => (
                 <div className="q" key={`${k}${q.name}`}>
                   {q.art && shipUrl(q.art) ? <img src={shipUrl(q.art)} alt="" width={44} height={30} /> : <span className="ico gold" aria-hidden="true">⚒</span>}
@@ -94,13 +106,13 @@ export function SystemScreen({ cell, rev, onClose }: { cell: number; rev: number
                   </div>
                 </div>
               ))}
-              {o.queue.length ? null : <p className="dim">{o.focus ? 'The governor chooses when the turn ends.' : `Empty: ${o.industry} industry becomes trade goods.`}</p>}
+              {o.queue.length ? null : <p className="dim">{o.focus ? 'The governor chooses when the turn ends.' : `Nothing to build: ${o.industry} industry makes trade goods (credits).`}</p>}
               {o.bought ? <p className="note ok">Paid for: it is finished when the turn ends.</p> : null}
               <div className="two">
                 {o.buy ? <button className="btn pri" disabled={!o.buy.can} onClick={() => setAsk({ text: `Buy ${o.queue[0].name} for ${o.buy!.cost} credits? It is finished when the turn ends.`, yes: 'Buy', action: { a: 'buy', cell } })}>Buy &middot; {o.buy.cost.toLocaleString('en-US')} cr</button> : null}
-                <button className="btn" aria-expanded={adding} disabled={o.queue.length >= o.queueMax} onClick={() => setAdding(!adding)}>{adding ? 'Done adding' : '+ Add item'}</button>
+                <button className="btn" aria-expanded={adding} disabled={!adding && o.queue.length >= o.queueMax} onClick={() => setAdding(!adding)}>{adding ? 'Done adding' : o.queue.length >= o.queueMax ? 'Queue full' : '+ Add item'}</button>
               </div>
-              {adding ? <Options options={o.options} onPick={b => act({ a: 'queueAdd', cell, item: b.key })} /> : null}
+              {adding && o.queue.length < o.queueMax ? <Options options={o.options} onPick={b => act({ a: 'queueAdd', cell, item: b.key })} /> : null}
             </div>
             <div className="panel" data-testid="buildings">
               <h2>Buildings <em>energy {Math.min(o.demand, o.energy)} of {o.energy}</em></h2>

@@ -27,6 +27,7 @@ export function Saves({ onClose, inGame }: { onClose: () => void; inGame: boolea
   const snap = useClient();
   const pwa = usePwa();
   const [autos, setAutos] = useState<Record_[]>([]);
+  const [earlier, setEarlier] = useState<Record_[]>([]);
   const [slots, setSlots] = useState<(Record_ | undefined)[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
   const [message, setMessage] = useState('');
@@ -36,6 +37,7 @@ export function Saves({ onClose, inGame }: { onClose: () => void; inGame: boolea
   const [changed, setChanged] = useState(0);
   useEffect(() => {
     void storage.list(storage.AUTO_SLOTS).then(all => setAutos(all.filter((r): r is Record_ => !!r).sort((a, b) => b.seq - a.seq)));
+    void storage.list(storage.PREV_SLOTS).then(all => setEarlier(all.filter((r): r is Record_ => !!r).sort((a, b) => b.when - a.when)));
     void storage.list(storage.NAMED_SLOTS).then(setSlots);
   }, [changed, snap.savedTurn, snap.storage]);
 
@@ -63,6 +65,12 @@ export function Saves({ onClose, inGame }: { onClose: () => void; inGame: boolea
         {autos.map(r => <div className="kv" key={r.slot}><span><b>Turn {r.turn}</b> <span className="note">{r.empire} · {when(r.when)}</span></span><button className="btn" onClick={() => askLoad(r.bytes)}>Load</button></div>)}
         {autos.length ? null : <p className="dim">None yet.</p>}
       </div>
+      {earlier.length ? (
+        <div className="panel" data-testid="earlier">
+          <h2>Earlier games <em>last autosave of each</em></h2>
+          {earlier.map(r => <div className="kv" key={r.slot}><span><b>{r.empire}, turn {r.turn}</b> <span className="note">{r.size} · {when(r.when)}</span></span><button className="btn" onClick={() => askLoad(r.bytes)}>Load</button></div>)}
+        </div>
+      ) : null}
       <div className="panel">
         <h2>Files</h2>
         <div className="two">

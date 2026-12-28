@@ -135,7 +135,7 @@ export type FleetView = {
 };
 export type OutpostView = { id: number; cell: number; owner: number; type: string };
 export type RouteView = { from: number; to: number; own: boolean };
-export type EventView = { cat: string; title: string; cell: number | null };
+export type EventView = { cat: string; title: string; cell: number | null; /** The report offers to open the system. */ open?: boolean };
 /** How the last turn changed the empire, for the turn report. */
 export type TurnSummary = { turn: number; credits: number; population: number; systems: number; ships: number };
 export type EmpireView = {
@@ -225,6 +225,7 @@ export type ShipView = { id: number; name: string; type: string; art: string; hu
 export type TaskForce = {
   id: number; name: string; cell: number; place: string; speed: number; range: number; rangeName: string;
   ships: ShipView[]; order: string | null; dest: number | null; destName: string | null; held: boolean; avoid: boolean;
+  eta: number | null;
   cloak: boolean; canCloak: boolean; choices: OrderChoice[];
   terraform: { k: number; label: string }[];
   /** Other task forces in the same sector, to redeploy into. */

@@ -5,6 +5,8 @@ import type { IDBPDatabase } from 'idb';
 import type { SaveInfo } from '../../../packages/worker/src/protocol.ts';
 
 export const AUTO_SLOTS = ['auto0', 'auto1', 'auto2'];
+/** The last autosave of each of the three games played before this one. */
+export const PREV_SLOTS = ['prev0', 'prev1', 'prev2'];
 export const NAMED_SLOTS = Array.from({ length: 12 }, (_, i) => `slot${i + 1}`);
 export type Record_ = SaveInfo & { slot: string; name: string; when: number; seq: number; bytes: Uint8Array };
 
@@ -49,10 +51,22 @@ export const read = (slot: string) => get<Record_>(slot);
 export async function write(slot: string, name: string, info: SaveInfo, bytes: Uint8Array, seq = 0) {
   await put(slot, { ...info, slot, name, when: Date.now(), seq, bytes } satisfies Record_);
 }
+const sameGame = (a: SaveInfo, b: SaveInfo) => a.seed === b.seed && a.empire === b.empire && a.size === b.size;
+/** Before another game takes over the autosaves, the newest of the old one is put aside. */
+async function keepGame(r: Record_) {
+  const kept = await list(PREV_SLOTS);
+  let at = kept.findIndex(k => k && sameGame(k, r));
+  if (at < 0) at = kept.findIndex(k => !k);
+  if (at < 0) at = kept.reduce((best, k, i) => k!.when < kept[best]!.when ? i : best, 0);
+  await write(PREV_SLOTS[at], 'Earlier game', r, r.bytes, r.seq);
+}
 /** Each turn takes the oldest of the three slots; saving again within a turn rewrites that turn's slot. */
 export async function autosave(info: SaveInfo, bytes: Uint8Array) {
   const all = await list(AUTO_SLOTS);
   const seq = 1 + Math.max(0, ...all.map(r => r?.seq ?? 0));
+  const latest = all.reduce((best, r) => r && (!best || r.seq > best.seq) ? r : best, undefined as Record_ | undefined);
+  // turn 1 after a later turn is the same settings and seed started afresh
+  if (latest && (!sameGame(latest, info) || (info.turn === 1 && latest.turn > 1))) await keepGame(latest);
   let at = all.findIndex(r => r && r.seed === info.seed && r.turn === info.turn && r.empire === info.empire && r.size === info.size);
   if (at < 0) at = all.findIndex(r => !r);
   if (at < 0) at = all.reduce((best, r, i) => r!.seq < all[best]!.seq ? i : best, 0);

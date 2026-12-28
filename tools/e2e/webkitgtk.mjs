@@ -34,11 +34,15 @@ try {
     throw new Error(`waited too long for: ${script}`);
   };
 
+  // a small window folds the less common choices away
+  const allOptions = () => run(`const b = [...document.querySelectorAll('button')].find(b => b.textContent === 'More options'); if (b) b.click()`);
   for (const [seed, size] of [[1, 'Small'], [7, 'Medium'], [1999, 'Large']]) {
     const host = new Host();
     const node = host.handle({ type: 'newGame', options: { ...SETUP.defaults, empire: 0, size, seed, turnLimit: 0, autoplay: true } })[0];
     await call('POST', `/session/${id}/url`, { url: `${APP}?autoplay` });
     await until(`return !!document.querySelector('[data-testid=start]')`);
+    await allOptions();
+    await sleep(100);
     await run(`
       [...document.querySelectorAll('[aria-label="Galaxy Size"] button')].find(b => b.textContent.endsWith(arguments[0])).click();
       const input = document.querySelector('[data-testid=seed]');
@@ -86,6 +90,7 @@ try {
   const press = async sel => { await until(`const b = document.querySelector(arguments[0]); return !!b && !b.disabled`, sel); await run(`document.querySelector(arguments[0]).click()`, sel); };
   const round = n => until(`const b = document.querySelector('[data-testid=battle]'); return b && b.dataset.busy === 'no' && b.dataset.round === arguments[0] && { flat: b.dataset.flat }`, String(n));
   await open();
+  await press('[data-testid=practice-open]');
   await press('[data-practice=fleet]');
   await press('[data-testid=fight]');
   await until(`return !document.querySelector('[data-testid=initiate]')`);
@@ -95,6 +100,7 @@ try {
   const frames = await run(`return window.__battle ? window.__battle.frames : 0`);
   if (process.env.BATTLE_SHOT) (await import('node:fs')).writeFileSync(process.env.BATTLE_SHOT, await call('GET', `/session/${id}/screenshot`), 'base64');
   await open();
+  await press('[data-testid=practice-open]');
   await press('[data-testid=practice-resume]');
   await round(1);
   console.log(`  battle: ${view.flat === 'yes' ? '2D view (no WebGL here)' : `3D view, ${frames} frames drawn`}, resumed at turn 1 after a reload`);

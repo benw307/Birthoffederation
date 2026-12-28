@@ -18,8 +18,21 @@ export type View = {
 export type Holds = Map<number, string>;
 export const holdKey = (S: State, f: Fleet) => `${cell(S, f.x, f.y)}:${f.ships.length}`;
 export const isHeld = (S: State, f: Fleet, holds: Holds) => holds.get(f.id) === holdKey(S, f);
-/** Task forces are numbered in the order they were formed. */
-export const forceName = (S: State, f: Fleet) => `Task Force ${S.fleets.filter(g => g.owner === f.owner && g.ships.length && g.id <= f.id).length}`;
+/** The number each of the player's task forces was given, by id. A number is never handed out twice. */
+export type Numbers = Map<number, number>;
+export function numberForces(S: State, player: number, numbers: Numbers) {
+  let last = Math.max(0, ...numbers.values());
+  for (const f of S.fleets.filter(g => g.owner === player && g.ships.length && !numbers.has(g.id)).sort((a, b) => a.id - b.id)) numbers.set(f.id, ++last);
+}
+export const forceName = (S: State, f: Fleet, numbers?: Numbers) =>
+  `Task Force ${numbers?.get(f.id) ?? S.fleets.filter(g => g.owner === f.owner && g.ships.length && g.id <= f.id).length}`;
+export const className = (p: Power, i: number) => ITEMS[i].cls?.[R.empires[p]?.key] ?? ITEMS[i].className ?? ITEMS[i].name;
+export const classes = (f: Fleet) => [...new Set(f.ships.map(s => className(f.owner, s.d)))].join(', ');
+/** A system is named once the player knows of it or has it in sight. */
+export const placeName = (S: State, player: number, c: number, seen: Uint8Array) => {
+  const i = S.cells[c];
+  return i >= 0 && (seen[c] || S.empires[player].known[i] !== -2) ? S.systems[i].name : `sector ${c % S.w + 1}-${Math.floor(c / S.w) + 1}`;
+};
 
 export function powerView(S: State | null, p: Power): PowerView {
   if (p < NE) {
@@ -32,7 +45,7 @@ export function powerView(S: State | null, p: Power): PowerView {
 
 function queueName(S: State, s: System, q: QItem | undefined): string {
   if (!q) return 'Trade Goods';
-  if (q.k === 'item') return ITEMS[q.i].name;
+  if (q.k === 'item') return ITEMS[q.i].kind === 'ship' ? className(s.owner, q.i) : ITEMS[q.i].name;
   const chain = civOf(S, s.owner).tree.facilities[q.c];
   const item = ITEMS[chain[Math.min(q.k === 'up' ? s.tier[q.c] + 1 : s.tier[q.c], chain.length - 1)]];
   return q.k === 'up' ? `Upgrade to ${item.name}` : item.name;
@@ -52,7 +65,7 @@ function ownSystem(S: State, s: System): NonNullable<SystemView['mine']> {
 }
 
 /** The view of one empire. `reveal` shows everything and is only for the frame-rate check. */
-export function buildView(S: State, player: number, reveal = false, holds: Holds = new Map()): View {
+export function buildView(S: State, player: number, reveal = false, holds: Holds = new Map(), numbers?: Numbers): View {
   const E = S.empires[player], seen = sight(S, player);
   const cells = new Uint8Array(S.w * S.h);
   for (let c = 0; c < cells.length; c++) cells[c] = reveal || seen.seen[c] ? 2 : E.charted[c] ? 1 : 0;
@@ -80,7 +93,7 @@ export function buildView(S: State, player: number, reveal = false, holds: Holds
     if (f.owner === player) {
       const key = R.empires[player].key;
       v.mine = {
-        name: forceName(S, f), held: isHeld(S, f, holds),
+        name: forceName(S, f, numbers), held: isHeld(S, f, holds),
         ships: f.ships.map(s => ITEMS[s.d].cls?.[key] ?? ITEMS[s.d].name),
         order: f.order?.t ?? null,
         dest: f.order && (f.order.x !== f.x || f.order.y !== f.y) ? cell(S, f.order.x, f.order.y) : null
@@ -167,9 +180,9 @@ const KIND_WORDS: Record<string, string> = {
 const shipCount = (n: number) => `${n} ship${n === 1 ? '' : 's'}`;
 
 /** What still needs the player: battles about to happen, offers, task forces with nothing to do and empty build queues. */
-export function decisions(S: State, player: number, holds: Holds = new Map()): Decision[] {
+export function decisions(S: State, player: number, holds: Holds = new Map(), numbers?: Numbers): Decision[] {
   const list: Decision[] = [], seen = sight(S, player);
-  const at = (c: number) => { const i = S.cells[c]; return i >= 0 && S.empires[player].known[i] !== -2 ? S.systems[i].name : `sector ${c % S.w + 1}-${Math.floor(c / S.w) + 1}`; };
+  const at = (c: number) => placeName(S, player, c, seen.seen);
   const mine = S.fleets.filter(f => f.owner === player && f.ships.length);
   const insignia = (p: Power) => powerView(S, p).insignia;
 
@@ -188,7 +201,7 @@ export function decisions(S: State, player: number, holds: Holds = new Map()): D
   }
   for (const f of mine) if (!f.order && !isHeld(S, f, holds)) {
     const lead = f.ships.reduce((a, s) => ITEMS[s.d].cost > ITEMS[a.d].cost ? s : a), c = cell(S, f.x, f.y);
-    list.push({ kind: 'fleet', id: f.id, cell: c, title: `${forceName(S, f)} is idle`, sub: `At ${at(c)} · ${shipCount(f.ships.length)}`, art: ITEMS[lead.d].key.toLowerCase() });
+    list.push({ kind: 'fleet', id: f.id, cell: c, title: `${forceName(S, f, numbers)} is idle`, sub: `${classes(f)} · at ${at(c)} · ${shipCount(f.ships.length)}`, art: ITEMS[lead.d].key.toLowerCase() });
   }
   for (const s of S.systems) if (s.owner === player && !s.queue.length && !s.focus) {
     const c = cell(S, s.x, s.y);

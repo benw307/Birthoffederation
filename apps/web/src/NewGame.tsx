@@ -40,6 +40,9 @@ export function NewGame({ meta, busy }: { meta: Meta; busy: boolean }) {
   const pwa = usePwa();
   const { resume, error, practiceSave } = useClient();
   const [loading, setLoading] = useState(false);
+  const [testing, setTesting] = useState(false);
+  // on a phone the page is very long, so only the choices most games change are shown at first
+  const [more, setMore] = useState(() => innerWidth >= 700 && innerHeight >= 500);
 
   const chosen = meta.empires[empire];
   const shown = levelFor === 'all' ? empire : Number(levelFor);
@@ -65,11 +68,10 @@ export function NewGame({ meta, busy }: { meta: Meta; busy: boolean }) {
 
   return (
     <div className={`app skin-${chosen.skin}`}>
-      <header className="top"><h1>New game</h1><span className="grow" /><button className="btn" onClick={() => setLoading(true)}>Load Game</button></header>
+      <header className="top"><h1>New game</h1><span className="grow" /><button className="btn" data-testid="practice-open" onClick={() => setTesting(true)}>Test battle</button><button className="btn" onClick={() => setLoading(true)}>Load Game</button></header>
       <main className="setup">
         {error ? <p className="alert bad hint" role="alert">{error}</p> : null}
         {resume ? <button className="btn pri big hint" data-testid="continue" disabled={busy} onClick={() => void client.load(resume.bytes)}>Continue · turn {resume.turn}, {resume.empire}</button> : null}
-        <InstallHint title={meta.title} />
         <section className="emp" aria-label="Empire selection">
           <h2>Empire Selection</h2>
           {meta.empires.map((e, i) => (
@@ -80,53 +82,62 @@ export function NewGame({ meta, busy }: { meta: Meta; busy: boolean }) {
           ))}
         </section>
         <section className="opts" aria-label="Galaxy and game">
-          <div className="panel">
-            <h2>Civilization Level <em>{meta.empires[shown].short} &middot; tech {tech}</em></h2>
-            <Pick label="Civilization Level" choices={same(meta.levels.map(l => l.key))} value={level}
-              onPick={v => setLevels(levels.map((old, i) => levelFor === 'all' || i === Number(levelFor) ? v : old))} />
-            <label className="field">Set for
-              <select value={levelFor} onChange={e => setLevelFor(e.target.value)}>
-                <option value="all">All empires</option>
-                {meta.empires.map((e, i) => <option key={e.id} value={String(i)}>{e.short}: {levels[i]}</option>)}
-              </select>
-            </label>
-          </div>
           <div className="panel"><h2>Galaxy Size</h2><Pick label="Galaxy Size" choices={same(meta.sizes.map(s => s.key))} value={size} onPick={setSize} />
             <p className="note">{meta.sizes.find(s => s.key === size)!.w} &times; {meta.sizes.find(s => s.key === size)!.h} sectors</p></div>
-          <div className="panel"><h2>Galaxy Shape</h2><Pick label="Galaxy Shape" choices={same(meta.shapes)} value={shape} onPick={setShape} /></div>
-          <div className="panel"><h2>Minor Races <em>up to {Math.max(...meta.minorRaces.map(m => m.count))}</em></h2><Pick label="Minor Races" choices={same(meta.minorRaces.map(m => m.key))} value={minorRaces} onPick={setMinorRaces} /></div>
           <div className="panel"><h2>Difficulty</h2><Pick label="Difficulty" choices={same(meta.difficulties.map(x => x.key))} value={difficulty} onPick={setDifficulty} />
             <p className="note ok" data-testid="ai-bonus">&#9432; {note}</p></div>
-          <div className="panel">
-            <h2>Victory Conditions</h2>
-            <Pick label="Victory Conditions" choices={[...same(meta.victory), { value: 'Team Play', label: 'Team Play', off: true }]} value={victory} onPick={setVictory} />
-            <p className="note">Team Play needs multiplayer.</p>
-            <Pick label="Turn limit" choices={[{ value: 'off', label: 'No turn limit' }, { value: 'on', label: 'Turn limit' }]} value={limit ? 'on' : 'off'} onPick={v => setLimit(v === 'on')} />
-            {limit ? <label className="field">Turns<input type="number" inputMode="numeric" min={1} value={turns} onChange={e => setTurns(e.target.value)} /></label> : null}
-          </div>
-          <div className="panel">
-            <h2>Random Events</h2>
-            <Pick label="Random Events" choices={[{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }]} value={events ? 'on' : 'off'} onPick={v => setEvents(v === 'on')} />
-            <h2 className="second">Tactical Combat</h2>
-            <Pick label="Tactical Combat" choices={same(meta.combat)} value={combat} onPick={setCombat} />
-            <p className="note">Manual: you are asked before each of your battles. Automatic: the computer fights them.</p>
-          </div>
-          <div className="panel" data-testid="practice-panel">
+          <button className="btn more" aria-expanded={more} onClick={() => setMore(!more)}>{more ? 'Fewer options' : 'More options'}</button>
+          {more ? <>
+            <div className="panel">
+              <h2>Civilization Level <em>{meta.empires[shown].short} &middot; tech {tech}</em></h2>
+              <Pick label="Civilization Level" choices={same(meta.levels.map(l => l.key))} value={level}
+                onPick={v => setLevels(levels.map((old, i) => levelFor === 'all' || i === Number(levelFor) ? v : old))} />
+              <label className="field">Set for
+                <select value={levelFor} onChange={e => setLevelFor(e.target.value)}>
+                  <option value="all">All empires</option>
+                  {meta.empires.map((e, i) => <option key={e.id} value={String(i)}>{e.short}: {levels[i]}</option>)}
+                </select>
+              </label>
+            </div>
+            <div className="panel"><h2>Galaxy Shape</h2><Pick label="Galaxy Shape" choices={same(meta.shapes)} value={shape} onPick={setShape} /></div>
+            <div className="panel"><h2>Minor Races <em>up to {Math.max(...meta.minorRaces.map(m => m.count))}</em></h2><Pick label="Minor Races" choices={same(meta.minorRaces.map(m => m.key))} value={minorRaces} onPick={setMinorRaces} /></div>
+            <div className="panel">
+              <h2>Victory Conditions</h2>
+              <Pick label="Victory Conditions" choices={[...same(meta.victory), { value: 'Team Play', label: 'Team Play', off: true }]} value={victory} onPick={setVictory} />
+              <p className="note">Team Play needs multiplayer.</p>
+              <Pick label="Turn limit" choices={[{ value: 'off', label: 'No turn limit' }, { value: 'on', label: 'Turn limit' }]} value={limit ? 'on' : 'off'} onPick={v => setLimit(v === 'on')} />
+              {limit ? <label className="field">Turns<input type="number" inputMode="numeric" min={1} value={turns} onChange={e => setTurns(e.target.value)} /></label> : null}
+            </div>
+            <div className="panel">
+              <h2>Random Events</h2>
+              <Pick label="Random Events" choices={[{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }]} value={events ? 'on' : 'off'} onPick={v => setEvents(v === 'on')} />
+              <h2 className="second">Tactical Combat</h2>
+              <Pick label="Tactical Combat" choices={same(meta.combat)} value={combat} onPick={setCombat} />
+              <p className="note">Manual: you are asked before each of your battles. Automatic: the computer fights them.</p>
+            </div>
+            <div className="panel">
+              <h2>Galaxy seed</h2>
+              <label className="field">Optional<input type="number" inputMode="numeric" min={0} value={seed} placeholder="random" onChange={e => setSeed(e.target.value)} data-testid="seed" /></label>
+            </div>
+          </> : null}
+          <p className="note" data-testid="storage">{STORAGE_TEXT[pwa.storage]}</p>
+        </section>
+        <InstallHint title={meta.title} />
+      </main>
+      <footer className="foot"><p className="note ok">&#9432; {note}</p>{startButton}</footer>
+      {testing ? (
+        <div className="veil" role="dialog" aria-label="Test battle">
+          <div className="panel ask" data-testid="practice-panel">
             <h2>Test battle</h2>
             <p className="note">A ready-made battle to try the screens. It is practice: your game and its saves are not touched.</p>
             <div className="practice-buttons">
               {PRACTICE.map(([kind, label]) => <button key={kind} className="btn" data-practice={kind} disabled={busy} onClick={() => void client.practice(kind)}>{label}</button>)}
               {practiceSave ? <button className="btn pri" data-testid="practice-resume" disabled={busy} onClick={() => void client.load(practiceSave.bytes)}>Resume practice battle</button> : null}
             </div>
+            <button className="btn" onClick={() => setTesting(false)}>Close</button>
           </div>
-          <div className="panel">
-            <h2>Galaxy seed</h2>
-            <label className="field">Optional<input type="number" inputMode="numeric" min={0} value={seed} placeholder="random" onChange={e => setSeed(e.target.value)} data-testid="seed" /></label>
-          </div>
-          <p className="note" data-testid="storage">{STORAGE_TEXT[pwa.storage]}</p>
-        </section>
-      </main>
-      <footer className="foot"><p className="note ok">&#9432; {note}</p>{startButton}</footer>
+        </div>
+      ) : null}
       {loading ? <Saves inGame={false} onClose={() => setLoading(false)} /> : null}
     </div>
   );

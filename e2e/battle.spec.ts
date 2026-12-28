@@ -48,6 +48,8 @@ const round = async (page: Page) => Number(await battle(page).getAttribute('data
 
 async function practice(page: Page, kind: string, tap = true) {
   await page.goto('./');
+  const open = page.getByTestId('practice-open');
+  await (tap ? open.tap() : open.click());
   const button = page.locator(`[data-practice="${kind}"]`);
   await (tap ? button.tap() : button.click());
 }
@@ -200,6 +202,7 @@ test.describe('closing and fallbacks', () => {
     const hulls = () => page.getByTestId('group-card').allInnerTexts();
     const before = await hulls();
     await page.reload();
+    await page.getByTestId('practice-open').tap();
     await page.getByTestId('practice-resume').tap();
     await expect(battle(page)).toHaveAttribute('data-round', '1');
     await expect(page.getByTestId('initiate')).toBeHidden();

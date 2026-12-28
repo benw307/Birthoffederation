@@ -107,6 +107,11 @@ The 1999 game slowed down from AI path searches per fleet across every sector (t
 - The rules are in `docs/rules.md` section 7, and the mock is in `docs/mocks/battle3d`.
 
 - **End Turn** lists only items needing a decision: idle fleets, empty build queues, proposals and battles.
+- **Orders:** a tapped sector orders only a task force that has none. One with orders changes them through New destination, so a stray tap cannot replace them. The panel then offers the next idle task force, and shows the turns to arrive.
+- **Told, not found out:** the turn report lists finished ships and buildings, and once per system that it has nothing left to build. A change by hand that switches a governor off says so and offers to turn it back on. A refused map order says why.
+- **Task force numbers** are given once and never reused. They, the last turn's completions and the systems already reported are kept in the save beside the game state, which is unchanged.
+- **Phones:** New Game folds the rarer choices under More options, research shows one short row per field, your own system shows its figures and build queue before its planets, the map view is a bottom sheet, and pinch replaces the zoom buttons.
+- **Back** closes what is open before it leaves the game.
 - **Accessibility:**
   - Touch targets are at least 44 points, with no hover dependence.
   - The layout respects safe areas.
@@ -118,9 +123,9 @@ The 1999 game slowed down from AI path searches per fleet across every sector (t
 
 ## Saves
 
-- **Format:** `{ format, version, rulesHash, state, player, pending, holds, locks, war, attacks, practice }` as JSON, gzipped with CompressionStream: the start of the turn, the orders given in it, task forces told to hold, locked research sliders, and a battle under way. The exported file is JSON wrapping those bytes as base64.
+- **Format:** `{ format, version, rulesHash, state, player, pending, holds, locks, war, attacks, practice }` (and, when present, the screen's `numbers`, `notices` and `toldIdle`) as JSON, gzipped with CompressionStream: the start of the turn, the orders given in it, task forces told to hold, locked research sliders, and a battle under way. The exported file is JSON wrapping those bytes as base64.
 - **Versions:** migrations run on load, one per version step, and are tested with stored old saves.
-- **Autosave:** every turn, to 3 rotating IndexedDB slots. 12 named save slots are separate.
+- **Autosave:** every turn, to 3 rotating IndexedDB slots. 12 named save slots are separate. When another game takes over those three, the newest autosave of the old one is kept in one of three "earlier game" slots.
 - **A battle under way** (`war`, save version 3): once End Turn finds a battle, the turn's orders are fixed. The save holds the start of the turn, those orders, the computer's orders and the orders given in each battle turn. A battle's dice come from the game seed, turn, sector and powers, so replaying the logged orders gives the same battle. It is written before each result is shown, so closing the app loses nothing and reopening cannot reroll it. Loading an older save from before the turn ended does allow it to be fought again, with the same dice.
 - **Practice battles** are saved only to their own slot, never to the game's autosaves.
 - **Export and import:** a file the player can AirDrop or email to themselves. Loading the same save on another device must give the same next-turn hash; that is a test.

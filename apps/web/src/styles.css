@@ -423,3 +423,36 @@ textarea{width:100%;margin-top:8px;font:inherit;font-size:16px;color:var(--text)
 .choices{display:flex;gap:8px}.choices .btn{flex:1}
 .result p{font-size:.875rem}
 .practice-buttons{display:flex;flex-wrap:wrap;gap:8px}.practice-buttons .btn{flex:1 1 40%;white-space:normal}
+
+/* messages over the map are solid, and clear of the task force panel */
+.toast.bad{background:var(--bg);border:2px solid currentColor;border-radius:12px;padding:10px 14px;margin:0;width:max-content;max-width:min(92%,420px);text-align:center;box-shadow:0 6px 24px #000c}
+.forcing .toast.bad{top:auto;bottom:12px}
+.next-force{width:100%}
+.sheet.view-sheet{top:auto;max-height:70%}
+.governed{display:flex;align-items:center;gap:8px}
+.goto{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.practice-buttons{display:flex;flex-wrap:wrap;gap:8px}
+.field-card .detail{display:none}
+@media (pointer:coarse){.game.phone .zoom .step{display:none}}
+@media (max-width:699px){
+  .field-card .detail{display:inline-flex;align-items:center;justify-content:center;min-width:44px}
+  .field-card:not(.open)>.pips,.field-card:not(.open)>.unlocks,.field-card:not(.open)>.next,.field-card:not(.open) .chip,.field-card:not(.open) input[type=range]{display:none}
+  .field-card:not(.open){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px}
+  .field-card:not(.open)>.slider{grid-column:1/-1;justify-content:space-between}
+  .field-card:not(.open)>.lock{grid-column:2;grid-row:1}
+  .field-card:not(.open)>.row:first-child{grid-column:1;grid-row:1}
+  .ring{width:120px;height:120px}.ring>div{width:88px;height:88px;font-size:.625rem}.ring b{font-size:1.5rem}
+  .alloc .note{display:none}
+  /* your own system: the figures and the build queue come first, the planets a strip to swipe */
+  .sys.mine .sys-cols,.sys.mine .col{display:contents}
+  .sys.mine .col>*,.sys.mine .stage3{order:4}
+  .sys.mine .col>.tiles,.sys.mine .col>.note{order:1}
+  .sys.mine [data-testid=queue]{order:2}
+  .sys.mine .stage3{order:3;min-height:0;flex:none;justify-content:flex-start}
+  .sys.mine .planets{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;width:100%}
+  .sys.mine .planet{flex:none}
+}
+@media (max-height:499px){
+  .game .zoom{top:8px;flex-direction:row}
+  .game .tools{right:180px}
+}

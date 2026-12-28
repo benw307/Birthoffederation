@@ -76,15 +76,15 @@ function FleetRow({ game, f, onPick }: { game: Game; f: FleetView; onPick: (id: 
   return (
     <button className="kv fleet" data-testid="fleet-row" data-force={f.id} data-ships={names} onClick={() => onPick(f.id, f.cell)}>
       <img src={shipUrl(f.art)} alt="" width={52} height={36} />
-      <span className="grow">{names}{f.count > 1 ? ` (${f.count})` : ''}<small className="dim block">{sectorName(game, f.cell)}</small></span>
+      <span className="grow">{names}{f.count > 1 ? ` (${f.count})` : ''}<small className="dim block">{f.mine!.name} · {sectorName(game, f.cell)}</small></span>
       <span className={`chip ${f.mine!.order || f.mine!.held ? '' : 'warn'}`}>{f.mine!.order ? ORDERS[f.mine!.order] ?? f.mine!.order : f.mine!.held ? 'Holding' : <><span aria-hidden="true">&#9679;</span> Idle</>}</span>
     </button>
   );
 }
 
 /** The changes of the last turn, played back one at a time on the map (the modern mocks' replay strip). */
-export function Replay({ game, events, at, playing, canPlay, wide, onAt, onPlay }: {
-  game: Game; events: EventView[]; at: number; playing: boolean; canPlay: boolean; wide: boolean; onAt: (i: number) => void; onPlay: () => void;
+export function Replay({ game, events, at, playing, canPlay, wide, onAt, onPlay, onHide }: {
+  game: Game; events: EventView[]; at: number; playing: boolean; canPlay: boolean; wide: boolean; onAt: (i: number) => void; onPlay: () => void; onHide?: () => void;
 }) {
   if (!events.length) return null;
   const current = events[Math.min(at, events.length - 1)];
@@ -98,6 +98,7 @@ export function Replay({ game, events, at, playing, canPlay, wide, onAt, onPlay 
         <button className="btn play" aria-label="Previous change" disabled={at <= 0} onClick={() => onAt(at - 1)}>&#8249;</button>
         <div className="grow"><b>This turn</b><span className="dim"> {at + 1} of {events.length}</span></div>
         <button className="btn play" aria-label="Next change" disabled={at >= events.length - 1} onClick={() => onAt(at + 1)}>&#8250;</button>
+        {onHide ? <button className="btn play" aria-label="Hide this turn's changes" onClick={onHide}>&#10005;</button> : null}
       </div>
       <div className="evs">
         {(wide ? events.slice(from, from + 3).map((e, i) => [e, from + i] as const) : [[current, at] as const]).map(([e, i]) => (

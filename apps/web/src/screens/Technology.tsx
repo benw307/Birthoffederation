@@ -40,6 +40,7 @@ function Fields({ rev }: { rev: number }) {
   const data = useQuery<TechView>({ q: 'tech' }, rev);
   // what the slider shows while a finger is still on it
   const [draft, setDraft] = useState<number[] | null>(null);
+  const [open, setOpen] = useState<number | null>(null);
   useEffect(() => { setDraft(null); }, [data]);
   if (!data) return <p className="dim">Loading…</p>;
   const locks = data.fields.map(f => f.locked), real = data.fields.map(f => f.share), shares = draft ?? real;
@@ -55,10 +56,11 @@ function Fields({ rev }: { rev: number }) {
         <button className="btn" onClick={() => commit(locks.reduce((s, locked, i) => locked ? s : redistribute(s, locks, i, Math.floor((100 - real.reduce((a, v, k) => a + (locks[k] ? v : 0), 0)) / locks.filter(x => !x).length)), real))}>Split evenly</button>
       </div>
       {data.fields.map((f, i) => (
-        <div className="panel field-card" key={f.name} data-testid={`field-${i}`} style={{ borderColor: COLORS[i] }}>
-          <div className="row between"><h3><span style={{ color: COLORS[i] }} aria-hidden="true">{ICONS[i]} </span>{f.name}</h3><span className="chip">Level {f.level} of {f.max}</span></div>
+        <div className={`panel field-card ${open === i ? 'open' : ''}`} key={f.name} data-testid={`field-${i}`} style={{ borderColor: COLORS[i] }}>
+          <div className="row between"><h3><span style={{ color: COLORS[i] }} aria-hidden="true">{ICONS[i]} </span>{f.name}</h3><span className="chip">Level {f.level} of {f.max}</span>
+            <button className="btn detail" aria-expanded={open === i} aria-label={`${f.name} details`} onClick={() => setOpen(open === i ? null : i)}>{open === i ? '▲' : '▼'}</button></div>
           <span className="pips wide" aria-hidden="true">{Array.from({ length: f.max }, (_, k) => <i key={k} className={k < f.level ? 'on' : ''} style={k < f.level ? { background: COLORS[i], borderColor: COLORS[i] } : { borderColor: COLORS[i] }} />)}</span>
-          <div className="row between"><b>{f.next ?? 'Complete'}{f.next ? <span className="dim"> {f.progress}%</span> : null}</b><b>{f.next ? turns(f.turns) : ''}</b></div>
+          <div className="row between next"><b>{f.next ?? 'Complete'}{f.next ? <span className="dim"> {f.progress}%</span> : null}</b><b>{f.next ? turns(f.turns) : ''}</b></div>
           <div className="note unlocks">{f.unlocks.length ? `Unlocks ${f.unlocks.join(', ')}` : f.next ? 'Raises the field' : ''}</div>
           <div className="row slider">
             <button className="btn round" aria-label={`Less ${f.name}`} disabled={f.locked} onClick={() => commit(redistribute(real, locks, i, f.share - 5))}>&minus;</button>

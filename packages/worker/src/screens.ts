@@ -3,22 +3,21 @@
 import research from '../../data/botf2/research.json' with { type: 'json' };
 import { CIVS, ITEMS, R, G, FIELDS, NC } from '../../sim/src/data.ts';
 import { legal } from '../../sim/src/orders.ts';
-import { sight } from '../../sim/src/movement.ts';
+import { sight, stepsTo } from '../../sim/src/movement.ts';
 import { rankOf } from '../../sim/src/battle.ts';
 import {
   aiPct, bestTier, buyCost, canQueue, canRaidShip, canTerraform, cell, civOf, cloakOf, fleetRange, fleetSpeed, fleetCount, growthRate, hasRole,
   itemCost, maxPop, moraleLabel, output, planetMax, rating, stationDesign, sysAt, trait, unitOut, armedShip, wormholeAt, status, WAR
 } from '../../sim/src/state.ts';
 import type { State, System, Fleet, QItem, Order } from '../../sim/src/types.ts';
-import { forceName, isHeld } from './view.ts';
-import type { Holds } from './view.ts';
+import { className, forceName, isHeld, placeName } from './view.ts';
+import type { Holds, Numbers } from './view.ts';
 import type { BuildOption, FieldDb, ObjectDb, OrderChoice, Overview, PlanetView, QueueKey, SystemDetail, TaskForce, TechView, Vis } from './protocol.ts';
 
 export const FACILITY_LABELS = ['Food', 'Industry', 'Energy', 'Research', 'Intel'];
 export const FOCUSES = ['industry', 'research', 'credits', 'intel', 'defense'];
 const words = (s: string) => s.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
 const art = (i: number) => ITEMS[i].kind === 'ship' || ITEMS[i].kind === 'station' ? ITEMS[i].key.toLowerCase() : undefined;
-const className = (p: number, i: number) => ITEMS[i].cls?.[R.empires[p]?.key] ?? ITEMS[i].className ?? ITEMS[i].name;
 
 function bonusText(i: number): string {
   return (ITEMS[i].bonus ?? []).map(([t, v]) => {
@@ -220,6 +219,13 @@ export function objectDb(S: State, player: number): ObjectDb {
 
 const RANGE_NAMES = (r: number) => Object.entries(R.ships.ranges as Record<string, number>).find(([, v]) => v === r)?.[0] ?? '';
 
+/** Turns until a task force reaches where it is going, if nothing stops it. */
+function eta(S: State, f: Fleet, dest: number | null): number | null {
+  if (dest === null || f.order?.t === 'intercept' || f.order?.t === 'raid' || f.order?.t === 'wormhole') return null;
+  const steps = stepsTo(S, f, dest);
+  return steps === null ? null : Math.max(1, Math.ceil(steps / fleetSpeed(f)));
+}
+
 /** Every order of rules section 6, whether it can be given, and if not, why. */
 function choices(S: State, player: number, f: Fleet): OrderChoice[] {
   const here = (order: string, arg?: number) => legal(S, player, { t: 'fleet', fleet: f.id, order, x: f.x, y: f.y, arg });
@@ -243,20 +249,20 @@ function choices(S: State, player: number, f: Fleet): OrderChoice[] {
   }));
 }
 
-export function taskForces(S: State, player: number, holds: Holds): TaskForce[] {
+export function taskForces(S: State, player: number, holds: Holds, numbers?: Numbers): TaskForce[] {
   const own = S.fleets.filter(f => f.owner === player && f.ships.length).sort((a, b) => a.id - b.id);
-  const place = (c: number) => { const i = S.cells[c]; return i >= 0 && S.empires[player].known[i] !== -2 ? S.systems[i].name : `sector ${c % S.w + 1}-${Math.floor(c / S.w) + 1}`; };
+  const seen = sight(S, player).seen, place = (c: number) => placeName(S, player, c, seen);
   return own.map(f => {
     const at = cell(S, f.x, f.y), o = f.order, range = fleetRange(f), dest = o && (o.x !== f.x || o.y !== f.y) ? cell(S, o.x, o.y) : null;
     const sys = sysAt(S, f.x, f.y);
     return {
-      id: f.id, name: forceName(S, f), cell: at, place: place(at), speed: fleetSpeed(f), range, rangeName: RANGE_NAMES(range),
+      id: f.id, name: forceName(S, f, numbers), eta: eta(S, f, dest), cell: at, place: place(at), speed: fleetSpeed(f), range, rangeName: RANGE_NAMES(range),
       ships: f.ships.map(s => ({ id: s.id, name: className(player, s.d), type: ITEMS[s.d].type!, art: ITEMS[s.d].key.toLowerCase(), hull: Math.round(s.hull * 100 / ITEMS[s.d].hull!), shield: ITEMS[s.d].shield!, rank: rank(s.xp) })),
       order: o?.t ?? null, dest, destName: dest === null ? null : place(dest), held: isHeld(S, f, holds), avoid: !!f.avoid,
       cloak: f.cloak, canCloak: f.ships.every(s => cloakOf(S, player, s.d) > 0),
       choices: choices(S, player, f),
       terraform: !sys ? [] : sys.planets.flatMap((p, k) => canTerraform(S, player, sys, k) ? [{ k, label: `${p.size.toLowerCase()} ${words(p.type)}` }] : []),
-      others: own.filter(g => g !== f && g.x === f.x && g.y === f.y).map(g => ({ id: g.id, name: forceName(S, g), count: g.ships.length })),
+      others: own.filter(g => g !== f && g.x === f.x && g.y === f.y).map(g => ({ id: g.id, name: forceName(S, g, numbers), count: g.ships.length })),
       canSplit: f.ships.length > 1 && fleetCount(S, player) < R.fleet.maxFleets,
       scrapCredits: !!sys && sys.owner === player,
       canAttack: o?.t === 'attack' || (!!sys && !!sys.pop && sys.owner !== player && (sys.owner < 0 || status(S, player, sys.owner) === WAR))

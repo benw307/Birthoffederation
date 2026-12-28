@@ -153,6 +153,19 @@ function train(S: State, f: Fleet) {
   if (f.ships.every(s => s.xp >= cap)) f.order = null;
 }
 
+/** How many sectors a task force still has to go along the way it would travel now, or null if there is none. */
+export function stepsTo(S: State, f: Fleet, dest: number): number | null {
+  const at = cell(S, f.x, f.y), range = fleetRange(f), sup = supply(S, f.owner, range), no = barred(S, f.owner);
+  if (at === dest) return 0;
+  if (!sup[dest] || no[dest]) return null;
+  const tx = dest % S.w, ty = Math.floor(dest / S.w);
+  for (let x = f.x, y = f.y; x !== tx || y !== ty;) {
+    x += Math.sign(tx - x); y += Math.sign(ty - y);
+    if (!sup[y * S.w + x] || no[y * S.w + x]) { const d = pathMap(S, f.owner, range, dest)[at]; return d < 0 ? null : d; }
+  }
+  return cheb(f.x, f.y, tx, ty);
+}
+
 /** One turn to the other end. An unstable wormhole destroys the fleet, and its owner remembers. */
 function wormhole(S: State, f: Fleet) {
   const w = wormholeAt(S, cell(S, f.x, f.y));

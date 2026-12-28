@@ -3,6 +3,7 @@
 import { test, expect, devices } from '@playwright/test';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
+import { allOptions } from './helpers.ts';
 
 const { defaultBrowserType: _, ...device } = devices['iPhone 13'];
 test.use(device);
@@ -27,6 +28,7 @@ test('50 turns by touch, then a reload resumes the same game', async ({ page }) 
   const listed: number[] = [], orders: number[] = [];
 
   await page.goto('./');
+  await allOptions(page);
   await page.getByTestId('seed').fill('7');
   await page.getByTestId('start').tap();
   await expect(game).toBeVisible();

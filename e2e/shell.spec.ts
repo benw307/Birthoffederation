@@ -1,6 +1,6 @@
 // The three layouts, the setup screen's options, touch target sizes and offline play.
 import { test, expect, devices } from '@playwright/test';
-import { start, endTurn } from './helpers.ts';
+import { start, endTurn, allOptions } from './helpers.ts';
 import type { Page } from '@playwright/test';
 
 /** Every button a finger can reach is at least 44 points both ways. */
@@ -20,6 +20,13 @@ for (const [name, all] of views) {
       const errors: string[] = [];
       page.on('pageerror', e => errors.push(e.message));
       await page.goto('./');
+      // first only what most games change
+      if (name === 'iphone') {
+        await expect(page.getByRole('radiogroup', { name: 'Galaxy Size' })).toBeVisible();
+        await expect(page.getByRole('radiogroup', { name: 'Galaxy Shape' })).toHaveCount(0);
+        expect(await small(page)).toEqual([]);
+        await allOptions(page);
+      }
       for (const group of ['Civilization Level', 'Galaxy Size', 'Galaxy Shape', 'Minor Races', 'Difficulty', 'Victory Conditions', 'Turn limit', 'Random Events', 'Tactical Combat'])
         await expect(page.getByRole('radiogroup', { name: group })).toBeVisible();
       await expect(page.locator('.emp .card')).toHaveCount(5);
@@ -35,8 +42,11 @@ for (const [name, all] of views) {
       for (const mode of ['Military', 'Events', 'Economic', 'Overlay', 'Map']) {
         if (name === 'iphone') await page.getByRole('button', { name: /^View:/ }).click();
         await page.getByRole('toolbar', { name: 'Map mode' }).getByRole('button', { name: mode, exact: true }).click();
-        if (mode === 'Overlay') { await page.getByRole('checkbox', { name: 'Range' }).check(); expect(await small(page)).toEqual([]); }
-        if (name === 'iphone') await page.getByRole('button', { name: /^View:/ }).click();
+        if (mode === 'Overlay') {
+          await page.getByRole('checkbox', { name: 'Range' }).check();
+          expect(await small(page)).toEqual([]);
+          if (name === 'iphone') await page.getByRole('dialog', { name: 'Map view' }).getByRole('button', { name: 'Close' }).click();
+        }
       }
       await expect(page.getByTestId('empire-info')).toHaveCount(name === 'iphone' ? 0 : 1);
       await page.getByRole('button', { name: 'Menu' }).click();
@@ -58,7 +68,9 @@ for (const [name, all] of views) {
       expect(dragged[0]).not.toBeCloseTo(before[0], 0);
       await page.keyboard.press('ArrowLeft');
       expect((await where())[0]).not.toBeCloseTo(dragged[0], 0);
-      await page.getByRole('button', { name: 'Zoom in' }).click();
+      // a finger pinches; buttons for it would only cover a phone's map
+      if (name === 'iphone') await expect(page.getByRole('button', { name: 'Zoom in' })).toBeHidden();
+      else await page.getByRole('button', { name: 'Zoom in' }).click();
     });
   });
 }

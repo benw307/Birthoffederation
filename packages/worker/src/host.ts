@@ -6,16 +6,17 @@ import { sight } from '../../sim/src/movement.ts';
 import { apply, legal } from '../../sim/src/orders.ts';
 import { CIVS, ITEMS, NE, R, NC } from '../../sim/src/data.ts';
 import { rng } from '../../sim/src/rng.ts';
-import { buyCost, cheb, civIndex, itemCost, raiding, status, sysAt, WAR } from '../../sim/src/state.ts';
-import type { State, Order, System, QItem } from '../../sim/src/types.ts';
-import { buildView, diffView, decisions, eventViews, holdKey, mapHash, powerView } from './view.ts';
+import { barred, buyCost, cheb, civIndex, fleetRange, itemCost, raiding, status, supply, sysAt, WAR } from '../../sim/src/state.ts';
+import type { State, Order, System, QItem, Fleet } from '../../sim/src/types.ts';
+import { buildView, className, diffView, decisions, eventViews, holdKey, mapHash, numberForces, powerView } from './view.ts';
+import type { Numbers } from './view.ts';
 import type { Holds, View } from './view.ts';
 import { fieldDb, objectDb, overview, systemDetail, taskForces, techView } from './screens.ts';
 import { SAVE_FORMAT, SAVE_VERSION, rulesHash } from './save.ts';
 import type { SaveFile, War, BattleRecord } from './save.ts';
 import { frameOf, numbering } from './battleView.ts';
 import { practiceGame } from './practice.ts';
-import type { Action, AttackResult, AttackView, BattleAct, BattleFrame, BattleInfo, BattleOrders, Forecast, FromWorker, Meta, NewGameOptions, PowerView, PracticeKind, Query, SaveInfo, ToWorker, TurnSummary } from './protocol.ts';
+import type { Action, AttackResult, AttackView, BattleAct, BattleFrame, BattleInfo, BattleOrders, EventView, Forecast, FromWorker, Meta, NewGameOptions, PowerView, PracticeKind, Query, SaveInfo, ToWorker, TurnSummary } from './protocol.ts';
 
 export function meta(): Meta {
   return {
@@ -65,6 +66,9 @@ export class Host {
   private reveal = false;
   private pending: Order[] = [];
   private holds: Holds = new Map();
+  private numbers: Numbers = new Map();
+  private notices: EventView[] = [];
+  private toldIdle = new Set<number>();
   private locks: boolean[] = Array(6).fill(false);
   /** Set while a turn waits on its battles. Then `state` is still the start of that turn. */
   private war: War | null = null;
@@ -97,6 +101,7 @@ export class Host {
   private start(options: NewGameOptions): FromWorker[] {
     const { autoplay, bench, practice, ...setup } = options;
     this.war = null; this.after = null; this.fight = null; this.attacks = []; this.practice = practice ?? null;
+    this.numbers = new Map(); this.notices = []; this.toldIdle = new Set();
     if (practice) return this.startPractice(practice, setup.seed ?? 1);
     this.player = setup.empire ?? 0;
     const S = newGame(autoplay ? { ...setup, empire: undefined, humans: [] } : { ...setup, empire: this.player });
@@ -123,13 +128,14 @@ export class Host {
   }
 
   saveFile(): SaveFile {
-    return { format: SAVE_FORMAT, version: SAVE_VERSION, rulesHash: rulesHash(), state: this.game(), player: this.player, pending: this.pending, holds: [...this.holds], locks: this.locks, war: this.war, attacks: this.attacks, practice: this.practice };
+    return { format: SAVE_FORMAT, version: SAVE_VERSION, rulesHash: rulesHash(), state: this.game(), player: this.player, pending: this.pending, holds: [...this.holds], locks: this.locks, war: this.war, attacks: this.attacks, practice: this.practice, numbers: [...this.numbers], notices: this.notices, toldIdle: [...this.toldIdle] };
   }
 
   load(save: SaveFile): FromWorker[] {
     this.state = save.state; this.player = save.player; this.reveal = false; this.view = null; this.preview = null;
     this.pending = save.pending; this.holds = new Map(save.holds); this.locks = save.locks;
     this.war = save.war; this.attacks = save.attacks; this.practice = save.practice; this.after = null; this.fight = null;
+    this.numbers = new Map(save.numbers ?? []); this.notices = save.notices ?? []; this.toldIdle = new Set(save.toldIdle ?? []);
     if (this.pending.length) this.replay();
     const stateHash = hash(save.state);
     return [
@@ -236,7 +242,7 @@ export class Host {
         force(a.fleet);
         const ok = this.take({ t: 'fleet', fleet: a.fleet, order: a.order, x, y, arg: a.arg, ...a.liberate !== undefined && { liberate: a.liberate } });
         if (ok) this.holds.delete(a.fleet);
-        return ok ? undefined : a.order === 'move' ? 'Out of supply range, or closed by a treaty.' : 'That order cannot be given there.';
+        return ok ? undefined : this.whyNot(S, force(a.fleet), a.order, a.cell);
       }
       case 'halt': return give({ t: 'halt', fleet: a.fleet }, 'That task force is gone.');
       case 'cloak': return give({ t: 'cloak', fleet: a.fleet, on: a.on }, 'Not every ship can cloak.');
@@ -268,6 +274,65 @@ export class Host {
     }
   }
 
+  /** Why an order to a sector was refused, told only from what the player knows. */
+  private whyNot(S: State, f: Fleet, order: string, at: number): string {
+    const p = this.player, i = S.cells[at], sys = i < 0 ? null : S.systems[i];
+    const here = f.x === at % S.w && f.y === Math.floor(at / S.w);
+    if (!here && order !== 'raid') {
+      if (barred(S, p)[at]) return 'A treaty closes that territory to your ships.';
+      if (!supply(S, p, fleetRange(f))[at]) {
+        const range = Object.entries(R.ships.ranges as Record<string, number>).find(([, v]) => v === fleetRange(f))?.[0] ?? '';
+        return `Out of range: this task force has ${range} range from your systems and outposts.`;
+      }
+    }
+    if ((order === 'colonize' || order === 'attack') && !sys) return 'There is no star system there.';
+    if (sys && order === 'colonize') {
+      const owner = sight(S, p).seen[at] ? sys.owner : S.empires[p].known[i];
+      return owner >= 0 ? 'That system is already settled.' : 'That system cannot be settled.';
+    }
+    if (sys && order === 'attack') return sys.owner === p ? 'That system is yours.' : 'You are not at war with anyone there.';
+    if (order === 'buildOutpost') return 'An outpost cannot be built there: the sector may already have a station.';
+    if (order === 'buildStarbase') return 'A starbase is built on one of your own outposts.';
+    return 'That order cannot be given there.';
+  }
+
+  /** What there is to compare after a turn, so the report can say what was finished. */
+  private inventory(S: State) {
+    return {
+      systems: new Map(S.systems.filter(s => s.owner === this.player).map(s => [s.id, { built: new Set(s.built), batteries: s.batteries.length, fac: s.fac.slice(), tier: s.tier.slice(), queued: s.queue.length }])),
+      ships: new Set(S.fleets.filter(f => f.owner === this.player).flatMap(f => f.ships.map(s => s.id)))
+    };
+  }
+
+  private finished(S: State, before: ReturnType<Host['inventory']>): EventView[] {
+    const out: EventView[] = [], p = this.player;
+    for (const s of S.systems) {
+      const was = before.systems.get(s.id);
+      if (s.owner !== p) { this.toldIdle.delete(s.id); continue; }
+      const at = s.y * S.w + s.x, say = (text: string) => out.push({ cat: 'Colonies', title: `${s.name}: ${text}`, cell: at, open: true });
+      if (was) {
+        for (const i of s.built) if (!was.built.has(i)) say(`${ITEMS[i].name} finished`);
+        if (s.batteries.length > was.batteries) say('orbital battery finished');
+        const facility = ['food', 'industry', 'energy', 'research', 'intelligence'];
+        s.fac.forEach((n, c) => { if (n > was.fac[c]) say(`${n - was.fac[c] === 1 ? 'a new' : `${n - was.fac[c]} new`} ${facility[c]} structure${n - was.fac[c] === 1 ? '' : 's'}`); });
+        s.tier.forEach((n, c) => { if (n > was.tier[c]) say(`${facility[c]} structures upgraded`); });
+      }
+      // once for each time a system runs out of things to build
+      if (s.queue.length) this.toldIdle.delete(s.id);
+      else if (!this.toldIdle.has(s.id)) { this.toldIdle.add(s.id); say('nothing to build, so its industry makes trade goods (credits)'); }
+    }
+    const built = new Map<string, { n: number; at: number }>();
+    for (const f of S.fleets) if (f.owner === p) for (const s of f.ships) if (!before.ships.has(s.id)) {
+      const at = f.y * S.w + f.x, sys = sysAt(S, f.x, f.y), key = `${sys?.name ?? 'Your fleet'}|${className(p, s.d)}`;
+      built.set(key, { n: (built.get(key)?.n ?? 0) + 1, at });
+    }
+    for (const [key, { n, at }] of built) {
+      const [where, ship] = key.split('|');
+      out.push({ cat: 'Colonies', title: `${where}: ${n > 1 ? `${n} × ` : ''}${ship} built`, cell: at });
+    }
+    return out;
+  }
+
   private query(q: Query): unknown {
     const S = this.now(), p = this.player;
     switch (q.q) {
@@ -276,7 +341,7 @@ export class Host {
       case 'tech': return techView(S, p, this.locks);
       case 'fieldDb': return fieldDb(S, p);
       case 'objectDb': return objectDb(S, p);
-      case 'fleets': return taskForces(S, p, this.holds);
+      case 'fleets': numberForces(S, p, this.numbers); return taskForces(S, p, this.holds, this.numbers);
       case 'attack': return this.attackView(S, q.fleet);
     }
   }
@@ -328,7 +393,7 @@ export class Host {
   }
 
   private resolve(orders: Order[][], records: BattleRecord[], now: () => number): FromWorker[] {
-    const S = this.game(), t0 = now(), before = this.totals(S), reports: AttackReport[] = [];
+    const S = this.game(), t0 = now(), before = this.totals(S), had = this.inventory(S), reports: AttackReport[] = [];
     this.war = null; this.after = null; this.fight = null;
     this.pending = []; this.preview = null;
     resolveTurn(S, orders, { battles: records, reports });
@@ -337,6 +402,7 @@ export class Host {
     this.attacks = reports.filter(r => r.attacker === p || r.defender === p).map(({ sys, attacker, defender, ...r }) => ({
       ...r, cell: S.systems[sys].y * S.w + S.systems[sys].x, system: S.systems[sys].name, attacker: name(attacker), defender: name(defender), mine: attacker === p
     }));
+    this.notices = this.practice ? [] : this.finished(S, had);
     const summary = { turn: after.turn, credits: after.credits - before.credits, population: after.population - before.population, systems: after.systems - before.systems, ships: after.ships - before.ships };
     return [...this.publish(summary), { type: 'attacks', list: this.attacks }, { type: 'turnDone', turn: S.turn, ms, stateHash: hash(S) }];
   }
@@ -463,13 +529,14 @@ export class Host {
   /** `summary` undefined means no turn has passed, so the screen keeps the turn's report. */
   private publish(summary: TurnSummary | null | undefined): FromWorker[] {
     const S = this.now();
-    const next = buildView(S, this.player, this.reveal, this.holds);
+    numberForces(S, this.player, this.numbers);
+    const next = buildView(S, this.player, this.reveal, this.holds, this.numbers);
     const changes = diffView(this.view, next);
     this.view = next;
     return [
       { type: 'changes', changes },
-      ...summary !== undefined ? [{ type: 'events' as const, turn: S.turn - 1, events: eventViews(S, this.player), summary }] : [],
-      { type: 'decisionsNeeded', list: decisions(S, this.player, this.holds) }
+      ...summary !== undefined ? [{ type: 'events' as const, turn: S.turn - 1, events: [...eventViews(S, this.player), ...this.notices], summary }] : [],
+      { type: 'decisionsNeeded', list: decisions(S, this.player, this.holds, this.numbers) }
     ];
   }
 }
