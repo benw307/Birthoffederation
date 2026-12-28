@@ -32,7 +32,7 @@ So:
 | Staffing | 10 population runs one structure |
 | Morale | Eight levels, with every cause shown |
 | Research | Six fields |
-| Combat | Simultaneous turns with orders, draw after 50. Shown in 2D first; 3D is an open question |
+| Combat | Simultaneous turns with orders, draw after 50. Shown in 2D first; 3D is an open question. See `battles.md` |
 
 ## Kept from the spec, where the 1999 game had problems
 

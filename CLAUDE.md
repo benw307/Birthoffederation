@@ -2,7 +2,7 @@
 
 Turn-based space strategy game for the browser on iPhone, iPad and computer.
 
-Read first: `docs/spec-changes.md`, then `docs/spec.md`. The changes file wins where they disagree, except items marked "Proposed".
+Read first: `docs/spec-changes.md`, then `docs/spec.md`. The changes file wins where they disagree.
 Current phase: `docs/phase-0.md`. Do not start another phase without the owner's OK.
 
 ## Working rules

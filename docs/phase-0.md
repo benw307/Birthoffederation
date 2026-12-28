@@ -1,6 +1,6 @@
 # Phase 0: reuse trial
 
-Status: **stopped at step 1. The port's source is not available, so its license cannot be confirmed.** See `phase-0-report.md`.
+Status: **done, waiting for the owner's decision.** The libGDX port was unavailable, so BotF2 was tried instead at the owner's request. Not all conditions passed. See `phase-0-report.md`.
 
 Question: can the libGDX port supply the rules engine in a browser?
 
@@ -16,10 +16,12 @@ Question: can the libGDX port supply the rules engine in a browser?
 
 Reuse only if all four pass:
 
-- [ ] The license allows it.
-- [ ] 50 turns complete in iPhone Safari (the owner tests this).
-- [ ] The rules run without the old screens.
-- [ ] Any slowdown has a fixable cause.
+For BotF2:
+
+- [x] The license allows it (code only; bundled libraries not checked).
+- [ ] 50 turns complete in iPhone Safari (not tested).
+- [x] The rules run without the old screens.
+- [ ] Any slowdown has a fixable cause (not shown).
 
 Whichever engine wins, the game design, look, speed targets and closing act in the spec apply, as amended by `spec-changes.md`.
 
