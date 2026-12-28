@@ -82,6 +82,8 @@ export type Order =
   | { t: 'governor'; sys: number; focus: string | null }
   | { t: 'switch'; sys: number; item: number; on: boolean }
   | { t: 'sliders'; sliders: number[] }
+  /** For testing only: a human player's cheat menu. No computer player gives it. */
+  | { t: 'cheat'; what: 'credits' | 'build' | 'research'; amount?: number }
   | { t: 'tactics'; order: string | null }
   | { t: 'war'; to: Power }
   | ({ t: 'propose'; to: Power; kind: string } & Terms)

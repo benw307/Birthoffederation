@@ -1,4 +1,4 @@
-import { ITEMS, NE, R, NC } from './data.ts';
+import { ITEMS, NE, R, NC, G } from './data.ts';
 import { ORDERS } from './battle.ts';
 import { INTEL_MODES, SPECIALTIES, frame } from './intel.ts';
 import { MINOR_KINDS, EMPIRE_KINDS, accept, refuse, give, declareWar, impossible, transferable } from './diplomacy.ts';
@@ -6,6 +6,8 @@ import { buyCost, canQueue, canRaid, canRaidShip, armedShip, canTerraform, cheb,
 import type { State, Order, Power, QItem } from './types.ts';
 
 export const FLEET_ORDERS = ['move', 'attack', 'avoid', 'engage', 'buildOutpost', 'buildStarbase', 'colonize', 'wormhole', 'intercept', 'raid', 'terraform', 'train'];
+/** The most one use of the credits cheat gives. */
+export const CHEAT_CREDITS = 100000;
 export const FOCUS = ['industry', 'research', 'credits', 'intel', 'defense'];
 const int = (n: unknown): n is number => Number.isInteger(n);
 /** Whether a power can be dealt with: a living empire, or a minor race that is neither a member nor subjugated. */
@@ -79,6 +81,9 @@ export function legal(S: State, p: Power, o: Order): boolean {
       if (head.k === 'item' && ITEMS[head.i]?.kind === 'ship' && fleetsFull(S, p)) return false;
       return canQueue(S, s, head);
     }
+    case 'cheat':
+      if (!S.humans.includes(p) || !isEmpire(p)) return false;
+      return o.what === 'credits' ? int(o.amount) && o.amount > 0 && o.amount <= CHEAT_CREDITS : o.what === 'build' || o.what === 'research';
     case 'buy': {
       const s = system(o.sys);
       if (!s || !isEmpire(p) || !s.queue.length || !canQueue(S, s, s.queue[0])) return false;
@@ -214,6 +219,14 @@ export function apply(S: State, p: Power, o: Order): boolean {
         if (k) q.p = old[at]!.p; else s.prog = old[at]!.p;
         old[at] = null;
       });
+      break;
+    }
+    case 'cheat': {
+      const E = S.empires[p];
+      if (o.what === 'credits') E.credits += o.amount!;
+      // everything at the head of a queue counts as paid for, and every field with a share is one step from done
+      else if (o.what === 'build') { for (const s of S.systems) if (s.owner === p && s.queue.length) s.prog = Math.max(s.prog, itemCost(S, s, s.queue[0])); }
+      else E.sliders.forEach((share, f) => { const cost: number[] = G.research[f].cost; if (share > 0 && E.level[f] + 1 < cost.length) E.res[f] = Math.max(E.res[f], cost[E.level[f] + 1]); });
       break;
     }
     case 'buy': { const s = S.systems[o.sys]; S.empires[p].credits -= buyCost(S, s); s.prog = itemCost(S, s, s.queue[0]); break; }

@@ -117,6 +117,7 @@ The 1999 game slowed down from AI path searches per fleet across every sector (t
   - **Standing:** a line on the map shows progress to victory and opens how to win, known rivals and the trend.
   - **Choices:** a colony ship lists and numbers the best worlds it knows of. The Treasury (tap Credits) lists the best uses of credits. Buying leaves a governor on. Research can be chosen as a goal, and the sliders follow it until it is reached or moved by hand.
   - **First steps:** a new game opens on who you are, how to win and five goals, which can be put away for good.
+- **Cheats (testing):** in the menu. Up to 100,000 credits a use; finish all construction (the head of each build queue); finish all research (one level in each field with a share). Each takes effect like any order, at the end of the turn. It is a `cheat` order that only a human player can give. Task forces' outposts and terraforming are not hurried.
 - **Orders that cannot be given** are folded under More orders.
 - **Range:** an open task force's own supply range is filled and drawn thick, and marked in the key; the other two fade.
 - **Accessibility:**

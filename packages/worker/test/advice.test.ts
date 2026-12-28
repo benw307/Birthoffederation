@@ -1,6 +1,7 @@
 // The advice given to the player: it must tell the truth, offer only what can be done, and survive a save.
 import { describe, it, expect } from 'vitest';
 import { Host } from '../src/host.ts';
+import { ITEMS } from '../../sim/src/data.ts';
 import type { Brief, ColonyChoice, FirstSteps, ResearchGoal, Spend, Standing, TaskForce } from '../src/protocol.ts';
 
 const ask = <T>(host: Host, query: Parameters<Host['handle']>[0] extends infer M ? M extends { type: 'query'; query: infer Q } ? Q : never : never) =>
@@ -68,5 +69,39 @@ describe('advice', () => {
     again.load(structuredClone(host.saveFile()));
     expect(ask<Brief[]>(again, { q: 'brief' })).toEqual(brief);
     expect(ask<Standing>(again, { q: 'standing' }).history).toEqual(ask<Standing>(host, { q: 'standing' }).history);
+  });
+});
+
+describe('cheats', () => {
+  const cheat = (host: Host, what: 'credits' | 'build' | 'research', amount?: number) =>
+    host.handle({ type: 'act', action: { a: 'cheat', what, amount } }).find(m => m.type === 'acted') as { error?: string };
+
+  it('gives at most 100,000 credits a time, and only to a human player', () => {
+    const host = fresh(), before = () => host.saveFile();
+    expect(cheat(host, 'credits', 100001).error).toBeDefined();
+    expect(cheat(host, 'credits', 100000).error).toBeUndefined();
+    const again = new Host();
+    again.load(structuredClone(before()));
+    turn(again);
+    expect(again.state!.empires[0].credits).toBeGreaterThan(100000);
+    expect(again.state!.stats.rejected).toBe(0);
+  });
+
+  it('finishes what is being built and researched at the end of the turn, each on its own', () => {
+    for (const what of ['build', 'research'] as const) {
+      const host = fresh();
+      const home = () => host.state!.systems.find(s => s.home === 0)!;
+      // a colony ship takes many turns
+      const ship = ITEMS.findIndex(i => i.key === 'FED_COLONY_SHIP_I');
+      expect(host.handle({ type: 'act', action: { a: 'queueAdd', cell: home().y * host.state!.w + home().x, item: { k: 'item', i: ship } } }).find(m => m.type === 'acted')).not.toHaveProperty('error');
+      const items = home().queue.length + 1, level = [...host.state!.empires[0].level], built = () => JSON.stringify([home().fac, home().built, home().batteries, host.state!.fleets.filter(f => f.owner === 0).flatMap(f => f.ships).length]);
+      const was = built();
+      expect(items).toBeGreaterThan(0);
+      expect(cheat(host, what).error).toBeUndefined();
+      turn(host);
+      const E = host.state!.empires[0];
+      if (what === 'research') E.sliders.forEach((share, f) => { if (share > 0) expect(E.level[f]).toBeGreaterThan(level[f]); });
+      else { expect(built()).not.toBe(was); expect(E.level).toEqual(level); }
+    }
   });
 });

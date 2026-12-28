@@ -13,7 +13,7 @@ import { Technology } from './screens/Technology.tsx';
 import { ForceList, ForcePanel, TerraformPick } from './screens/TaskForces.tsx';
 import { Decide, TurnReport } from './screens/Turn.tsx';
 import { AttackResults } from './battle/Attack.tsx';
-import { StandingSheet, StepsSheet, Treasury } from './screens/Advice.tsx';
+import { Cheats, StandingSheet, StepsSheet, Treasury } from './screens/Advice.tsx';
 import { useQuery } from './client.ts';
 import { Saves, STORAGE_NOTE, exportGame } from './screens/Saves.tsx';
 import * as storage from './storage.ts';
@@ -35,7 +35,7 @@ const MODE_LAYERS: Record<Mode, LayerName[]> = {
   Events: ['territory', 'names'], Economic: ['territory', 'names', 'routes'], Overlay: []
 };
 const OVERLAYS: [LayerName, string][] = [['build', 'Build Tasks'], ['defence', 'Defence'], ['population', 'Population'], ['range', 'Range'], ['paths', 'Ship Paths'], ['bonus', 'System Bonus'], ['names', 'System Names'], ['territory', 'Territory'], ['routes', 'Trade Routes']];
-type ScreenName = 'overview' | 'technology' | 'forces' | 'saves' | 'treasury' | 'standing';
+type ScreenName = 'overview' | 'technology' | 'forces' | 'saves' | 'treasury' | 'standing' | 'cheats';
 const SCREENS: [ScreenName, string, string][] = [['overview', 'Systems', 'Systems'], ['technology', 'Technology', 'Research'], ['forces', 'Task forces', 'Forces'], ['saves', 'Saves', 'Saves']];
 /** Screens of later phases, shown so the player knows where they will be. */
 const LATER = ['Diplomacy', 'Intelligence'];
@@ -320,6 +320,7 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
           <button className="btn" onClick={() => { closeAll(); setReport(true); }}>Turn report</button>
           <button className="btn" onClick={() => { closeAll(); setScreen('treasury'); }}>Spend credits</button>
           <button className="btn" onClick={() => { closeAll(); setScreen('standing'); }}>Standing</button>
+          <button className="btn" onClick={() => { closeAll(); setScreen('cheats'); }}>Cheats (testing)</button>
           <Report events={events} />
           <InstallHint title={meta.title} />
           <div className="panel">
@@ -340,6 +341,7 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
       {screen === 'forces' ? <ForceList rev={snap.rev} onClose={() => setScreen(null)} onOpen={openForce} /> : null}
       {screen === 'saves' ? <Saves inGame onClose={() => setScreen(null)} /> : null}
       {screen === 'treasury' ? <Treasury rev={snap.rev} onClose={() => setScreen(null)} onOpen={openSystem} /> : null}
+      {screen === 'cheats' ? <Cheats credits={e.credits} onClose={() => setScreen(null)} /> : null}
       {screen === 'standing' ? <StandingSheet rev={snap.rev} onClose={() => setScreen(null)} /> : null}
       {steps ? <StepsSheet rev={snap.rev} welcome={steps === 'welcome'} onAct={onAct} onClose={() => setSteps(null)} /> : null}
       {system !== null ? <SystemScreen key={system} cell={system} rev={snap.rev} onClose={() => setSystem(null)} /> : null}

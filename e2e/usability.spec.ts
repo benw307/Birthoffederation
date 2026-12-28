@@ -158,3 +158,21 @@ test.describe('what the game tells and offers', () => {
     await shot(page, 'briefing');
   });
 });
+
+test.describe('the cheat menu', () => {
+  test.use(phone);
+  test('adds credits, and finishes construction and research when the turn ends', async ({ page }) => {
+    await start(page, { seed: 1 });
+    await page.getByRole('button', { name: 'Menu' }).tap();
+    await page.getByRole('button', { name: 'Cheats (testing)' }).tap();
+    const screen = page.getByTestId('screen-cheats');
+    await screen.getByRole('button', { name: '+100,000' }).tap();
+    await expect(screen).toContainText('101,000');
+    await screen.getByTestId('cheat-build').tap();
+    await expect(screen.getByRole('status')).toContainText('finishes when you end the turn');
+    await screen.getByTestId('cheat-research').tap();
+    await expect(screen.getByRole('status')).toContainText('gains a level');
+    expect(await screen.locator('button').evaluateAll(list => list.filter(b => b.getBoundingClientRect().width < 44 || b.getBoundingClientRect().height < 44).length)).toBe(0);
+    await page.screenshot({ path: 'test-results/advice-cheats.png' });
+  });
+});

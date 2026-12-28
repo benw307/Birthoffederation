@@ -180,6 +180,8 @@ export type Action =
   | { a: 'feed'; cell: number; buy: boolean }
   | { a: 'goal'; key: string | null }
   | { a: 'stepsOff' }
+  /** The testing cheat menu. */
+  | { a: 'cheat'; what: 'credits' | 'build' | 'research'; amount?: number }
   | { a: 'focus'; cell: number; focus: string | null }
   | { a: 'switch'; cell: number; item: number; on: boolean }
   | { a: 'order'; fleet: number; order: string; cell: number; arg?: number; liberate?: boolean }

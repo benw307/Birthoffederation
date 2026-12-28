@@ -110,3 +110,29 @@ export function Treasury({ rev, onClose, onOpen }: { rev: number; onClose: () =>
     </Screen>
   );
 }
+
+/** For testing: more credits, or everything under way finished at the end of this turn. */
+export function Cheats({ credits, onClose }: { credits: number; onClose: () => void }) {
+  const [said, setSaid] = useState('');
+  const cheat = (what: 'credits' | 'build' | 'research', done: string, amount?: number) =>
+    void client.act({ a: 'cheat', what, ...amount !== undefined && { amount } }).then(e => setSaid(e ?? done));
+  return (
+    <Screen id="cheats" title="Cheats" sub="For testing" onClose={onClose}>
+      {said ? <p className="alert" role="status">{said}</p> : null}
+      <div className="panel">
+        <h2>Credits <em>{credits.toLocaleString('en-US')}</em></h2>
+        <div className="acts">{[1000, 10000, 100000].map(n => <button key={n} className="btn pri" onClick={() => cheat('credits', `${n.toLocaleString('en-US')} credits added.`, n)}>+{n.toLocaleString('en-US')}</button>)}</div>
+      </div>
+      <div className="panel">
+        <h2>Construction</h2>
+        <p className="note">The first item in every build queue is ready when you end the turn. A ship still needs a shipyard, and dilithium if it uses it.</p>
+        <button className="btn pri" data-testid="cheat-build" onClick={() => cheat('build', 'Everything under construction finishes when you end the turn.')}>Finish all construction</button>
+      </div>
+      <div className="panel">
+        <h2>Research</h2>
+        <p className="note">Every field with a share of your research gains a level when you end the turn.</p>
+        <button className="btn pri" data-testid="cheat-research" onClick={() => cheat('research', 'Every researched field gains a level when you end the turn.')}>Finish all research</button>
+      </div>
+    </Screen>
+  );
+}

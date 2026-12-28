@@ -260,6 +260,7 @@ export class Host {
         return give({ t: 'sliders', sliders: g.sliders }, 'Those shares are not allowed.');
       }
       case 'stepsOff': this.steps.off = true; return;
+      case 'cheat': return give({ t: 'cheat', what: a.what, ...a.amount !== undefined && { amount: a.amount } }, 'That cheat is not allowed.');
       case 'focus': return give({ t: 'governor', sys: sys(a.cell).id, focus: a.focus }, 'No such focus.');
       case 'switch': return give({ t: 'switch', sys: sys(a.cell).id, item: a.item, on: a.on }, 'That cannot be switched.');
       case 'order': {
