@@ -1,8 +1,8 @@
 // Puts battles, invasions and bombardment onto the map.
 import { CIVS, ITEMS, NE, R, TAB, NC } from './data.ts';
-import { stream } from './rng.ts';
-import { fight, makeShip, autoPolicy, fixedPolicy } from './battle.ts';
-import type { Side, BOrder, BShip } from './battle.ts';
+import { stream, mix } from './rng.ts';
+import { makeShip, autoPolicy, fixedPolicy, makeMelee, choose, round, result, fortune, allowed } from './battle.ts';
+import type { Side, BOrder, BShip, Choice, Melee } from './battle.ts';
 import { cell, civOf, civIndex, cloakOf, hostile, isEmpire, neighbors, output, setOwner, supply, sysAt, trait, isWarship, status, WAR, SUBJUGATED, relMake } from './state.ts';
 import { event } from './morale.ts';
 import { remember } from './diplomacy.ts';
@@ -33,13 +33,154 @@ function retreatStep(S: State, f: Fleet, foe: Power) {
   f.x = c % S.w; f.y = (c - f.x) / S.w; f.order = null;
 }
 
-function battle(S: State, p: Power, q: Power, x: number, y: number) {
+// ---- one battle, stepped round by round. Auto-resolve and the player's battle screen share this code.
+
+/** Orders for a side's groups, by group number. */
+export type BattleOrders = Record<number, Choice>;
+export type BattleState = Melee & {
+  sector: number; turn: number; powers: [Power, Power]; tactics: (BOrder | null)[]; rng: number;
+  start: string; // fingerprint of the starting forces
+  log: (BattleOrders | null)[][]; // what each side was told, round by round; null means automatic
+};
+
+const armed = (ships: BShip[]) => ships.some(s => s.group !== 3 && (s.beamN || s.torpN));
+
+/** The battle between two powers in a sector as the state stands, or null if there is nothing to fight. */
+export function setupBattle(S: State, p: Power, q: Power, x: number, y: number): BattleState | null {
   const a = sideAt(S, p, x, y, q), b = sideAt(S, q, x, y, p);
-  if (!a.ships.length || !b.ships.length) return;
   // two sides with no weapons between them have nothing to resolve
-  if (![...a.ships, ...b.ships].some(s => s.group !== 3 && (s.beamN || s.torpN))) return;
-  const sizeA = a.ships.length, sizeB = b.ships.length;
-  const res = fight(a, b, stream(S.rand, 'combat'));
+  if (!a.ships.length || !b.ships.length || (!armed(a.ships) && !armed(b.ships))) return null;
+  const sector = cell(S, x, y), tactics = [p, q].map(v => isEmpire(v) ? S.empires[v].tactics as BOrder | null : null);
+  const start = JSON.stringify([tactics, [a, b].map(s => [s.attackPct, s.acceptsHail, s.ships.map(v => [v.ref, v.d, v.hull, v.acc, v.cloak])])]);
+  // the battle's own generator, so it does not depend on which other battles happen or how they are fought
+  const holder = { rng: mix(S.seed, S.turn, sector, p, q) };
+  const melee = makeMelee(a, b, stream(holder, 'rng'));
+  return { ...melee, sector, turn: S.turn, powers: [p, q], tactics, rng: holder.rng, start, log: [] };
+}
+
+const policyOf = (battle: BattleState, side: number) => battle.tactics[side] ? fixedPolicy(battle.tactics[side]!) : autoPolicy;
+
+/** What the computer would order for a side this round. */
+export function autoOrders(battle: BattleState, side: number): BattleOrders {
+  const out: BattleOrders = {};
+  choose(battle, side, policyOf(battle, side)).forEach((c, i) => { if (c) out[i] = c; });
+  return out;
+}
+
+export function battleOrdersLegal(battle: BattleState, side: number, orders: BattleOrders): boolean {
+  if (battle.done || (side !== 0 && side !== 1) || !orders || typeof orders !== 'object') return false;
+  const here = (s: number, i: number) => !!battle.groups[s][i] && battle.groups[s][i].alive > 0 && !battle.groups[s][i].left;
+  return Object.entries(orders).every(([key, c]) => {
+    const i = Number(key);
+    if (!Number.isInteger(i) || i < 0 || i > 4 || !here(side, i) || !c || !allowed(i).includes(c.order)) return false;
+    if (c.target === undefined || c.target === -1) return true;
+    return Number.isInteger(c.target) && c.target >= 0 && c.target < 5 && here(1 - side, c.target) && !battle.groups[1 - side][c.target].cloaked;
+  });
+}
+
+/** One round in place. A side given null or nothing fights automatically. */
+function advance(battle: BattleState, ordersBySide: (BattleOrders | null | undefined)[], rand = stream(battle, 'rng')) {
+  const choices = [0, 1].map(s => {
+    const o = ordersBySide[s];
+    return o ? [0, 1, 2, 3, 4].map(i => o[i]) : choose(battle, s, policyOf(battle, s));
+  });
+  round(battle, choices, rand);
+}
+
+/**
+ * Resolves one round and returns the new battle; the one passed in is not changed.
+ * A side given no orders fights automatically. A group left out of a side's orders keeps its last order.
+ */
+export function stepBattle(battle: BattleState, ordersBySide: (BattleOrders | null | undefined)[] = []): BattleState {
+  for (let s = 0; s < 2; s++) {
+    const o = ordersBySide[s];
+    if (o && !battle.done && !battleOrdersLegal(battle, s, o)) throw new Error(`illegal battle orders for side ${s}`);
+  }
+  const next = structuredClone(battle);
+  if (next.done) return next;
+  next.log.push([0, 1].map(s => ordersBySide[s] ? structuredClone(ordersBySide[s]!) : null));
+  advance(next, ordersBySide);
+  return next;
+}
+
+export type BattleForecast = { win: [number, number]; draw: number; lost: [number, number] };
+/**
+ * Chances and expected losses from this point, holding the given orders (a side given none fights automatically).
+ * It rolls its own dice and its own fortune, so it cannot give away how the real battle will go.
+ */
+export function forecast(battle: BattleState, ordersBySide: (BattleOrders | null | undefined)[] = [], runs: number = R.battle.forecastRuns): BattleForecast {
+  let w0 = 0, w1 = 0, l0 = 0, l1 = 0;
+  const before = result(battle).lost, seed = mix(0x0f0ca57, battle.turn, battle.sector, battle.round);
+  const { log, ...rest } = battle;
+  for (let i = 0; i < runs; i++) {
+    const copy = structuredClone(rest) as BattleState;
+    copy.rng = mix(seed, i);
+    const rand = stream(copy, 'rng');
+    copy.luck = copy.attackPct.map(a => fortune(a, rand));
+    while (!copy.done) advance(copy, ordersBySide, rand);
+    const r = result(copy);
+    if (r.winner === 0) w0++; else if (r.winner === 1) w1++;
+    l0 += r.lost[0] - before[0]; l1 += r.lost[1] - before[1];
+  }
+  const pct = (n: number) => Math.floor(n * 100 / runs);
+  return { win: [pct(w0), pct(w1)], draw: pct(runs - w0 - w1), lost: [Math.round(l0 * 10 / runs) / 10, Math.round(l1 * 10 / runs) / 10] };
+}
+
+/** The hostile pairs in each contested sector, in the order they fight. */
+function meetings(S: State): [number, Power, Power][] {
+  const spots = new Map<number, Set<Power>>();
+  const add = (x: number, y: number, p: Power) => { const c = cell(S, x, y); let s = spots.get(c); if (!s) spots.set(c, s = new Set()); s.add(p); };
+  for (const f of S.fleets) add(f.x, f.y, f.owner);
+  for (const o of S.outposts) add(o.x, o.y, o.owner);
+  for (const s of S.systems) if (s.batteries.length && s.owner >= 0 && spots.has(cell(S, s.x, s.y))) add(s.x, s.y, s.owner);
+  const out: [number, Power, Power][] = [];
+  for (const c of [...spots.keys()].sort((a, b) => a - b)) {
+    const powers = [...spots.get(c)!].sort((a, b) => a - b);
+    for (let i = 0; i < powers.length; i++) for (let j = i + 1; j < powers.length; j++)
+      if (hostile(S, powers[i], powers[j])) out.push([c, powers[i], powers[j]]);
+  }
+  return out;
+}
+
+/** The battles in a state that involve a human player. */
+export function playerBattles(S: State): { sector: number; powers: [Power, Power] }[] {
+  return meetings(S).filter(([c, p, q]) => (S.humans.includes(p) || S.humans.includes(q)) && setupBattle(S, p, q, c % S.w, Math.floor(c / S.w)))
+    .map(([c, p, q]) => ({ sector: c, powers: [p, q] }));
+}
+
+/** Starts the battle in a sector (cell index y * width + x). `against` picks one pair when three powers meet. */
+export function startBattle(S: State, sectorId: number, against?: Power): BattleState | null {
+  for (const [c, p, q] of meetings(S)) {
+    if (c !== sectorId || (against !== undefined && p !== against && q !== against)) continue;
+    if (!S.humans.includes(p) && !S.humans.includes(q)) continue;
+    const battle = setupBattle(S, p, q, c % S.w, Math.floor(c / S.w));
+    if (battle) return battle;
+  }
+  return null;
+}
+
+/**
+ * Fights a battle out. A battle the player fought is replayed from their orders, so only legal orders count and
+ * only for human sides; rounds they did not play are automatic.
+ */
+function resolve(S: State, battle: BattleState, played: BattleState[]) {
+  const mine = played.find(b => b.turn === battle.turn && b.sector === battle.sector && b.powers[0] === battle.powers[0] && b.powers[1] === battle.powers[1] && b.start === battle.start);
+  for (const entry of mine?.log ?? []) {
+    if (battle.done) break;
+    advance(battle, [0, 1].map(s => {
+      const o = entry[s];
+      return o && S.humans.includes(battle.powers[s]) && battleOrdersLegal(battle, s, o) ? o : null;
+    }));
+  }
+  while (!battle.done) advance(battle, []);
+  return result(battle);
+}
+
+function battle(S: State, p: Power, q: Power, x: number, y: number, played: BattleState[]) {
+  const bt = setupBattle(S, p, q, x, y);
+  if (!bt) return;
+  const start = bt.groups.map(side => side.flatMap(g => g.ships.map(s => s.ref)));
+  const res = resolve(S, bt, played);
   S.stats.battles++;
   const sys = sysAt(S, x, y), outpostsBefore = S.outposts.length;
   S.log.push({ e: p, k: 'battle', at: sys ? sys.id : -1 });
@@ -54,8 +195,7 @@ function battle(S: State, p: Power, q: Power, x: number, y: number) {
     }
     S.outposts = S.outposts.filter(o => !(o.owner === side && o.x === x && o.y === y && !left.has(o.id)));
     if (sys && sys.owner === side && sys.batteries.length) {
-      const sideShips = s === 0 ? a.ships : b.ships;
-      const dead = sideShips.filter(sh => sh.ref < 0 && !left.has(sh.ref)).length;
+      const dead = start[s].filter(ref => ref < 0 && !left.has(ref)).length;
       sys.batteries.splice(0, dead);
     }
     const goneRefs = new Set(res.gone[s].map(sh => sh.ref));
@@ -64,7 +204,7 @@ function battle(S: State, p: Power, q: Power, x: number, y: number) {
   if (S.outposts.length !== outpostsBefore) S.supplyVer++;
   if (res.winner >= 0) {
     const win = res.winner === 0 ? p : q, lose = res.winner === 0 ? q : p;
-    const major = Math.min(sizeA, sizeB) >= R.morale.majorBattleShips;
+    const major = Math.min(start[0].length, start[1].length) >= R.morale.majorBattleShips;
     event(S, win, major ? 'winMajor' : 'winBattle', major ? 0 : trait(S, win, 'battleWinMorale'));
     event(S, lose, major ? 'loseMajor' : 'loseBattle');
   }
@@ -72,17 +212,9 @@ function battle(S: State, p: Power, q: Power, x: number, y: number) {
   removeEmpty(S);
 }
 
-export function battlePhase(S: State) {
-  const spots = new Map<number, Set<Power>>();
-  const add = (x: number, y: number, p: Power) => { const c = cell(S, x, y); let s = spots.get(c); if (!s) spots.set(c, s = new Set()); s.add(p); };
-  for (const f of S.fleets) add(f.x, f.y, f.owner);
-  for (const o of S.outposts) add(o.x, o.y, o.owner);
-  for (const s of S.systems) if (s.batteries.length && s.owner >= 0 && spots.has(cell(S, s.x, s.y))) add(s.x, s.y, s.owner);
-  for (const c of [...spots.keys()].sort((a, b) => a - b)) {
-    const powers = [...spots.get(c)!].sort((a, b) => a - b);
-    for (let i = 0; i < powers.length; i++) for (let j = i + 1; j < powers.length; j++)
-      if (hostile(S, powers[i], powers[j])) battle(S, powers[i], powers[j], c % S.w, Math.floor(c / S.w));
-  }
+export function battlePhase(S: State, played: BattleState[] = []) {
+  // fleets that retreat during this phase do not start new battles until next turn
+  for (const [c, p, q] of meetings(S)) if (hostile(S, p, q)) battle(S, p, q, c % S.w, Math.floor(c / S.w), played);
 }
 
 export const groundDefense = (S: State, sys: System): number =>

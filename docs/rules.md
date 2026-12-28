@@ -25,7 +25,7 @@ Where this file and `docs/spec.md` disagree, this file wins, because the owner m
 - **Names:** star names from BotF2's `StarNames` list, nebula names from `NebulaNames`. Home systems and minor race homes use their BotF2 home system layouts.
 - **Starts:** the five empires start in their own region, at least 30% of the map width apart *(tune)*. Regenerate if any two starts differ by more than 10% in "start worth": the summed max population and specials within 4 sectors.
 - **Visibility:** unknown, charted (seen once, shown as last known) and observed (inside current scan range). Scan range comes from systems, outposts, stations and ships (`sensorRange`, `scanPower`). Cloaked ships are hidden unless the observer's scan power at that sector beats the cloak strength.
-- **Supply range (1999 rule):** ships can only move within range of the owner's systems and outposts. Short range is 2 sectors, medium 4 and long 6 *(tune)*. Propulsion tech raises the range class (levels 0, 4, 8). Range is a precomputed per-empire distance map, updated only when a system or outpost changes hands.
+- **Supply range (1999 rule):** ships can only move within range of the owner's systems and outposts. Short range is 3 sectors, medium 4 and long 6 *(tune)*. Propulsion tech raises the range class (levels 0, 4, 8). Range is a precomputed per-empire distance map, updated only when a system or outpost changes hands.
 
 ## 3. Systems, population and facilities
 
@@ -41,6 +41,7 @@ This is the 1999 model with BotF2's numbers.
 - **Research** and **intelligence** points are pooled empire-wide.
 - **Credits** are the only stockpile. Each turn a system pays `pop × moraleFactor` in tax *(tune)*, plus trade income. Credits pay for maintenance, buying builds outright (1999 "buy": cost × 2 if the queue item has no progress, scaled down as it progresses *(tune)*), gifts, bribes and minor race membership.
 - **Dilithium:** ships with a BotF2 `dilithium` cost can only be built in a system that has a Dilithium bonus or a trade route to one *(tune)*. Raw materials and deuterium from BotF2 are folded into build cost for now.
+- **Colony ships** cost 60% of their BotF2 build cost *(tune)*, so expansion keeps pace.
 - **Buildings:** BotF2's 308 buildings, with their `bonuses`, `restrictions` (OnePerSystem, OnePerEmpire, HomeSystem, NativeSystem, planet-type needs) and `energyCost`. Only bonus types the engine supports are active. The first set is Food, Industry, Energy, Research and Intelligence, plus their Percent forms, Morale, MoraleEmpireWide, Credits, PercentCredits, TradeRoutes, ScanRange, PercentGroundDefense, PlanetaryShielding, GrowthRate and MaxPopulationPerMoonSize. Unsupported bonus types are listed in the data report so nothing silently does nothing.
 - **Build queue:** one item builds at a time per system, with a queue behind it. Items are facilities, facility upgrades, buildings, ships (needs a shipyard), orbital batteries, shields and outposts or stations (built by a construction ship on site).
 - **Governor:** a system can be left to a governor that keeps food fed, then follows one focus: industry, research, credits, intel, or defense. Governors make the same orders a player could. This addresses the 1999 complaint that chores grow with the empire.
@@ -51,6 +52,7 @@ This is the 1999 model with BotF2's numbers.
 - Morale starts at the BotF2 base (110) and drifts 1 point a turn toward the empire's base (BotF2 `MoraleDriftRate`). Drift applies only in turns where nothing else changed it.
 - Events shift morale by the per-empire `MoraleEventResults` table: battle won or lost, system colonized, conquered, lost, treaty signed, war declared and so on. Buildings add their Morale bonuses.
 - **Effect on output:** Rebellious −50% and revolt after 3 turns (the system becomes independent), Defiant −30%, Disgruntled −15%, Apathetic −5%, Content 0, Pleased +5%, Devoted +10%, Loyal +15%, Fanatic +20% *(tune)*.
+- **Cascade damping:** losing the capital applies its empire-wide morale hit once, not every turn. A revolt lowers morale only in systems within 4 sectors, by the ConquerSystem loss. Without this, one lost capital could make an 18-system empire collapse in 20 turns.
 - Every change is logged with its cause, and the system panel shows the causes.
 
 ## 5. Research
@@ -65,14 +67,14 @@ This is the 1999 model with BotF2's numbers.
 
 - **Designs** come from BotF2's 182 ships, filtered to each empire's tech tree. Stats used: buildCost, maintenanceCost, crew, hullStrength, shieldStrength, shieldRecharge, beamType (count, damage, refire%), torpedoType (count, damage), speed, range, maneuverability, scanPower, sensorRange, scienceAbility, cloakStrength where present, interceptAbility, evacuationLimit and workCapacity.
 - **Roles** use BotF2's `shipType`: Scout, Colony, Construction, Transport, Science, Medical, FastAttack, Cruiser, StrikeCruiser, HeavyCruiser and Command.
-- **Fleets:** ships in the same sector can join a fleet. A fleet moves at its slowest ship's speed, in sectors per turn, 8-way on the grid, and only inside supply range. Up to 12 ships per fleet *(tune)*. There is no hard cap on fleet count, but maintenance grows with numbers (below), and the AI is capped by evaluation budget, not by fleet count.
+- **Fleets:** ships in the same sector can join a fleet. A fleet moves at its slowest ship's speed, in sectors per turn, 8-way on the grid, and only inside supply range. Up to 12 ships per fleet and 24 fleets per power *(tune)*. At the cap, a new ship joins a fleet in its system or waits at the yard.
 - **Orders**, which persist until done, failed or needing a decision: Move, Patrol (Guard), Explore, Colonize, Build Station, Raid (blockade trade), Escort, Invade/Bombard, Survey (science ship), Cloak and Decloak.
 - **Maintenance:** each ship and building costs its BotF2 `maintenanceCost` in credits each turn. If credits run out, nothing new can be bought and morale falls by 1 a turn empire-wide *(tune)*.
 - **Experience:** ships gain experience in battle. The ranks (Green, Regular, Veteran, Elite, Legendary), accuracy (0.5 to 1.0) and damage control (1.0 to 0.25) come from BotF2's `ShipTables`.
 
 ## 7. Battles
 
-A battle starts when hostile fleets (at war, or one side raiding) are in the same sector at the end of movement. Systems with orbital batteries or stations join their owner's side. The rules are the same on every device; only the layout changes.
+Each battle has its own generator from the game seed, turn, sector and the two powers. A battle starts when hostile fleets (at war, or one side raiding) are in the same sector at the end of movement. Systems with orbital batteries or stations join their owner's side. The rules are the same on every device; only the layout changes.
 
 ### Structure
 
@@ -87,8 +89,8 @@ Each round, each group gets one order. Orders persist until changed, so a player
 | Order (1999 name) | Distance effect | Fire | Evasion | Notes |
 |---|---|---|---|---|
 | Engage (Charge) | moves one band closer to its target | full | normal | the default |
-| Strafe (Flyby) | dashes to Close this round, back to Medium next | full at Close, then none | +20% | hit and run |
-| Harry (Circle) | holds Medium | 75% | +30% | rewards maneuverability |
+| Strafe (Flyby) | dashes to Close this round, back to Medium next | full at Close, then none | +30% | hit and run |
+| Harry (Circle) | holds Medium | 86% | +35% | rewards maneuverability |
 | Assault | moves one band closer to stations or batteries | full, at stations and batteries only | normal | breaks system defenses |
 | Evade | holds or opens distance | none | +50% | shields recharge double |
 | Retreat | opens distance | none | +40% | leaves after surviving 2 rounds; ships slower than the fastest pursuer need 3 |
@@ -120,7 +122,7 @@ Support and Stations groups can only Evade, Retreat (support only) or Hail. Stat
 
 ### Forecast and auto-resolve
 
-- **Forecast:** before the player commits, the game simulates 200 battles with the current orders and shows the win chance and likely losses. Over 10,000 battles, a forecast must be within 5 points of the real win rate.
+- **Forecast:** before the player commits, the game simulates 1,000 battles with the current orders and shows the win chance and likely losses. Over 10,000 battles, a forecast must be within 5 points of the real win rate.
 - **Auto-resolve:** AI battles always auto-resolve, and so do player battles when the player chooses it. Auto-resolve uses the AI's order policy and is the same code path.
 
 ### Balance checks (tests)
@@ -204,7 +206,7 @@ The owner hasn't decided on the endgame yet ("I'll get back to you"). Until they
 - **Conquest:** the empire that eliminates every rival, or holds 60% of all population for 10 turns *(tune)*.
 - **Alliance:** every surviving empire is in a Full Alliance with the winner, and the winner has Membership with at least half of the surviving minor races.
 - **Score:** with a turn limit set (default 400 *(tune)*), the highest score wins. The score is population, systems, research levels, credits and members.
-- **Surrender:** an AI empire below 10% of the leader's strength for 15 turns asks to join its most trusted neighbor (from the spec).
+- **Surrender:** an AI empire below 10% of the leader's strength (strength = population / 2 + fleet attack, *(tune)*) for 15 turns asks to join its most trusted neighbor (from the spec).
 
 The spec's later Endgame check (90% of AI-only games end before turn 240, and no victory path above 45% of wins) is kept as a target. The values will be tuned once the owner sets the endgame.
 

@@ -69,6 +69,8 @@ const items = keys.map(k => {
     });
   }
   if (kind === 'ship') Object.assign(it, { role: o.shipType, group: R.roleGroups[o.shipType], speed: o.speed ?? 2, man: o.maneuverability ?? 1, sci: o.scienceAbility ?? 0, cloak: o.cloakStrength ?? 0, work: o.workCapacity ?? 0, dil: o.dilithium ? 1 : 0 });
+  // expansion pace is tuned here rather than in the converted data
+  if (kind === 'ship' && o.shipType === 'Colony') it.cost = Math.floor(it.cost * R.economy.colonyShipCostPct / 100);
   if (kind === 'battery') it.energy = o.unitEnergyCost ?? 0;
   if (kind === 'yard') it.energy = (o.energyCost ?? 0) + (o.buildSlotEnergyCost ?? 0);
   if (kind === 'building') {

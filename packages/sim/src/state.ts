@@ -193,6 +193,14 @@ export function buyCost(S: State, sys: System): number {
 
 // ---- ships and fleets
 export const design = (i: number): Item => ITEMS[i];
+export const fleetCount = (S: State, p: Power) => S.fleets.reduce((n, f) => n + (f.owner === p && f.ships.length ? 1 : 0), 0);
+/** Where a new ship at a sector goes: its own fleet while the fleet limit allows, else a fleet there with room. */
+export function fleetSlot(S: State, p: Power, x: number, y: number): Fleet | 'new' | null {
+  if (fleetCount(S, p) < R.fleet.maxFleets) return 'new';
+  return S.fleets.find(f => f.owner === p && f.x === x && f.y === y && f.ships.length > 0 && f.ships.length < R.fleet.cap) ?? null;
+}
+/** True when a power can hold no more ships at all. */
+export const fleetsFull = (S: State, p: Power) => S.fleets.reduce((n, f) => n + (f.owner === p ? f.ships.length : 0), 0) >= R.fleet.maxFleets * R.fleet.cap;
 export const fleetSpeed = (f: Fleet) => Math.min(...f.ships.map(s => ITEMS[s.d].speed!));
 export const hasRole = (f: Fleet, role: string) => f.ships.some(s => ITEMS[s.d].role === role);
 export const isWarship = (i: number) => ITEMS[i].kind === 'ship' && ITEMS[i].group! < 3;

@@ -1,7 +1,7 @@
 import { ITEMS, NE, R, NC } from './data.ts';
 import { allowed } from './battle.ts';
 import { MINOR_KINDS, EMPIRE_KINDS, accept, declareWar, remember } from './diplomacy.ts';
-import { buyCost, canQueue, cell, cloakOf, hasRole, isEmpire, itemCost, rel, relMake, status, supply, sysAt, trait, WAR, ALLIANCE, SUBJUGATED, MEMBERSHIP } from './state.ts';
+import { buyCost, canQueue, cell, cloakOf, hasRole, isEmpire, itemCost, rel, relMake, status, supply, fleetCount, fleetSlot, fleetsFull, sysAt, trait, WAR, ALLIANCE, SUBJUGATED, MEMBERSHIP } from './state.ts';
 import { event } from './morale.ts';
 import type { State, Order, Power } from './types.ts';
 
@@ -41,18 +41,23 @@ export function legal(S: State, p: Power, o: Order): boolean {
     }
     case 'split': {
       const f = fleet(o.fleet);
-      return !!f && o.ships.length > 0 && o.ships.length < f.ships.length && new Set(o.ships).size === o.ships.length && o.ships.every(id => f.ships.some(s => s.id === id));
+      return !!f && fleetCount(S, p) < R.fleet.maxFleets && o.ships.length > 0 && o.ships.length < f.ships.length && new Set(o.ships).size === o.ships.length && o.ships.every(id => f.ships.some(s => s.id === id));
     }
     case 'scrap': { const f = fleet(o.fleet); return !!f && f.ships.some(s => s.id === o.ship); }
     case 'queue': {
       const s = system(o.sys);
       if (!s || !Array.isArray(o.queue) || o.queue.length > R.economy.queueMax) return false;
       // the first item must be buildable now; later ones may wait on earlier ones
-      return !o.queue.length || canQueue(S, s, o.queue[0]);
+      if (!o.queue.length) return true;
+      const head = o.queue[0];
+      if (head.k === 'item' && ITEMS[head.i]?.kind === 'ship' && fleetsFull(S, p)) return false;
+      return canQueue(S, s, head);
     }
     case 'buy': {
       const s = system(o.sys);
       if (!s || !isEmpire(p) || !s.queue.length || !canQueue(S, s, s.queue[0])) return false;
+      const q = s.queue[0];
+      if (q.k === 'item' && ITEMS[q.i].kind === 'ship' && !fleetSlot(S, p, s.x, s.y)) return false;
       return !S.empires[p].broke && S.empires[p].credits >= buyCost(S, s);
     }
     case 'workers': {

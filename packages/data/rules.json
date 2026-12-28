@@ -25,17 +25,17 @@
   "wheel": ["Terran", "Oceanic", "Arctic", "Barren", "Volcanic", "Desert", "Jungle"],
   "wheelRatings": ["Ideal", "Comfortable", "Marginal", "Hostile"],
   "startLevel": "Early",
-  "supplyRange": [[0, 2], [4, 4], [8, 6]],
+  "supplyRange": [[0, 3], [4, 4], [8, 6]],
   "roleGroups": { "Command": 0, "HeavyCruiser": 0, "Cruiser": 1, "StrikeCruiser": 1, "FastAttack": 2, "Scout": 3, "Colony": 3, "Construction": 3, "Transport": 3, "Science": 3, "Medical": 3 },
   "economy": {
     "popPerWorker": 10, "foodPer10Pop": 10, "foodStoreTurns": 10, "startPopPct": 60, "minorPopPct": 60,
-    "taxPct": 40, "buyMult": 2, "queueMax": 5,
+    "taxPct": 40, "buyMult": 2, "queueMax": 5, "colonyShipCostPct": 60,
     "starveFactorPct": 10,
     "startFacilities": [0, 6, 4, 3, 1],
     "colonyFacilities": [2, 1, 1, 0, 0],
     "startCredits": 1000, "maxBatteries": 4, "minorShips": 3, "energyMargin": 0
   },
-  "fleet": { "cap": 12, "startShips": ["Scout", "Scout", "Colony"] },
+  "fleet": { "cap": 12, "maxFleets": 24, "startShips": ["Scout", "Scout", "Colony"] },
   "morale": {
     "min": 0, "max": 220,
     "effects": { "Rebellious": -50, "Defiant": -30, "Disgruntled": -15, "Apathetic": -5, "Content": 0, "Pleased": 5, "Devoted": 10, "Loyal": 15, "Fanatic": 20 },
@@ -56,8 +56,8 @@
     "fortunePct": 45,
     "orders": {
       "engage": { "move": 1, "fire": 100, "evasion": 0 },
-      "strafe": { "move": 1, "fire": 100, "evasion": 20 },
-      "harry": { "move": 0, "fire": 75, "evasion": 30 },
+      "strafe": { "move": 1, "fire": 100, "evasion": 30 },
+      "harry": { "move": 0, "fire": 86, "evasion": 35 },
       "assault": { "move": 1, "fire": 100, "evasion": 0 },
       "evade": { "move": 0, "fire": 0, "evasion": 50 },
       "retreat": { "move": -1, "fire": 0, "evasion": 40 },
@@ -71,8 +71,8 @@
   "diplomacy": {
     "startRegard": 500, "startTrust": 500, "treatyTurns": 40, "memoryDecayPct": 3, "maxProposals": 2,
     "thresholds": { "nonAggression": 500, "openBorders": 550, "trade": 480, "researchPact": 600, "defensiveAlliance": 750, "fullAlliance": 880, "affiliation": 700, "membership": 900, "ceaseFire": 350, "warPact": 700, "friendship": 600 },
-    "bribeCost": 1000, "giftCredits": 500, "giftRegard": 25, "maxGiftRegard": 500, "warRatioPct": 130, "peaceRatioPct": 60, "firstWarTurn": 40
+    "bribeCost": 1000, "giftCredits": 500, "giftRegard": 25, "maxGiftRegard": 500, "warRatioPct": 150, "peaceRatioPct": 60, "firstWarTurn": 95
   },
-  "victory": { "turnLimit": 400, "popPct": 60, "popTurns": 10, "surrenderPct": 10, "surrenderTurns": 15 },
-  "ai": { "budget": 2000, "postureEvery": 10, "influenceEvery": 5, "maxFronts": 6, "maxTargets": 12, "upkeepPct": 50, "systemsPerYard": 5, "scouts": 2, "colonyShips": 2, "attackRatioPct": 120 }
+  "victory": { "turnLimit": 400, "popPct": 60, "popTurns": 10, "surrenderPct": 10, "surrenderTurns": 15, "surrenderPopDivisor": 2 },
+  "ai": { "budget": 2000, "postureEvery": 10, "influenceEvery": 5, "maxFronts": 6, "maxTargets": 12, "upkeepPct": 50, "systemsPerYard": 5, "scouts": 2, "transports": 1, "raidWithFleets": 2, "outpostWhenFree": 10, "colonyShips": 2, "developTurns": 12, "developTurnsExpanding": 5, "reserve": 800, "attackRatioPct": 150 }
 }

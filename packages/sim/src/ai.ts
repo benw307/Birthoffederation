@@ -2,8 +2,9 @@
 // produces orders that legal() accepts. Cost is bounded by an evaluation budget, never by time.
 import { ITEMS, NE, R } from './data.ts';
 import { mix, rng } from './rng.ts';
-import { available, basePop, cell, cheb, civOf, cloakOf, fleetPower, hasRole, hasYard, hasFuel, isEmpire, isWarship, rel, status, supply, supplyRange, shipPower, canBuildItem, output, buyCost, canQueue, WAR, NEUTRAL, NONAGGRESSION, FRIENDSHIP, AFFILIATION, DEFENSE, MEMBERSHIP, ALLIANCE } from './state.ts';
+import { available, basePop, cell, cheb, civOf, cloakOf, fleetPower, hasRole, hasYard, hasFuel, isEmpire, isWarship, rel, status, supply, supplyRange, shipPower, canBuildItem, output, itemCost, buyCost, canQueue, WAR, NEUTRAL, NONAGGRESSION, FRIENDSHIP, AFFILIATION, DEFENSE, MEMBERSHIP, ALLIANCE } from './state.ts';
 import { sight, visibleFleet } from './movement.ts';
+import { pickBuild } from './governor.ts';
 import { regard, strength, judge } from './diplomacy.ts';
 import { legal } from './orders.ts';
 import type { State, System, Fleet, Order, Power } from './types.ts';
@@ -99,7 +100,7 @@ export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 
   const room = () => upkeep * 100 < E.income * A.upkeepPct || (E.credits > 5000 && upkeep < E.income);
   const have = { Colony: count('Colony'), Scout: count('Scout'), Construction: count('Construction'), Transport: count('Transport'), Science: count('Science') };
   const wantColony = Math.min(free.length, A.colonyShips + Math.floor(mine.length / 6));
-  const wantBuilder = free.length < 2 && mine.length >= 1 ? 1 : 0;
+  const wantBuilder = free.length < A.outpostWhenFree && mine.length >= 1 ? 1 : 0;
   const yards = byPop.filter(s => hasYard(s));
   // one shipyard for every few colonies
   if (yards.length < 1 + Math.floor(mine.length / A.systemsPerYard)) {
@@ -120,12 +121,18 @@ export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 
     if (!spend()) break;
     // finish a facility already under way before switching
     if (head && s.prog > 0) continue;
+    // develop the yard's own system while that is quick, or it never gets past its first facilities
+    const out = output(S, s), dev = pickBuild(S, s, out);
+    if (dev && dev.k !== 'item' && itemCost(S, s, dev) <= Math.max(1, out.industry) * (have.Colony < wantColony ? A.developTurnsExpanding : A.developTurns)) {
+      push({ t: 'queue', sys: s.id, queue: [dev] });
+      continue;
+    }
     let d: number | undefined;
     if (have.Colony < wantColony && (d = bestOf('Colony')) !== undefined) have.Colony++;
     else if (have.Scout < A.scouts && (d = bestOf('Scout')) !== undefined) have.Scout++;
     else if (have.Construction < wantBuilder && (d = bestOf('Construction')) !== undefined) have.Construction++;
     else if (room()) {
-      if ((atWar || posture === 'contest') && have.Transport < 2 + (mine.length >> 4) && (d = bestOf('Transport')) !== undefined) have.Transport++;
+      if (atWar && have.Transport < A.transports + (mine.length >> 4) && (d = bestOf('Transport')) !== undefined) have.Transport++;
       else {
         const war = designs.filter(i => isWarship(i) && (!ITEMS[i].dil || hasFuel(S, s)));
         // the strongest design this yard can finish in reasonable time
@@ -138,12 +145,16 @@ export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 
     if (d !== undefined && canBuildItem(S, s, d)) { if (push({ t: 'queue', sys: s.id, queue: [{ k: 'item', i: d }] })) upkeep += ITEMS[d].maint!; }
   }
   // buy what is urgent when rich
-  let purse = E.credits - 2000, spent = 0;
-  for (const s of byPop) {
+  let purse = E.credits - A.reserve, spent = 0;
+  // colony ships first
+  const urgent = (s: System) => s.queue[0]?.k === 'item' && ITEMS[(s.queue[0] as { i: number }).i].role === 'Colony' ? 0 : 1;
+  // credits are saved for ships; a system builds its own facilities soon enough
+  const ship = (s: System) => s.queue[0]?.k === 'item' && ITEMS[(s.queue[0] as { i: number }).i].kind === 'ship';
+  for (const s of [...byPop].sort((a, b) => urgent(a) - urgent(b))) {
     if (orders.some(o => o.t === 'queue' && o.sys === s.id)) continue;
-    if (purse <= 0 || !s.queue.length || !canQueue(S, s, s.queue[0]) || !spend()) continue;
+    if (purse <= 0 || !ship(s) || !canQueue(S, s, s.queue[0]) || !spend()) continue;
     const price = buyCost(S, s);
-    if (price > 0 && price * 2 < purse && push({ t: 'buy', sys: s.id })) { purse -= price; spent += price; }
+    if (price > 0 && price <= purse && push({ t: 'buy', sys: s.id })) { purse -= price; spent += price; }
   }
 
   // ---- fleets
@@ -178,7 +189,8 @@ export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 
         const v = basePop(civ, s) + (s.bonuses.includes(R.fuelResource) ? 80 : 0) - cheb(f.x, f.y, s.x, s.y) * 25;
         if (v > score) { score = v; best = s; }
       }
-      if (best && go(f, 'colonize', best.x, best.y)) claimed.add(cell(S, best.x, best.y));
+      // if what we remember is out of date the order is refused: go and look, then choose again
+      if (best && (go(f, 'colonize', best.x, best.y) || go(f, 'move', best.x, best.y))) claimed.add(cell(S, best.x, best.y));
       else go(f, 'explore', f.x, f.y);
     } else if (hasRole(f, 'Construction')) {
       if (f.order?.t === 'station') { busy.add(f.id); continue; }
@@ -223,7 +235,21 @@ export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 
   const warFleets = myFleets.filter(f => !busy.has(f.id) && f.ships.some(s => isWarship(s.d))).sort((a, b) => fleetPower(S, b) - fleetPower(S, a) || a.id - b.id);
   const taken = new Set<number>();
   const assigned: { f: Fleet; t: Target }[] = [];
+  // with fleets to spare, the weakest blockades the richest enemy world it can handle
+  let raider: Fleet | undefined;
+  if (atWar && warFleets.length >= A.raidWithFleets) {
+    const f = warFleets[warFleets.length - 1], mp = fleetPower(S, f);
+    let best: Target | null = null, score = 0, n = 0;
+    for (const t of targets) {
+      if (!t.sys || !enemy(E.known[t.sys.id]) || !sup[cell(S, t.x, t.y)] || mp * 100 < t.need * A.attackRatioPct) continue;
+      if (n++ >= A.maxTargets || !spend()) break;
+      const v = t.value * 10 / (4 + cheb(f.x, f.y, t.x, t.y));
+      if (v > score) { score = v; best = t; }
+    }
+    if (best && go(f, 'raid', best.x, best.y)) { raider = f; taken.add(cell(S, best.x, best.y)); }
+  }
   for (const f of warFleets) {
+    if (f === raider) continue;
     const mp = fleetPower(S, f);
     let best: Target | null = null, score = 0, n = 0;
     for (const t of targets) {
@@ -272,7 +298,8 @@ export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 
   for (const o of others) {
     const s = status(S, e, o.id), r = regard(S, e, o.id), theirs = seenStrength(o.id);
     if (s === WAR) { if (power * 100 < theirs * R.diplomacy.peaceRatioPct || r > 450) propose(o.id, 'ceaseFire'); continue; }
-    if (S.turn > R.diplomacy.firstWarTurn && posture !== 'expand' && left > 0 && s < DEFENSE && power * 100 > theirs * R.diplomacy.warRatioPct && (r < 520 || posture === 'closeOut') && rand(10) === 0) {
+    // one war at a time, and a treaty or cease-fire is honoured while it runs
+    if (S.turn > R.diplomacy.firstWarTurn && posture !== 'expand' && left > 0 && s < DEFENSE && !others.some(x => status(S, e, x.id) === WAR) && rel(S, e, o.id)!.until < S.turn && power * 100 > theirs * R.diplomacy.warRatioPct && (r < 520 || posture === 'closeOut') && rand(10) === 0) {
       if (push({ t: 'war', to: o.id })) { left--; continue; }
     }
     const th = R.diplomacy.thresholds;

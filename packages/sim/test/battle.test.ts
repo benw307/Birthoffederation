@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fight, forecast, makeShip, fixedPolicy, autoPolicy, allowed } from '../src/battle.ts';
+import { fight, makeMelee, result, makeShip, fixedPolicy, autoPolicy } from '../src/battle.ts';
+import { forecast } from '../src/combat.ts';
+import type { BattleState } from '../src/combat.ts';
 import type { Policy, Side, BOrder } from '../src/battle.ts';
 import { rng } from '../src/rng.ts';
 import { ITEMS, CIVS } from '../src/data.ts';
@@ -41,18 +43,21 @@ test('12 against 10 identical ships wins 65-85%', t => {
   }
 });
 
-const ORDERS = allowed(1);
-const randomPolicy = (seed: number): Policy => { const r = rng(seed); return v => { const a = allowed(v.group); return { order: a[r(a.length)] }; }; };
+const ORDERS: BOrder[] = ['engage', 'strafe', 'harry', 'assault', 'evade'];
 
-test('no fixed order beats random orders more than 60%', t => {
-  const over: string[] = [];
-  for (const order of ORDERS) {
-    const rand = randomPolicy(99);
-    const x = rate(() => [mixed(fixedPolicy(order)), mixed(rand)], 2000, 13);
-    t.diagnostic(`${order}: ${show(x)}`);
-    if (x.win > 60) over.push(`${order} ${x.win.toFixed(1)}%`);
-  }
-  assert.deepEqual(over, []);
+test('every fixed combat order has a fixed counter order that wins at least 55%', t => {
+  // row order against column order, a draw counting half
+  const m = ORDERS.map(a => ORDERS.map(b => rate(() => [mixed(fixedPolicy(a)), mixed(fixedPolicy(b))], 2000, 13)));
+  t.diagnostic(`win% (draw%) of row against column: ${ORDERS.join(' ')}`);
+  ORDERS.forEach((a, i) => t.diagnostic(`${a}: ${m[i].map(x => `${x.win.toFixed(1)} (${x.draws.toFixed(0)})`).join('  ')}`));
+  const without: string[] = [];
+  ORDERS.forEach((order, j) => {
+    let best = -1;
+    ORDERS.forEach((_, i) => { if (i !== j && (best < 0 || m[i][j].win > m[best][j].win)) best = i; });
+    t.diagnostic(`${order}: best counter ${ORDERS[best]} ${m[best][j].win.toFixed(1)}%`);
+    if (m[best][j].win < 55) without.push(`${order}: ${ORDERS[best]} only ${m[best][j].win.toFixed(1)}%`);
+  });
+  assert.deepEqual(without, []);
 });
 
 /** Reads the other side's last orders: target its most dangerous group, and harry while being targeted, else close. */
@@ -76,12 +81,14 @@ test('the 200-run forecast is within 5 points of 10,000 battles', t => {
     ['cruisers vs destroyers', () => [fleet(CRUISER, 5), fleet(DESTROYER, 9)]]
   ];
   for (const [name, make] of cases) {
-    const [a, b] = make(), f = forecast(a, b, rng(21));
+    const [a, b] = make();
+    const battle: BattleState = { ...makeMelee(a, b, rng(21)), sector: 0, turn: 1, powers: [0, 1], tactics: [null, null], rng: 21, start: '', log: [] };
+    const f = forecast(battle);
     const r = rng(22);
     let win = 0;
     for (let i = 0; i < 10000; i++) { const [x, y] = make(); if (fight(x, y, r).winner === 0) win++; }
-    t.diagnostic(`${name}: forecast ${f.win}% real ${(win / 100).toFixed(1)}%`);
-    assert.ok(Math.abs(f.win - win / 100) <= 5, `${name}: forecast ${f.win} real ${win / 100}`);
+    t.diagnostic(`${name}: forecast ${f.win[0]}% real ${(win / 100).toFixed(1)}%`);
+    assert.ok(Math.abs(f.win[0] - win / 100) <= 5, `${name}: forecast ${f.win[0]} real ${win / 100}`);
   }
 });
 

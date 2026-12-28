@@ -1,6 +1,6 @@
 import { ITEMS, NE, R } from './data.ts';
-import { setOwner, status, ALLIANCE, FRIENDSHIP } from './state.ts';
-import { regard, strength, accept } from './diplomacy.ts';
+import { fleetPower, setOwner, status, ALLIANCE, FRIENDSHIP } from './state.ts';
+import { regard, accept } from './diplomacy.ts';
 import type { State } from './types.ts';
 
 export function score(S: State, e: number): number {
@@ -40,7 +40,9 @@ export function victoryPhase(S: State) {
     if (minors.length && minors.filter(m => m.member === E.id).length * 2 >= minors.length) return win(E.id, 'alliance');
   }
   // surrender: a hopelessly weak AI empire joins its most trusted neighbour
-  const power = alive.map(e => strength(S, e.id)), top = Math.max(...power);
+  // population counts for more here than in war planning: a large realm is not hopeless just because it has few ships
+  const pop2 = (e: number) => S.systems.reduce((a, s) => a + (s.owner === e ? s.pop : 0), 0);
+  const power = alive.map(e => S.fleets.reduce((a, f) => a + (f.owner === e.id ? fleetPower(S, f) : 0), 0) + Math.floor(pop2(e.id) / v.surrenderPopDivisor)), top = Math.max(...power);
   alive.forEach((E, i) => {
     E.weakStreak = power[i] * 100 < top * v.surrenderPct ? E.weakStreak + 1 : 0;
     if (E.weakStreak < v.surrenderTurns || S.humans.includes(E.id) || alive.length < 3) return;

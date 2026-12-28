@@ -3,7 +3,8 @@ import { NE } from './data.ts';
 import { apply } from './orders.ts';
 import { governorOrders } from './governor.ts';
 import { movementPhase, look } from './movement.ts';
-import { battlePhase, invasionPhase } from './combat.ts';
+import { battlePhase, invasionPhase, playerBattles } from './combat.ts';
+import type { BattleState } from './combat.ts';
 import { foodPhase, productionPhase, tradePhase, researchPhase } from './economy.ts';
 import { moralePhase } from './morale.ts';
 import { diplomacyPhase } from './diplomacy.ts';
@@ -12,18 +13,37 @@ import { aiOrders } from './ai.ts';
 import type { Out } from './state.ts';
 import type { State, Order } from './types.ts';
 
-/** Advances the game one turn, in place, and returns it. Orders are indexed by empire. */
-export function resolveTurn(S: State, ordersByEmpire: (Order[] | undefined)[]): State {
-  if (S.winner) return S;
+/** Turn steps 1 and 2: orders, then movement. */
+function openTurn(S: State, ordersByEmpire: (Order[] | undefined)[]) {
   S.log = [];
   for (const s of S.systems) if (s.causes.length) s.causes = [];
   // 1. orders, then governors for systems left to them
   for (let e = 0; e < NE; e++) for (const o of ordersByEmpire[e] ?? []) if (!apply(S, e, o)) S.stats.rejected++;
   for (const s of S.systems) if (s.focus && s.owner >= 0) for (const o of governorOrders(S, s)) apply(S, s.owner, o);
-  // 2-4. movement, battles, invasions
+  // 2. movement
   movementPhase(S);
   look(S);
-  battlePhase(S);
+}
+
+/**
+ * The battles the human players will face if the turn is resolved with these orders. `state` is a copy taken
+ * after movement: pass it to startBattle, step the battle, and hand the result to resolveTurn.
+ */
+export function previewBattles(S: State, ordersByEmpire: (Order[] | undefined)[]): { state: State; battles: { sector: number; powers: [number, number] }[] } {
+  const state = structuredClone(S);
+  if (!state.winner) openTurn(state, ordersByEmpire);
+  return { state, battles: state.winner ? [] : playerBattles(state) };
+}
+
+/**
+ * Advances the game one turn, in place, and returns it. Orders are indexed by empire. `battles` holds the
+ * battles the players fought themselves; any other battle is auto-resolved.
+ */
+export function resolveTurn(S: State, ordersByEmpire: (Order[] | undefined)[], opts: { battles?: BattleState[] } = {}): State {
+  if (S.winner) return S;
+  openTurn(S, ordersByEmpire);
+  // 3-4. battles, invasions
+  battlePhase(S, opts.battles);
   invasionPhase(S);
   // 5-7. population and food, production and maintenance, trade
   foodPhase(S);

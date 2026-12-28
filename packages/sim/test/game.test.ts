@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { newGame, resolveTurn, allAiOrders, check, hash, legal } from '../src/index.ts';
-import { apply } from '../src/orders.ts';
-import { NE } from '../src/data.ts';
+import { apply, FOCUS } from '../src/orders.ts';
+import { governorOrders } from '../src/governor.ts';
+import { NE, R, ITEMS, CIVS } from '../src/data.ts';
 import type { State } from '../src/index.ts';
 
 const play = (S: State, turns: number) => { for (let t = 0; t < turns; t++) resolveTurn(S, allAiOrders(S)); return S; };
@@ -58,4 +59,40 @@ test('illegal orders are refused and change nothing', () => {
   assert.equal(apply(S, 0, { t: 'war', to: 1 }), false);
   assert.equal(apply(S, 0, { t: 'workers', sys: 0, workers: [999, 0, 0, 0, 0] }), false);
   assert.equal(hash(S), before);
+});
+
+test('every governor order passes legal()', () => {
+  let total = 0;
+  for (const [seed, size] of [[2, 'Small'], [4, 'Medium']] as const) {
+    const S = newGame({ seed, size });
+    for (let t = 1; t <= 200 && !S.winner; t++) {
+      const orders = allAiOrders(S), copy = JSON.parse(JSON.stringify(S)) as State;
+      // as in resolveTurn: empire orders first, then the governors, each checked before it is applied
+      for (let e = 0; e < NE; e++) for (const o of orders[e]) apply(copy, e, o);
+      for (const s of copy.systems) if (s.owner >= 0) {
+        // every focus a player can pick must give legal orders, not only the ones the AI picks
+        s.focus = t % 2 ? FOCUS[(s.id + t) % FOCUS.length] : s.focus ?? 'industry';
+        for (const o of governorOrders(copy, s)) {
+          assert.ok(legal(copy, s.owner, o), `seed ${seed} turn ${t} system ${s.id}: ${JSON.stringify(o)}`);
+          apply(copy, s.owner, o);
+          total++;
+        }
+      }
+      resolveTurn(S, orders);
+    }
+  }
+  assert.ok(total > 1000);
+});
+
+test('the fleet limit refuses new fleets and ships', () => {
+  const S = newGame({ seed: 1 }), home = S.systems.find(s => s.owner === 0)!;
+  const d = CIVS[0].tree.ships.find(i => ITEMS[i].role === 'Scout')!;
+  const ship = () => ({ id: S.nextId++, d, hull: ITEMS[d].hull!, xp: 0 });
+  while (S.fleets.filter(f => f.owner === 0).length < R.fleet.maxFleets) S.fleets.push({ id: S.nextId++, owner: 0, x: home.x, y: home.y, ships: [ship(), ship()], order: null, cloak: false });
+  const f = S.fleets.findLast(x => x.owner === 0)!;
+  assert.equal(legal(S, 0, { t: 'split', fleet: f.id, ships: [f.ships[0].id] }), false);
+  const queue = { t: 'queue', sys: home.id, queue: [{ k: 'item', i: d }] } as const;
+  assert.equal(legal(S, 0, { ...queue, queue: [...queue.queue] }), true);
+  for (const x of S.fleets) if (x.owner === 0) while (x.ships.length < R.fleet.cap) x.ships.push(ship());
+  assert.equal(legal(S, 0, { ...queue, queue: [...queue.queue] }), false);
 });

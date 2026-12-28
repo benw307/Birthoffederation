@@ -1,6 +1,6 @@
 // Population and food, production and maintenance, trade, research.
 import { CIVS, G, ITEMS, NE, R, NC, FIELDS } from './data.ts';
-import { civOf, fleetPower, growthRate, isEmpire, isqrt, itemCost, maxPop, moraleMult, output, status, trait, canQueue, bestTier, supply, cell, sysAt, hostile, rel, trimWorkers, supplyRange, FRIENDSHIP, AFFILIATION, WAR } from './state.ts';
+import { civOf, fleetPower, growthRate, isEmpire, isqrt, itemCost, maxPop, moraleMult, output, status, trait, canQueue, bestTier, supply, cell, sysAt, hostile, rel, trimWorkers, fleetSlot, supplyRange, FRIENDSHIP, AFFILIATION, WAR } from './state.ts';
 import type { Out } from './state.ts';
 import type { State, System, Power } from './types.ts';
 
@@ -29,7 +29,13 @@ function complete(S: State, s: System) {
   else if (q.k === 'up') s.tier[q.c] = bestTier(S, s.owner, q.c);
   else {
     const it = ITEMS[q.i];
-    if (it.kind === 'ship') S.fleets.push({ id: S.nextId++, owner: s.owner, x: s.x, y: s.y, ships: [{ id: S.nextId++, d: q.i, hull: it.hull!, xp: 0 }], order: null, cloak: false });
+    if (it.kind === 'ship') {
+      // at the fleet limit a new ship joins a fleet in the system
+      const slot = fleetSlot(S, s.owner, s.x, s.y)!;
+      const ship = { id: S.nextId++, d: q.i, hull: it.hull!, xp: 0 };
+      if (slot === 'new') S.fleets.push({ id: S.nextId++, owner: s.owner, x: s.x, y: s.y, ships: [ship], order: null, cloak: false });
+      else { slot.ships.push(ship); slot.cloak = false; }
+    }
     else if (it.kind === 'battery') {
       const old = s.batteries.findIndex(b => (it.obs ?? []).includes(b));
       if (s.batteries.length >= R.economy.maxBatteries && old >= 0) s.batteries[old] = q.i; else s.batteries.push(q.i);
@@ -53,8 +59,13 @@ export function productionPhase(S: State, outs: Map<number, Out>) {
       const q = s.queue[0];
       if (!canQueue(S, s, q)) { s.queue.shift(); s.prog = 0; }
       else if (!(q.k === 'item' && ITEMS[q.i].kind === 'ship' && out.yard < 0)) {
+        const cost = itemCost(S, s, q);
         s.prog += out.industry;
-        if (s.prog >= itemCost(S, s, q)) complete(S, s);
+        // a finished ship waits in the yard while there is no fleet to take it
+        if (s.prog >= cost) {
+          if (q.k === 'item' && ITEMS[q.i].kind === 'ship' && !fleetSlot(S, s.owner, s.x, s.y)) s.prog = cost;
+          else complete(S, s);
+        }
       }
     }
     if (isEmpire(p)) {
