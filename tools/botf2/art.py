@@ -16,6 +16,7 @@ GROUPS = [  # source folder, output folder, longest side, quality
     ('TechObjects/Shipyards', 'shipyards', 200, 72),
     ('TechObjects/OrbitalBatteries', 'batteries', 200, 72),
     ('Planets', 'planets', 256, 70),
+    ('Planets/Moons', 'planets/moons', 128, 70),
     ('Atmospheres', 'atmospheres', 128, 70),
     ('Stars', 'stars', 64, 80),
     ('Stars/Map', 'stars/map', 64, 80),

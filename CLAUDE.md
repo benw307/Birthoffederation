@@ -2,22 +2,35 @@
 
 Turn-based space strategy game for the browser on iPhone, iPad and computer.
 
-Read first: `docs/spec-changes.md`, then `docs/spec.md`. The changes file wins where they disagree.
+Read first: `docs/spec-changes.md`, then `docs/rules.md`, then `docs/spec.md`.
+
+- `docs/rules.md` is the rules. It wins over `docs/spec.md` on game rules.
+- `docs/spec-changes.md` records the owner's decisions. It wins over `docs/spec.md`.
 Current phase: `docs/phase-0.md`. Do not start another phase without the owner's OK.
 
 ## Working rules
 
 - Work one phase at a time. Stop when its check passes or fails.
 - Reuse open source code where the license allows. Keep notices and log each component in `THIRD_PARTY.md`.
-- Setting and faction names follow the 1999 game (owner's decision, `docs/spec-changes.md`). Art, text and sound are newly made. Never copy files, text, logos or audio from that game, the shows, BotF2, or art bundled with reused code.
+- Setting and faction names follow the 1999 game (owner's decision, `docs/spec-changes.md`). Never copy files, art, sound, logos or text from that game or the shows.
+- BotF2 (https://github.com/BotF2/BotF2, tag `Test20181118`) content may be reused. Credit BotF2. Copied data and art stay CC BY-SA 2.0.
+- Leave out BotF2 files that are show screen captures, official logos or 1999 game assets. See `docs/assets.md`.
+- Any file with code translated from BotF2 carries an MS-RL notice at the top and is listed in `THIRD_PARTY.md`.
+- Art, text and sound that do not come from cleared sources are newly made.
 - Keep all franchise names in data files, never in rules code, so they can be replaced.
 - Rules code has no UI, clock or network use. Randomness is seeded. Balance values live in data files.
 - Run tests and the speed gate before calling work done. If the gate fails, fix the cause; never raise the limit.
 - Ask before adding a dependency or changing a rule. Never commit secrets.
 - Say plainly what you did not test, such as real iPhone behavior.
+- Delegate coding, testing and document edits to lower-cost sub-agents; keep design decisions and the final plan for the lead session.
 
 ## Repository
 
-- This repository is public. Never commit anything from `/vendor-trial/`.
-- BotF2 is a reference for how rules behave. Do not translate its code into this repository without asking: those files would have to carry its MS-RL license.
-- No build or test commands exist yet. Add them here when they do.
+- This repository is private. The game is personal and will not be published. Never commit anything from `/vendor-trial/`.
+- The engine is a new TypeScript build, not a port of BotF2's C#. BotF2 is the source of data, art and reference formulas.
+
+## Commands
+
+- Convert data: `python3 tools/botf2/convert.py vendor-trial/botf2-2018/SupremacyClient/Resources packages/data/botf2`
+- Convert art and music: `python3 tools/botf2/art.py vendor-trial/botf2-2018/SupremacyClient/Resources assets/botf2` (needs Pillow and ffmpeg)
+- Engine test commands will be added by the engine work.

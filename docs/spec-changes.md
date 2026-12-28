@@ -19,8 +19,8 @@ So:
 ## How this is being read
 
 - **Names and setting:** used. They live only in data files, so they can be replaced.
-- **Art, text and sound:** made new in the same spirit. No files, text, logos or audio are copied from the 1999 game, the shows or BotF2.
-- **Numbers:** ours, tuned by testing. The original's exact formulas are not known.
+- **Art, text and sound:** no files, art, sound, logos or text are copied from the 1999 game or the shows. Cleared BotF2 content may be reused (see "BotF2 content"). The rest is made new in the same spirit.
+- **Numbers:** start from BotF2's data and are tuned by testing. The 1999 game's exact formulas are not known.
 
 ## Rules
 
@@ -45,3 +45,13 @@ These differ from the 1999 game on purpose. The owner can overrule any of them.
 
 Speed targets, seeded rules, saves, touch screens, accessibility and testing are unchanged.
 The spec's AI budget assumed 110 systems joined by lanes, so it must be reworked for a grid.
+
+## BotF2 content (2026-12-28)
+
+- BotF2's data, art and music may be reused under CC BY-SA 2.0, with credit.
+- Code translated from BotF2 is under MS-RL. Each such file carries the notice and is listed in `THIRD_PARTY.md`.
+- BotF2 files that are show screen captures, official logos or 1999 game assets are excluded. See `assets.md`.
+- The repository is private. The game is personal and will not be published.
+- The Ferengi replace BotF2's Dominion as the fifth empire, as in 1999.
+- The engine is a new TypeScript build.
+- `rules.md` is the rules document. It wins over `spec.md` on game rules.

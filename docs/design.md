@@ -1,0 +1,127 @@
+# Birth of the Federation: technical design
+
+This is how the game is built. The rules are in `docs/rules.md`, and the build order is in `docs/plan.md`.
+
+## Goals
+
+- **Devices:** it runs in the browser on iPhone, iPad and computer. The owner plays in Chrome on iPhone and iPad, which uses Apple's WebKit engine underneath, so WebKit is the engine that matters.
+- **Play:** a full game of 300+ turns stays fast and fair.
+- **Speed targets** (from the spec, iPhone / computer):
+
+  | Target | iPhone | Computer |
+  |---|---|---|
+  | 95th percentile turn time at turn 50 | 250 ms | 100 ms |
+  | 95th percentile turn time at turn 300 | 500 ms | 200 ms |
+
+  Turn 300 must also take at most 2× turn 50. Other targets: 60 fps map panning, a compressed save at most 1 MB at turn 300, and memory growth from turn 100 to 500 at most 5%.
+- **Saves** survive Safari's storage rules, and a save moves between devices with identical results.
+
+## Stack
+
+Versions were checked on npm on 2026-12-28. Pin them exactly, and update them only on purpose.
+
+| Package | Version | License | Use |
+|---|---|---|---|
+| typescript | 7.1.2 | Apache-2.0 | strict type checks |
+| vite | 8.4.6 | MIT | dev server and build |
+| @vitejs/plugin-react | 6.4.0 | MIT | React in Vite |
+| react, react-dom | 19.3.1 | MIT | panels, sheets, dialogs |
+| pixi.js | 8.24.0 | MIT | galaxy map and battle view (WebGL) |
+| vitest | 5.1.2 | MIT | unit and balance tests |
+| @playwright/test | 1.66.1 | Apache-2.0 | browser tests: WebKit plus phone and tablet emulation |
+| idb | 8.0.4 | ISC | small IndexedDB wrapper |
+| vite-plugin-pwa | 2.0.0 | MIT | offline install and service worker |
+
+- **No library for compression:** saves use the browser's built-in CompressionStream (gzip), which works on iOS 16.4 and later. Node tools use `node:zlib`.
+- **No library for messages to the worker:** a small typed `postMessage` protocol is enough.
+
+## Folders
+
+```
+packages/data     BotF2 JSON (converted), rules.json (tunable values), build.ts -> game.json
+packages/sim      rules, AI, combat. Pure TypeScript: no DOM, clock, network or Math.random
+packages/worker   runs sim in a Web Worker; orders in, changes out
+apps/web          Vite + React + PixiJS client, PWA
+tools/botf2       converters from BotF2 (data and art)
+tools/soak        AI-only games, speed gate, soak and balance runs
+assets/botf2      cleared BotF2 art and music (CC BY-SA 2.0)
+docs              spec, rules, design, plan, reports
+```
+
+## Simulation (packages/sim)
+
+- **One entry point:** `resolveTurn(state, orders) -> { state, events }`. There is no other way to change state. Player and AI orders go through the same `legal()` check.
+- **State** is plain, JSON-serializable data indexed by integer ids: systems, planets, empires, minor races, fleets and ships. Hot data uses typed arrays: per-empire distance and supply maps, sector owner and visibility. The state carries its own seeds.
+- **Randomness:** separate seeded generators for the map, combat, AI and events. A battle's generator is derived from (game seed, turn, sector), so replaying a battle, or forecasting it, never disturbs the main streams.
+- **Integer math**, rounding down. Percentages are stored as whole numbers.
+- **Turn order** follows `docs/rules.md` section 11. Each phase is its own module with its own tests.
+- **Events:** the last 30 turns keep full events; older turns keep summaries only. This bounds memory and save size.
+- **Invariants:** `check(state)` runs after every turn in tests and soak runs (never in release play). It checks that population is within bounds, workers equal facilities staffed, no fleet stands outside supply range, ids are valid and totals add up.
+- **Hash:** an FNV hash of the canonical state. Replay tests compare the final hash.
+
+## Why it stays fast
+
+The 1999 game slowed down from AI path searches per fleet across every sector (time grew with ships × sectors), task forces, and games that never converged. This design avoids all three:
+
+- **Distance maps:** each empire has a precomputed distance map (breadth-first search on the sector grid within supply range). It is updated only when supply changes, so the AI never pathfinds inside loops.
+- **Capped AI work:** at most 6 fronts per empire and 12 targets per fleet, and at most 2,000 evaluations per empire per turn. The AI is never capped by elapsed time, which would break determinism.
+- **Slow decisions run rarely:** strategic posture every 10 turns, influence map every 5, settlement plans only on change or every 15 turns.
+- **Fixed limits** on fleet size and event history, and a forced ending (`docs/rules.md` section 12), so work stops growing.
+- **The speed gate** runs on every change after phase 3: at full caps on the Large map, turn-300 p95 must be at most 2× turn-50 p95. If it fails, fix the cause; never raise the limit.
+
+## Worker and messages
+
+- The simulation runs in a Web Worker, so the map stays smooth while a turn resolves.
+- **Messages from the screen:** `newGame(options)`, `load(save)`, `orders(list)`, `endTurn()`, `forecast(battle, orders)` and `battleStep(orders)`.
+- **Messages from the worker:** `changes` (diffs per system, fleet and empire since the last turn), `events`, `decisionsNeeded`, `battle` (a battle that needs the player's orders) and `saved`.
+- **Diffs:** the worker keeps the previous view and sends only what changed, filtered by the player's visibility. The client never sees hidden state.
+
+## Client (apps/web)
+
+- **Map:** a PixiJS galaxy map with the sector grid, stars (BotF2 star sprites), ownership shading plus a border line and an insignia, so ownership never relies on color alone. Fleet markers show the owner's insignia and a count. It supports pinch, pan and zoom, and uses tile culling.
+- **Screens, matching the 1999 game:**
+  - Galaxy map
+  - System (planets, population, food, workers per facility type, buildings, build queue)
+  - Empire overview (all systems, with governor focus)
+  - Research (six fields, sliders and unlocks)
+  - Fleets
+  - Diplomacy (empires and minor races, regard with causes, proposals)
+  - Intelligence
+  - Turn report
+  - Battle
+- **iPhone:** a full-screen map, a bottom sheet for the selected system or fleet, a large End Turn button, and screens as full-height sheets.
+- **iPad:** the map plus a side panel. Battles use a side panel for the full ship list.
+- **Computer:** the map, side panel and turn report, with keyboard shortcuts.
+- **End Turn** lists only items needing a decision: idle fleets, empty build queues, proposals and battles.
+- **Accessibility:**
+  - Touch targets are at least 44 points, with no hover dependence.
+  - The layout respects safe areas.
+  - Text scales with the system text size.
+  - Reduced motion turns off animations.
+  - Never use color alone.
+- **Look:** a dark starfield and rounded console panels inspired by the setting, with one accent theme per empire as in the 1999 game. Everything is drawn in CSS and SVG, with no art copied from the shows or the 1999 game.
+- **Art:** ship, station, planet, star and insignia art comes from `assets/botf2`. Race portraits, building icons and sound effects need to be newly made; until then, show simple drawn icons.
+
+## Saves
+
+- **Format:** `{ version, rulesHash, state }` as JSON, gzipped with CompressionStream. Migrations run on load, one per version step, and are tested with stored old saves.
+- **Autosave:** every turn, to 3 rotating IndexedDB slots. A manual save is separate.
+- **Export and import:** a file the player can AirDrop or email to themselves. Loading the same save on another device must give the same next-turn hash; that is a test.
+- **Storage:**
+  - Prompt to Add to Home Screen, since a home screen app keeps its storage much better than a Safari tab.
+  - Call `navigator.storage.persist()` and show the result.
+  - Remind the player to export every 25 turns.
+  - Chrome on iOS runs on WebKit, so the same limits apply. Sources are in `docs/research.md`.
+
+## Testing
+
+| Level | Tool | Checks |
+|---|---|---|
+| Rules | Vitest | each phase module, balance checks, battle forecasts, invariants |
+| Replay | Vitest | same seed and orders give the same final hash |
+| AI | Vitest | every AI order passes `legal()` |
+| Soak | tools/soak (Node) | 500 turns at full caps, the speed gate, save size, memory growth |
+| Browser | Playwright | WebKit desktop, plus iPhone and iPad emulation in Chromium and WebKit: tap through a turn, battle, save, reload |
+| Real devices | the owner | Chrome on iPhone and iPad: 50 turns, close and resume |
+
+Playwright's WebKit build downloads from `cdn.playwright.dev`. If the cloud environment blocks that host, allow it, or use the WebKitGTK MiniBrowser with WebDriver as the proof of concept did.

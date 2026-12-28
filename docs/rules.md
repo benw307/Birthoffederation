@@ -1,6 +1,6 @@
 # Birth of the Federation: game rules
 
-Status: design for the proof of concept and for Sonnet's build. It follows the 1999 game's play, and it takes its numbers from BotF2's 2018 data (`packages/data/botf2/`, CC BY-SA 2.0) wherever BotF2 has them. Values marked *(tune)* are starting points that the balance tests may change. All values live in data files, never in rules code.
+Status: design for the proof of concept and for the implementation build. It follows the 1999 game's play, and it takes its numbers from BotF2's 2018 data (`packages/data/botf2/`, CC BY-SA 2.0) wherever BotF2 has them. Values marked *(tune)* are starting points that the balance tests may change. All values live in data files, never in rules code.
 
 Where this file and `docs/spec.md` disagree, this file wins, because the owner moved from the original "Tidelight" spec to the Star Trek setting (`docs/spec-changes.md`). The engineering rules from the spec still apply: integer math, seeded randomness, `resolveTurn(state, orders)` as the only way to advance, and the speed targets.
 

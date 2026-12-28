@@ -82,4 +82,4 @@ Dependencies needing approval: TypeScript, Vite and Vitest.
 
 **Pass:** no crashes; the same seed gives the same result; turn 300 takes at most twice as long as turn 50; the battle checks pass; 50 turns and one battle complete on an iPhone.
 
-Then: the design and phase-by-phase implementation plan for Sonnet, using measured numbers.
+Then: the design and phase-by-phase implementation plan, using measured numbers.
