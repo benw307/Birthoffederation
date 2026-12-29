@@ -1,7 +1,7 @@
 import { ITEMS, NE, R, NC, G } from './data.ts';
 import { ORDERS } from './battle.ts';
 import { INTEL_MODES, SPECIALTIES, frame } from './intel.ts';
-import { MINOR_KINDS, EMPIRE_KINDS, accept, refuse, give, declareWar, impossible, transferable } from './diplomacy.ts';
+import { MINOR_KINDS, EMPIRE_KINDS, accept, refuse, give, declareWar, impossible, transferable, recordProposal } from './diplomacy.ts';
 import { buyCost, canQueue, canRaid, canRaidShip, armedShip, canTerraform, cheb, cell, cloakOf, fleetRange, hasRole, isEmpire, itemCost, localBonus, neighbors, rel, barred, routeValid, routeSlots, stationDesign, status, supply, fleetCount, fleetSlot, fleetsFull, refineries, scrapValue, subjugatedAt, sysAt, trainCap, trainingGround, wormholeAt, WAR, MEMBERSHIP, SUBJUGATED } from './state.ts';
 import type { State, Order, Power, QItem } from './types.ts';
 
@@ -250,13 +250,16 @@ export function apply(S: State, p: Power, o: Order): boolean {
     case 'war': declareWar(S, p, o.to); break;
     case 'propose': {
       const { t: _, ...terms } = o;
-      S.proposals.push({ ...terms, id: S.nextId++, from: p, turn: S.turn });
+      const offer = { ...terms, id: S.nextId++, from: p, turn: S.turn };
+      S.proposals.push(offer);
+      recordProposal(S, offer, 'proposed');
       break;
     }
     case 'reply': {
       const q = S.proposals.find(x => x.id === o.id)!;
       S.proposals = S.proposals.filter(x => x !== q);
-      if (o.accept) accept(S, q); else refuse(S, q);
+      if (o.accept) { if (accept(S, q)) recordProposal(S, q, 'accepted'); }
+      else { recordProposal(S, q, 'refused'); refuse(S, q); }
       break;
     }
     case 'gift': give(S, p, o.to, o.amount, o.system); break;

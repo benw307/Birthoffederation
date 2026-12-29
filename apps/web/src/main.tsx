@@ -8,6 +8,7 @@ import type { TaskForce } from '../../../packages/worker/src/protocol.ts';
 import { NewGame } from './NewGame.tsx';
 import { GameScreen } from './GameScreen.tsx';
 import { startPwa } from './pwa.ts';
+import { isScenario } from './client.ts';
 import './styles.css';
 
 function App() {
@@ -16,7 +17,7 @@ function App() {
   if (snap.game && snap.meta) {
     const skin = snap.game.powers.get(snap.game.player)!.skin!;
     if (snap.battle) return <BattleScreen key={snap.battle.info.key} info={snap.battle.info} frames={snap.battle.frames} busy={snap.busy} skin={skin} practice={!!snap.practice} error={snap.error} />;
-    if (snap.practice) return <Practice snap={snap} skin={skin} />;
+    if (snap.practice && !isScenario(snap.practice.kind)) return <Practice snap={snap} skin={skin} />;
     return <GameScreen snap={snap} />;
   }
   if (snap.meta) return <NewGame meta={snap.meta} busy={snap.busy} />;

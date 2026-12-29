@@ -1,6 +1,8 @@
 // Every option of the setup screen (rules section 15).
 import { useState } from 'react';
 import { client, useClient } from './client.ts';
+import { HallList } from './screens/Ending.tsx';
+import { Screen } from './screens/common.tsx';
 import { Saves } from './screens/Saves.tsx';
 import { fetchSave, useCloud } from './cloud.ts';
 import { insigniaUrl } from './art.ts';
@@ -21,6 +23,8 @@ function Pick({ label, choices, value, onPick }: { label: string; choices: Choic
   );
 }
 const PRACTICE: [PracticeKind, string][] = [['fleet', 'Fleet battle'], ['cloak', 'Cloaked ships'], ['big', 'Big battle'], ['watch', 'Watch others'], ['attack', 'Attack a system']];
+/** Games set up to try the strategy screens, played on the whole game screen. */
+const SCENARIOS: [PracticeKind, string][] = [['diplomacy', 'Diplomacy'], ['intelligence', 'Intelligence'], ['ending', 'An ending']];
 const same = (list: string[]): Choice[] => list.map(v => ({ value: v, label: v }));
 
 export function NewGame({ meta, busy }: { meta: Meta; busy: boolean }) {
@@ -47,6 +51,7 @@ export function NewGame({ meta, busy }: { meta: Meta; busy: boolean }) {
   const newest = cloud.entries[0];
   const newer = newest && (!resume || newest.when > resume.when + 60_000 && !(newest.seed === resume.seed && newest.turn === resume.turn)) ? newest : null;
   const [testing, setTesting] = useState(false);
+  const [fame, setFame] = useState(false);
   // on a phone the page is very long, so only the choices most games change are shown at first
   const [more, setMore] = useState(() => innerWidth >= 700 && innerHeight >= 500);
 
@@ -74,7 +79,7 @@ export function NewGame({ meta, busy }: { meta: Meta; busy: boolean }) {
 
   return (
     <div className={`app skin-${chosen.skin}`}>
-      <header className="top"><h1>New game</h1><span className="grow" /><button className="btn" data-testid="practice-open" onClick={() => setTesting(true)}>Test battle</button><button className="btn" onClick={() => setLoading(true)}>Load Game</button></header>
+      <header className="top"><h1>New game</h1><span className="grow" /><button className="btn" data-testid="practice-open" onClick={() => setTesting(true)}>Practice</button><button className="btn" data-testid="hall-open" onClick={() => setFame(true)}>Hall of Fame</button><button className="btn" onClick={() => setLoading(true)}>Load Game</button></header>
       <main className="setup">
         {error ? <p className="alert bad hint" role="alert">{error}</p> : null}
         {resume ? <button className="btn pri big hint" data-testid="continue" disabled={busy} onClick={() => void client.load(resume.bytes)}>Continue · turn {resume.turn}, {resume.empire}</button> : null}
@@ -137,17 +142,23 @@ export function NewGame({ meta, busy }: { meta: Meta; busy: boolean }) {
       {testing ? (
         <div className="veil" role="dialog" aria-label="Test battle">
           <div className="panel ask" data-testid="practice-panel">
-            <h2>Test battle</h2>
-            <p className="note">A ready-made battle to try the screens. It is practice: your game and its saves are not touched.</p>
+            <h2>Practice</h2>
+            <p className="note">Ready-made games to try things without playing up to them. Your own game, its saves and your Hall of Fame are not touched.</p>
+            <h3>Battles</h3>
             <div className="practice-buttons">
               {PRACTICE.map(([kind, label]) => <button key={kind} className="btn" data-practice={kind} disabled={busy} onClick={() => void client.practice(kind)}>{label}</button>)}
               {practiceSave ? <button className="btn pri" data-testid="practice-resume" disabled={busy} onClick={() => void client.load(practiceSave.bytes)}>Resume practice battle</button> : null}
+            </div>
+            <h3>Strategy</h3>
+            <div className="practice-buttons">
+              {SCENARIOS.map(([kind, label]) => <button key={kind} className="btn" data-practice={kind} disabled={busy} onClick={() => void client.practice(kind)}>{label}</button>)}
             </div>
             <button className="btn" onClick={() => setTesting(false)}>Close</button>
           </div>
         </div>
       ) : null}
       {loading ? <Saves inGame={false} onClose={() => setLoading(false)} /> : null}
+      {fame ? <Screen id="hall" title="Hall of Fame" onClose={() => setFame(false)}><div className="rows"><HallList /></div></Screen> : null}
     </div>
   );
 }

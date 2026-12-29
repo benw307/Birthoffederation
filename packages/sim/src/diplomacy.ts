@@ -3,7 +3,7 @@ import { NE, R, TAB } from './data.ts';
 import { rng, mix } from './rng.ts';
 import { isEmpire, rel, relMake, setOwner, status, trait, civIndex, empireBonus, fleetPower, WAR, NEUTRAL, NONAGGRESSION, FRIENDSHIP, AFFILIATION, ALLIANCE, MEMBERSHIP, SUBJUGATED } from './state.ts';
 import { event } from './morale.ts';
-import type { State, Power, Proposal, Rel } from './types.ts';
+import type { State, Power, Proposal, Rel, DipEntry, Terms } from './types.ts';
 
 const D = R.diplomacy;
 export const MINOR_KINDS = ['friendship', 'affiliation', 'membership', 'ceaseFire', 'request'];
@@ -12,6 +12,21 @@ export const EMPIRE_KINDS = ['nonAggression', 'friendship', 'affiliation', 'alli
 export const LEVEL: Record<string, number> = { nonAggression: NONAGGRESSION, friendship: FRIENDSHIP, affiliation: AFFILIATION, alliance: ALLIANCE, membership: MEMBERSHIP };
 
 const clamp = (v: number) => Math.max(0, Math.min(1000, v));
+const RECORD_CAP = 300;
+
+/** Adds to the record when a human player is one of the two sides. Computer games stay as they were without it. */
+export function record(S: State, e: Omit<DipEntry, 'turn'>) {
+  if (!S.humans.includes(e.from) && !S.humans.includes(e.to)) return;
+  const list = S.dlog ??= [];
+  list.push({ turn: S.turn, ...e });
+  if (list.length > RECORD_CAP) list.splice(0, list.length - RECORD_CAP);
+}
+const termsOf = ({ third, turns, credits, perTurn, system, join }: Proposal): Terms =>
+  Object.fromEntries(Object.entries({ third, turns, credits, perTurn, system, join }).filter(([, v]) => v !== undefined));
+/** Records what became of a proposal, or that it was made. */
+export function recordProposal(S: State, p: Proposal, k: 'proposed' | 'accepted' | 'refused' | 'lapsed', why: { reason?: string; have?: number; need?: number } = {}) {
+  record(S, { k, from: p.from, to: p.to, kind: p.kind, terms: termsOf(p), ...why });
+}
 
 /** `holder` remembers something `about` did. */
 export function remember(S: State, holder: Power, about: Power, k: string, pct = 0) {
@@ -20,7 +35,10 @@ export function remember(S: State, holder: Power, about: Power, k: string, pct =
   if (!row) return;
   const [w, max] = row;
   if (S.memories.filter(m => m.a === holder && m.b === about && m.k === k).length >= max) return;
-  S.memories.push({ a: holder, b: about, k, w: Math.floor(w * (100 + pct) / 100) });
+  const moved = Math.floor(w * (100 + pct) / 100);
+  S.memories.push({ a: holder, b: about, k, w: moved });
+  // `from` is who acted, `to` who remembers it
+  record(S, { k: 'memory', from: about, to: holder, cause: k, w: moved });
 }
 /** A power that receives trade grows warmer to the exporter. One memory per pair, so it never grows the list. */
 export function warm(S: State, holder: Power, about: Power) {
@@ -49,7 +67,12 @@ export function contact(S: State, a: Power, b: Power) {
   if (a !== b && a >= 0 && b >= 0 && !rel(S, a, b)) relMake(S, a, b);
 }
 
-const trustShift = (S: State, p: Power, d: number) => { if (isEmpire(p)) S.empires[p].trust = clamp(S.empires[p].trust + d); };
+function trustShift(S: State, p: Power, d: number, cause: string) {
+  if (!isEmpire(p)) return;
+  const before = S.empires[p].trust;
+  S.empires[p].trust = clamp(before + d);
+  if (S.empires[p].trust !== before) record(S, { k: 'trust', from: p, to: p, cause, w: S.empires[p].trust - before });
+}
 
 /** The empire a minor race is bound to by affiliation or membership, or -1. */
 export function patron(S: State, minor: Power): number {
@@ -70,6 +93,7 @@ function openWar(S: State, from: Power, to: Power): boolean {
   remember(S, to, from, 'DeclaredWarOnUs');
   event(S, to, 'warDeclared');
   S.log.push({ e: from, k: 'war', at: -1 });
+  record(S, { k: 'war', from, to });
   return true;
 }
 
@@ -81,7 +105,7 @@ export function declareWar(S: State, from: Power, to: Power) {
   event(S, from, 'declareWar');
   if (truce || (before >= NONAGGRESSION && before <= ALLIANCE)) {
     event(S, from, 'breakTreaty');
-    trustShift(S, from, -D.trustBroken);
+    trustShift(S, from, -D.trustBroken, 'broken');
     remember(S, to, from, 'BrokeTreaty');
   }
   // Allies of the victim come to its aid; allies of the aggressor follow it.
@@ -96,7 +120,7 @@ export function declareWar(S: State, from: Power, to: Power) {
 function lapsePayments(S: State, r: Rel) {
   if (!r.pay) return;
   r.pay = r.pay.filter(x => {
-    if (x.until && S.turn >= x.until) { trustShift(S, x.from, D.trustKept); return false; }
+    if (x.until && S.turn >= x.until) { trustShift(S, x.from, D.trustKept, 'paid'); return false; }
     return r.s !== WAR && r.s >= x.min && (!x.pact || !!r.pact);
   });
   if (!r.pay.length) delete r.pay;
@@ -108,7 +132,8 @@ export function expireTreaties(S: State) {
     const [a, b] = key.split(':').map(Number);
     if (r.s >= NONAGGRESSION && r.s <= ALLIANCE && r.until && S.turn >= r.until) {
       r.s = NEUTRAL; r.until = 0; S.supplyVer++;
-      trustShift(S, a, D.trustKept); trustShift(S, b, D.trustKept);
+      trustShift(S, a, D.trustKept, 'kept'); trustShift(S, b, D.trustKept, 'kept');
+      record(S, { k: 'expired', from: a, to: b });
       S.log.push({ e: a, k: 'expired:treaty', at: -1 });
     }
     // a war pact ends with its term, or when either side is no longer at war with the enemy named
@@ -129,7 +154,7 @@ function payments(S: State) {
       const n = Math.min(payer.credits, x.amount);
       payer.credits -= n;
       if (isEmpire(to)) S.empires[to].credits += n; else sweetenMinor(S, r, x.from, n);
-      if (n < x.amount) { trustShift(S, x.from, -Math.floor(D.trustBroken / 2)); return false; }
+      if (n < x.amount) { trustShift(S, x.from, -Math.floor(D.trustBroken / 2), 'unpaid'); return false; }
       return true;
     });
     if (!r.pay.length) delete r.pay;
@@ -250,7 +275,7 @@ export function threshold(S: State, p: Proposal): number {
 }
 
 /** Whether `p.to` accepts, and why. Never uses information the recipient does not have. */
-export function judge(S: State, p: Proposal): { ok: boolean; reason: string } {
+export function judge(S: State, p: Proposal): { ok: boolean; reason: string; have?: number; need?: number } {
   const no = (reason: string) => ({ ok: false, reason }), yes = (reason: string) => ({ ok: true, reason });
   const { from, to, kind } = p, bad = impossible(S, p);
   if (bad) return no(bad);
@@ -271,7 +296,7 @@ export function judge(S: State, p: Proposal): { ok: boolean; reason: string } {
   if (kind === 'warPact' && regard(S, to, p.third!) > D.startRegard) return no('we have no quarrel with them');
   if (isEmpire(to) && kind === 'alliance' && S.empires.some(e => e.alive && e.id !== from && e.id !== to && status(S, from, e.id) === ALLIANCE && status(S, to, e.id) === WAR))
     return no('you are allied with our enemy');
-  if (have < need) return no(`regard ${have} is below ${need}`);
+  if (have < need) return { ok: false, reason: `regard ${have} is below ${need}`, have, need };
   return yes('agreed');
 }
 
@@ -350,14 +375,20 @@ export function give(S: State, from: Power, to: Power, amount: number, system?: 
   if (isEmpire(to)) S.empires[to].credits += amount;
   else sweetenMinor(S, relMake(S, from, to), from, amount);
   remember(S, to, from, 'GaveGift', generosity(S, from));
+  record(S, { k: 'gift', from, to, terms: { ...(amount ? { credits: amount } : {}), ...(system !== undefined ? { system } : {}) } });
 }
 
 export function diplomacyPhase(S: State) {
   // AI and minor races answer at once; humans have until the proposal is two turns old
   const waiting: Proposal[] = [];
   for (const p of S.proposals) {
-    if (S.humans.includes(p.to)) { if (S.turn - p.turn < 2) waiting.push(p); continue; }
-    if (!judge(S, p).ok || !accept(S, p)) refuse(S, p);
+    if (S.humans.includes(p.to)) { if (S.turn - p.turn < 2) waiting.push(p); else recordProposal(S, p, 'lapsed'); continue; }
+    const answer = judge(S, p);
+    if (answer.ok && accept(S, p)) recordProposal(S, p, 'accepted');
+    else {
+      recordProposal(S, p, 'refused', { reason: answer.ok ? 'the terms can no longer be met' : answer.reason, have: answer.have, need: answer.need });
+      refuse(S, p);
+    }
   }
   S.proposals = waiting;
   payments(S);

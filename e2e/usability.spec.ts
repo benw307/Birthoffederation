@@ -90,7 +90,7 @@ test.describe('what the game tells and offers', () => {
     await page.getByTestId('start').tap();
     const steps = page.getByTestId('steps');
     await expect(steps).toContainText('To win, hold 60%');
-    await expect(steps.locator('.step')).toHaveCount(5);
+    await expect(steps.locator('.step')).toHaveCount(6);
     expect(await targets(page)).toEqual([]);
     await shot(page, 'welcome');
     await steps.getByRole('button', { name: /Send a scout out/ }).tap();
@@ -101,7 +101,7 @@ test.describe('what the game tells and offers', () => {
     expect(await targets(page)).toEqual([]);
     await shot(page, 'standing');
     await page.getByTestId('screen-standing').getByRole('button', { name: 'Close', exact: true }).tap();
-    await expect(page.getByTestId('first-steps')).toContainText('of 5');
+    await expect(page.getByTestId('first-steps')).toContainText('of 6');
     await shot(page, 'map');
   });
 

@@ -3,7 +3,7 @@
 import { test, expect, devices } from '@playwright/test';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
-import { allOptions, closeSteps } from './helpers.ts';
+import { allOptions, closeContacts, closeSteps } from './helpers.ts';
 
 const { defaultBrowserType: _, ...device } = devices['iPhone 13'];
 test.use(device);
@@ -148,6 +148,8 @@ test('50 turns by touch, then a reload resumes the same game', async ({ page }) 
     await settle();
     const report = page.getByTestId('turn-report');
     if (await report.count()) await report.getByRole('button', { name: 'Continue to map' }).tap();
+    // a power met for the first time is introduced
+    await closeContacts(page);
     // every 25 turns a backup is asked for
     const later = page.getByTestId('backup').getByRole('button', { name: 'Later' });
     if (await later.count()) await later.tap();

@@ -188,6 +188,8 @@ From a playthrough as a new player: a turn briefing, the standing against victor
 
 ## Phase 5: diplomacy, minor races and endgame
 
+Built. The screens and endgame are done; the win-rate and turn-240 checks fail and wait for the owner's choice (see the balance table in docs/phase5-report.md).
+
 **Goal:** the full strategic game.
 
 ```

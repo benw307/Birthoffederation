@@ -11,7 +11,9 @@ export type NewGameOptions = NewGame & {
   /** A ready-made battle to try the battle screen with, never autosaved. */
   practice?: PracticeKind;
 };
-export type PracticeKind = 'fleet' | 'cloak' | 'big' | 'watch' | 'attack';
+export type PracticeKind = 'fleet' | 'cloak' | 'big' | 'watch' | 'attack' | ScenarioKind;
+/** Ready-made games to try the strategy screens with, never saved. */
+export type ScenarioKind = 'diplomacy' | 'intelligence' | 'ending';
 
 export type ToWorker =
   | { type: 'init' }
@@ -159,13 +161,91 @@ export type BriefAct =
   | { label: string; do: 'open' | 'show'; cell: number }
   | { label: string; do: 'force'; id: number; cell: number }
   | { label: string; do: 'screen'; screen: 'technology' }
+  | { label: string; do: 'screen'; screen: 'diplomacy'; id?: number }
+  | { label: string; do: 'screen'; screen: 'intelligence' | 'ending' }
   | { label: string; do: 'action'; action: Action; confirm?: string };
 export type Brief = { level: 'urgent' | 'news'; cat: string; title: string; detail: string; cell: number | null; acts: BriefAct[] };
 export type Standing = {
   headline: string; how: string; next: string; bars: { label: string; now: number; goal: number }[];
   systems: number; met: number; unmet: number; credits: number;
-  rivals: { name: string; insignia: string; relation: string; systems: number; mortal: boolean }[];
+  rivals: { id: number; name: string; insignia: string; relation: string; word: string; systems: number; mortal: boolean }[];
   history: [turn: number, pop: number, systems: number][];
+  score: number; turn: number; turnLimit: number; ally: string | null;
+};
+
+// ---- diplomacy
+export type Contact = {
+  id: number; name: string; insignia: string; empire: boolean; alive: boolean; relation: string; war: boolean;
+  /** What they think of the player, and the word for it. */
+  sympathy: number; word: string; until: number | null; mortal: boolean; offers: number;
+};
+export type LogLine = { turn: number; other: number; k: string; title: string; detail: string; tone: 'good' | 'bad' | 'plain' };
+export type DiploView = {
+  trust: number; trustStart: number; trustLog: { turn: number; label: string; w: number }[];
+  contacts: Contact[]; unmetEmpires: number; unmetMinors: number;
+  /** The canon map's races not yet met: by name, with their home if it has been seen. */
+  wanted: { name: string; insignia: string; cell: number | null; system: string | null }[];
+};
+export type OfferKind = {
+  kind: string; label: string; means: string; why: string | null;
+  /** The usual duration, when it can be chosen. */
+  turns?: number;
+  thirds?: { id: number; name: string }[];
+  /** A request to a minor race: the credits it takes, by the empire to be dropped. */
+  price?: Record<number, number>;
+};
+export type RaceInfo = {
+  name: string; home: string | null; homeCell: number | null; text: string;
+  buildings: { name: string; detail: string }[];
+  path: null | {
+    steps: { label: string; done: boolean; need: { value: number; word: string } | null; how: string }[];
+    now: number; word: string; blocked: string | null; giftRaises: number; giftCredits: number;
+  };
+};
+export type ContactView = {
+  contact: Contact; active: string[];
+  causes: { label: string; w: number; turn: number | null; times: number }[];
+  events: LogLine[]; aims: string[];
+  offers: OfferKind[]; systems: { give: { id: number; name: string }[]; demand: { id: number; name: string }[] };
+  race: RaceInfo; durations: number[]; credits: number; gift: number;
+  /** Why war cannot be declared, or null when it can. */
+  warWhy: string | null; warNote: string[];
+  /** What the player has sent this turn and can still take back. */
+  pending: { kind: string; label: string; terms: string }[];
+  incoming: { id: number; label: string; terms: string; means: string; can: boolean }[];
+  /** A war or a gift ordered this turn, which can still be taken back. */
+  warPending?: boolean; giftPending?: boolean;
+};
+
+// ---- intelligence
+export type StatusBar = { label: string; pct: number | null; text: string };
+export type IntelRival = {
+  id: number; name: string; insignia: string; word: string; war: boolean;
+  espionage: number; sabotage: number; espionageLock: boolean; sabotageLock: boolean;
+  specialty: string; current: string; training: number | null; chance: number;
+};
+export type IntelView = {
+  points: number; security: number; securityLock: boolean; rivals: IntelRival[]; specialties: string[];
+  frame: { victim: string; options: { id: number; name: string }[] } | null;
+  reports: { turn: number; ago: number; dept: string; text: string; from: string; about: string; bad: boolean }[];
+  status: { id: number; name: string; insignia: string; me: boolean; bars: StatusBar[] }[];
+};
+
+export type SummaryView = {
+  events: EventView[];
+  relations: { id: number; name: string; insignia: string; empire: boolean; war: boolean; relation: string; word: string; lines: string[] }[];
+  log: LogLine[];
+};
+
+export type Ending = {
+  winner: { name: string; how: string; turn: number; allies: string[] } | null;
+  won: boolean; dead: boolean; turn: number; turnLimit: number; score: number; victory: string;
+  size: string; seed: number; empire: number; name: string; difficulty: string;
+};
+export type EndingView = Ending & {
+  retired: boolean; cheated: boolean; practice: boolean;
+  /** Empire scores by turn: only once the game is over or retired. */
+  graph: null | { turns: number[]; series: { name: string; color: string; me: boolean; values: number[] }[] };
 };
 export type ColonyChoice = { cell: number; name: string; max: number; best: string; bonuses: string[]; turns: number | null; inRange: boolean; rank?: number; unexplored?: number };
 export type Spend = { cell: number; system: string; title: string; detail: string; cost: number; can: boolean; action: Action };
@@ -193,7 +273,17 @@ export type Action =
   | { a: 'scrap'; fleet: number; ship: number }
   | { a: 'redeploy'; fleet: number; ships: number[]; into: number | null }
   | { a: 'sliders'; sliders: number[]; locks: boolean[] }
-  | { a: 'reply'; id: number; accept: boolean };
+  | { a: 'reply'; id: number; accept: boolean }
+  | { a: 'war'; to: number }
+  | { a: 'propose'; to: number; kind: string; third?: number; turns?: number; credits?: number; perTurn?: boolean; system?: number; join?: boolean }
+  | { a: 'gift'; to: number; amount: number; system?: number }
+  /** Takes back what was sent to a power this turn, before the turn ends. */
+  | { a: 'withdraw'; to: number; kind: string }
+  | { a: 'intel'; security: number; securityLock: boolean; ops: { to: number; mode: 'espionage' | 'sabotage'; weight: number; lock?: boolean }[] }
+  | { a: 'specialty'; to: number; kind: string }
+  | { a: 'frame'; blame: number }
+  | { a: 'contactSeen'; id: number }
+  | { a: 'retire' };
 export type QueueKey = { k: 'fac' | 'up'; c: number } | { k: 'item'; i: number };
 
 export type Query =
@@ -209,7 +299,13 @@ export type Query =
   | { q: 'colonies'; fleet: number }
   | { q: 'treasury' }
   | { q: 'goals' }
-  | { q: 'steps' };
+  | { q: 'steps' }
+  | { q: 'diplomacy' }
+  | { q: 'contact'; id: number }
+  | { q: 'newContacts' }
+  | { q: 'intel' }
+  | { q: 'summary' }
+  | { q: 'ending' };
 
 export type PlanetView = { type: string; size: string; moons: number; rating: string; terraformable: boolean; terraformed: number };
 export type BuildOption = { key: QueueKey; name: string; group: string; cost: number; turns: number | null; detail: string; art?: string };

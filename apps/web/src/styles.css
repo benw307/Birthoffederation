@@ -477,3 +477,23 @@ textarea{width:100%;margin-top:8px;font:inherit;font-size:16px;color:var(--text)
 .worlds .rank{display:inline-flex;width:28px;justify-content:center;font-size:1.25rem}
 .goal-pick{grid-column:1/-1;display:flex;flex-direction:column;gap:8px}
 .legend .chip.own{border-width:3px;border-color:#fff;font-weight:700}
+
+/* diplomacy, intelligence, summary and the end of the game */
+.option.contact{height:auto;align-items:center}
+.symp{display:block;margin-top:2px}span.bar{display:block}
+.warbtn{border-color:#ff7b70;color:#ffd5d1;background:#3d0d0a}
+.skin-fed .btn.warbtn,.skin-kli .btn.warbtn,.skin-rom .btn.warbtn,.skin-car .btn.warbtn,.skin-fer .btn.warbtn{background:#8e1f16;color:#fff;border-color:#ff9d94}
+.offer{display:grid;grid-template-columns:minmax(8.5rem,34%) 1fr;gap:10px;align-items:center;border-top:1px solid #ffffff1c;padding:7px 0}
+.compose blockquote{margin:6px 0;padding:6px 12px;border-left:3px solid var(--accent);font-style:italic}
+.field>span{flex:none;min-width:7rem}
+.compose .check{justify-content:flex-start}.compose .acts .btn{flex:1}
+.path{margin:8px 0;padding-left:20px}.path li{margin-bottom:8px}.path li .chip{margin-left:8px}.path li.done{color:var(--dim)}
+.share{border-top:1px solid #ffffff1c;padding-top:6px}
+.statbar{margin-top:6px}
+.bar.unknown{background:repeating-linear-gradient(135deg,#000b 0 5px,#ffffff18 5px 8px)}
+.graph{width:100%;max-width:560px;max-height:68vh;margin:0 auto;display:block;touch-action:pan-y}
+.graph text{font-size:9px;fill:var(--dim)}.graph .grid{stroke:#ffffff22;stroke-width:1}.graph .cross{stroke:#ffffff77;stroke-width:1}
+.chip.practice{align-self:flex-start;background:var(--solid);white-space:normal;max-width:12rem}
+.veil .panel.ask .rows{gap:8px}
+/* six screens on a phone: two rows of three */
+.phone nav.switch,.phone nav.goto,.rail nav.switch{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}

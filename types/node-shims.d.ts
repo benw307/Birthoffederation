@@ -15,4 +15,10 @@ declare module 'node:v8' {
 declare module 'node:vm' {
   export function runInNewContext(code: string): unknown;
 }
-declare const process: { argv: string[]; exitCode?: number; exit(code?: number): never };
+declare module 'node:child_process' {
+  export function spawn(command: string, args: string[], options: { stdio: unknown[] }): { on(event: string, heard: (message: any) => void): void; send(message: unknown): void; disconnect(): void };
+}
+declare module 'node:os' {
+  export function availableParallelism(): number;
+}
+declare const process: { argv: string[]; exitCode?: number; exit(code?: number): never; execPath: string; send?(message: unknown): void; on(event: string, heard: (message: any) => void): void };

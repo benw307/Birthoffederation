@@ -21,6 +21,13 @@ export type SaveFile = {
   /** The screen's own bookkeeping, absent in older saves: task force numbers, the last turn's completions, systems already reported idle. */
   numbers?: [number, number][]; notices?: EventView[]; toldIdle?: number[];
   news?: Brief[]; history?: [number, number, number][]; goal?: string | null; steps?: { done: string[]; off: boolean };
+  /** First contacts not yet shown in their window. */
+  contacts?: number[];
+  /** Scores of every empire by turn, for the Power Graph. */
+  scores?: number[][];
+  /** The cheat menu has been used: the game does not go into the Hall of Fame. */
+  cheated?: boolean;
+  retired?: boolean;
   format: typeof SAVE_FORMAT;
   version: number;
   /** A fingerprint of the items and rules the state was made with: item ids mean nothing under other data. */

@@ -1,10 +1,77 @@
-// Ready-made battles for trying the battle screen without playing up to one. A practice game is a real game of one
-// turn: the same engine and screens, but the computer gives no orders and it is never autosaved.
-import { newGame } from '../../sim/src/index.ts';
-import { ITEMS, CIVS, R } from '../../sim/src/data.ts';
-import { cell, relMake, setOwner, WAR } from '../../sim/src/state.ts';
+// Ready-made games for trying a screen without playing up to it. A battle practice is a real game of one turn, in
+// which the computer gives no orders. A strategy practice is a short game the computer has played, then arranged so
+// there is something to do. Neither is ever saved.
+import { newGame, resolveTurn, allAiOrders } from '../../sim/src/index.ts';
+import { ITEMS, CIVS, NE, R } from '../../sim/src/data.ts';
+import { declareWar, record, recordProposal, remember } from '../../sim/src/diplomacy.ts';
+import { look } from '../../sim/src/movement.ts';
+import { cell, relMake, setOwner, status, AFFILIATION, FRIENDSHIP, NONAGGRESSION, WAR } from '../../sim/src/state.ts';
+import { scores } from './strategy.ts';
 import type { State, Order, Fleet } from '../../sim/src/types.ts';
-import type { PracticeKind } from './protocol.ts';
+import type { PracticeKind, ScenarioKind } from './protocol.ts';
+
+export type Practice = { S: State; player: number; pending: Order[]; contacts?: number[]; scores?: number[][] };
+
+/** A game the computer has played for a while, handed to the Federation. */
+function scenario(kind: ScenarioKind, seed: number): Practice {
+  // the canon map and its well-known races need a Medium galaxy
+  const player = 0, S = newGame({ seed, humans: [], size: 'Medium', map: 'Canon', events: false, combat: 'Automatic' });
+  const rows: number[][] = [scores(S)];
+  for (let t = 0; t < 60 && !S.winner && S.empires[player].alive; t++) { resolveTurn(S, allAiOrders(S)); rows.push(scores(S)); }
+  S.winner = null; S.humans = [player]; S.setup.combat = 'Automatic';
+  const E = S.empires[player], rivals = S.empires.filter(o => o.alive && o.id !== player).map(o => o.id);
+  const meet = (p: number, s: number) => {
+    const r = relMake(S, player, p);
+    r.s = s; r.until = 0; delete r.pact;
+    const id = p < NE ? S.systems.findIndex(x => x.home === p) : S.minors[p - NE].sys, sys = S.systems[id];
+    E.known[id] = sys.owner; E.knownPop[id] = sys.pop; E.charted[cell(S, sys.x, sys.y)] = 1;
+  };
+  E.credits = Math.max(E.credits, 6000);
+  if (kind === 'diplomacy') {
+    const [a, b, c, d] = rivals;
+    [a, b, c, d].forEach((p, i) => { if (p !== undefined) meet(p, [NONAGGRESSION, FRIENDSHIP, 2, WAR][i]); });
+    // only three races are met, two of them well-known ones, so that there are others still to find
+    const famous = (R.galaxy.canon.minors as [string, number, number][]).map(([key]) => key);
+    const rank = (civ: number) => { const i = famous.indexOf(CIVS[civ].key); return i < 0 ? famous.length : i; };
+    const free = S.minors.map((m, i) => [NE + i, m] as const).filter(([, m]) => !m.subjugated && m.member < 0).sort((a, b) => rank(a[1].civ) - rank(b[1].civ));
+    const minors = [free[0], free[1], free.find(([, m]) => rank(m.civ) === famous.length)].filter(x => !!x).map(([p]) => p);
+    S.minors.forEach((_, i) => { delete S.rel[`${player}:${NE + i}`]; });
+    // nobody else has a tie with them that would stand in the way
+    for (const p of minors) for (let e = 1; e < NE; e++) delete S.rel[`${e}:${p}`];
+    minors.forEach((p, i) => meet(p, i === 0 ? AFFILIATION : 2));
+    // the first race is nearly ready to join, so the path to Membership can be walked here
+    if (minors[0] !== undefined) { relMake(S, player, minors[0]).gift = 500; for (let k = 0; k < 6; k++) remember(S, minors[0], player, 'GaveGift'); for (let k = 0; k < 6; k++) remember(S, minors[0], player, 'AcceptedTreaty'); }
+    if (a !== undefined) for (let k = 0; k < 4; k++) remember(S, a, player, 'AcceptedTreaty');
+    if (b !== undefined) { const offer = { id: S.nextId++, from: b, to: player, kind: 'affiliation', turn: S.turn - 1, turns: 0 }; S.proposals.push(offer); recordProposal(S, offer, 'proposed'); }
+    if (d !== undefined) record(S, { k: 'war', from: d, to: player });
+    return { S, player, pending: [], contacts: minors.slice(1, 2), scores: rows };
+  }
+  if (kind === 'intelligence') {
+    rivals.forEach(p => { if (status(S, player, p) !== WAR) meet(p, 2); });
+    const home = S.systems.find(x => x.home === player && x.owner === player)!;
+    home.fac[4] = 20; home.work[4] = Math.min(20, Math.floor(home.pop / R.economy.popPerWorker)); home.focus = null;
+    home.fac[2] = Math.max(home.fac[2], 20);
+    E.security = 40; E.securityLock = false;
+    E.ops = rivals.flatMap((p, i) => (['espionage', 'sabotage'] as const).map(mode => ({ to: p, mode, weight: i ? 0 : 30 })));
+    E.level = E.level.map(l => l + 2);
+    if (rivals.length) {
+      E.reports.push({ turn: S.turn - 1, source: player, dept: 'General', target: rivals[0], at: -1, k: 'spy:economy', v: 340 }, { turn: S.turn - 1, source: -1, dept: 'General', target: player, at: home.id, k: 'attacked:credits' });
+      E.seen[rivals[0]] = { economic: 340, military: 900 };
+      E.frame = { victim: rivals[0], turn: S.turn - 1 };
+    }
+    return { S, player, pending: [], scores: rows };
+  }
+  // the ending: all but each rival's capital has joined, so ending this turn wins
+  rivals.forEach(p => meet(p, status(S, player, p) === WAR ? WAR : 2));
+  for (const s of S.systems) if (s.pop > 0 && s.owner !== player && !(s.owner >= 0 && s.owner < NE && s.home === s.owner)) { setOwner(S, s, player); s.focus = 'industry'; }
+  // stocked, so the new worlds do not fill the report with hunger
+  for (const s of S.systems) if (s.owner === player) s.food = Math.max(s.food, 500);
+  if (rivals.length && status(S, player, rivals[0]) !== WAR) declareWar(S, player, rivals[0]);
+  // no one is left to attack: ending the turn goes straight to the result
+  S.fleets = S.fleets.filter(f => f.owner === player);
+  look(S);
+  return { S, player, pending: [], scores: rows };
+}
 
 const ship = (key: string) => { const i = ITEMS.findIndex(x => x.key === key); if (i < 0) throw new Error(`no item ${key}`); return i; };
 function force(S: State, owner: number, x: number, y: number, ships: [string, number][], cloak = false): Fleet {
@@ -14,7 +81,8 @@ function force(S: State, owner: number, x: number, y: number, ships: [string, nu
 }
 const war = (S: State, a: number, b: number) => { relMake(S, a, b).s = WAR; };
 
-export function practiceGame(kind: PracticeKind, seed: number): { S: State; player: number; pending: Order[] } {
+export function practiceGame(kind: PracticeKind, seed: number): Practice {
+  if (kind === 'diplomacy' || kind === 'intelligence' || kind === 'ending') return scenario(kind, seed);
   const player = kind === 'cloak' ? 2 : 0;
   const S = newGame({ seed, humans: [player], size: 'Small', events: false });
   S.fleets = [];

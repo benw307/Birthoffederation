@@ -33,7 +33,7 @@ export function BriefCards({ items, onAct }: { items: Brief[]; onAct: OnAct }) {
   );
 }
 
-export function StandingSheet({ rev, onClose }: { rev: number; onClose: () => void }) {
+export function StandingSheet({ rev, onClose, onTalk }: { rev: number; onClose: () => void; onTalk?: (id: number) => void }) {
   const s = useQuery<Standing>({ q: 'standing' }, rev);
   return (
     <Screen id="standing" title="Standing" sub={s?.headline ?? ''} onClose={onClose}>
@@ -41,6 +41,8 @@ export function StandingSheet({ rev, onClose }: { rev: number; onClose: () => vo
         <div className="panel">
           <h2>How to win</h2>
           <p>{s.how}</p>
+          <div className="kv"><span>Your score</span><b>{s.score.toLocaleString('en-US')}</b></div>
+          {s.turnLimit ? <div className="kv"><span>Turn limit</span><b data-testid="turns-left">{Math.max(0, s.turnLimit - s.turn + 1)} turns left</b></div> : null}
           {s.bars.map(b => (
             <div key={b.label}>
               <div className="row between"><span>{b.label}</span><b>{b.now}% of {b.goal}%</b></div>
@@ -52,7 +54,7 @@ export function StandingSheet({ rev, onClose }: { rev: number; onClose: () => vo
         <div className="panel">
           <h2>Rivals <em>{s.met} met{s.unmet ? `, ${s.unmet} not yet` : ''}</em></h2>
           <div className="kv"><span>You</span><b>{s.systems} system{s.systems === 1 ? '' : 's'}</b></div>
-          {s.rivals.map(r => <div className="kv" key={r.name}><span><img className="ins" src={insigniaUrl(r.insignia)} alt="" width={20} height={20} /> {r.name}<small className="dim block">{r.relation}{r.mortal ? ' · mortal enemy' : ''}</small></span><b>{r.systems} known</b></div>)}
+          {s.rivals.map(r => <div className="kv" key={r.name}><span><img className="ins" src={insigniaUrl(r.insignia)} alt="" width={20} height={20} /> {r.name}<small className="dim block">{r.relation} · {r.word}{r.mortal ? ' · mortal enemy' : ''} · {r.systems} known</small></span>{onTalk ? <button className="btn" aria-label={`Talk to the ${r.name}`} onClick={() => onTalk(r.id)}>Talk</button> : null}</div>)}
           {s.rivals.length ? <p className="note">Only the systems your people have seen are counted.</p> : <p className="dim">You have met no other empire. Send scouts.</p>}
         </div>
         {s.history.length > 1 ? <div className="panel">

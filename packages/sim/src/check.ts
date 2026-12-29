@@ -47,8 +47,9 @@ export function check(S: State): string[] {
   return bad;
 }
 
+/** The record kept for the screens is left out: no rule reads it, so games with and without it are the same game. */
 export function hash(S: State): string {
-  const text = JSON.stringify(S);
+  const text = JSON.stringify(S, (key, value) => key === 'dlog' ? undefined : value);
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
   return h.toString(16).padStart(8, '0');

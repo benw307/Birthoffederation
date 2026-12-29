@@ -41,6 +41,21 @@ export async function endTurn(page: Page) {
   }, { timeout: 60_000 }).toBe(turn + 1);
   await expect(game).toHaveAttribute('data-busy', 'no');
   await closeReport(page);
+  await closeContacts(page);
+}
+/** Each power met for the first time is introduced in a window of its own. */
+export async function closeContacts(page: Page) {
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+  const ok = page.getByTestId('contact-ok');
+  // read without waiting: the window may be gone at any moment
+  const said = async () => (await page.getByTestId('first-contact').allTextContents()).join();
+  for (let n = 0; n < 40; n++) {
+    const before = await said();
+    if (!before) return;
+    // the last one may close between the count and the click
+    await ok.click({ timeout: 3000 }).catch(() => {});
+    await expect.poll(said).not.toBe(before);
+  }
 }
 /** The turn report opens by itself when something happened. */
 export async function closeReport(page: Page) {

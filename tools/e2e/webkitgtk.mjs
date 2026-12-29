@@ -25,6 +25,8 @@ async function call(method, path, body) {
 let failed = 0;
 try {
   await sleep(2500);
+  // the browser does not try again if the server was not yet up, so wait until it answers
+  for (let i = 0; i < 100 && !await fetch(APP).then(r => r.ok, () => false); i++) await sleep(100);
   const session = await call('POST', '/session', { capabilities: { alwaysMatch: { 'webkitgtk:browserOptions': { binary: BROWSER, args: ['--automation'] } } } });
   const id = session.sessionId;
   console.log(`WebKitGTK ${session.capabilities.browserVersion}`);

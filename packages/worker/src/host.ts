@@ -14,11 +14,12 @@ import type { Holds, View } from './view.ts';
 import { colonies, designName, firstSteps, goalFor, mark, news, reached, remember, researchGoals, standing, standingView, treasury } from './advice.ts';
 import type { History, StepState } from './advice.ts';
 import { fieldDb, objectDb, overview, systemDetail, taskForces, techView } from './screens.ts';
+import { contactView, diploView, ending, intelView, scores, summaryView } from './strategy.ts';
 import { SAVE_FORMAT, SAVE_VERSION, rulesHash } from './save.ts';
 import type { SaveFile, War, BattleRecord } from './save.ts';
 import { frameOf, numbering } from './battleView.ts';
 import { practiceGame } from './practice.ts';
-import type { Action, AttackResult, AttackView, Brief, BattleAct, BattleFrame, BattleInfo, BattleOrders, EventView, Forecast, FromWorker, Meta, NewGameOptions, PowerView, PracticeKind, Query, SaveInfo, ToWorker, TurnSummary } from './protocol.ts';
+import type { Action, AttackResult, EndingView, AttackView, Brief, BattleAct, BattleFrame, BattleInfo, BattleOrders, EventView, Forecast, FromWorker, Meta, NewGameOptions, PowerView, PracticeKind, Query, SaveInfo, ToWorker, TurnSummary } from './protocol.ts';
 
 export function meta(): Meta {
   return {
@@ -55,6 +56,8 @@ function crowd(S: State, fleets: number) {
 }
 
 const WAITING = 'Finish the battle first.';
+/** Practice games that are a single battle. The other practice games play like a real one, but are never saved. */
+const DRILLS: PracticeKind[] = ['fleet', 'cloak', 'big', 'watch', 'attack'];
 const sameQueue = (a: QItem | undefined, b: QItem | undefined) => JSON.stringify(a) === JSON.stringify(b);
 
 /** The battle now on the screen. */
@@ -85,6 +88,10 @@ export class Host {
   private fight: Fight | null = null;
   private attacks: AttackResult[] = [];
   private practice: PracticeKind | null = null;
+  private contacts: number[] = [];
+  private scores: number[][] = [];
+  private cheated = false;
+  private retired = false;
   /** Rises with each change to a battle, so the worker knows to write a save. */
   battleSteps = 0;
 
@@ -111,6 +118,7 @@ export class Host {
     this.war = null; this.after = null; this.fight = null; this.attacks = []; this.practice = practice ?? null;
     this.numbers = new Map(); this.notices = []; this.toldIdle = new Set();
     this.news = []; this.history = []; this.goal = null; this.steps = { done: [], off: false };
+    this.contacts = []; this.scores = []; this.cheated = false; this.retired = false;
     if (practice) return this.startPractice(practice, setup.seed ?? 1);
     this.player = setup.empire ?? 0;
     const S = newGame(autoplay ? { ...setup, empire: undefined, humans: [] } : { ...setup, empire: this.player });
@@ -122,14 +130,16 @@ export class Host {
   }
 
   private startPractice(kind: PracticeKind, seed: number): FromWorker[] {
-    const { S, player, pending } = practiceGame(kind, seed);
+    const { S, player, pending, contacts = [], scores: rows = [] } = practiceGame(kind, seed);
     this.player = player; this.reveal = false; this.state = S; this.preview = null; this.view = null;
-    this.pending = pending; this.holds = new Map(); this.locks = Array(6).fill(false);
+    this.pending = pending; this.contacts = contacts; this.scores = rows; this.cheated = false; this.retired = false; this.holds = new Map(); this.locks = Array(6).fill(false);
     if (pending.length) this.replay();
     const started: FromWorker = { type: 'started', seed: S.seed, mapHash: mapHash(S), stateHash: hash(S), practice: true };
-    // an attack starts at its own screen; the other battles start at once
-    return [started, ...this.publish(null), ...kind === 'attack' ? [] : this.endTurn(() => 0).filter(m => m.type === 'battle')];
+    // an attack starts at its own screen, and a strategy practice on the map; the other battles start at once
+    return [started, ...this.publish(null), ...kind === 'attack' || !this.drill ? [] : this.endTurn(() => 0).filter(m => m.type === 'battle')];
   }
+
+  private get drill(): boolean { return !!this.practice && DRILLS.includes(this.practice); }
 
   info(): SaveInfo {
     const S = this.game();
@@ -137,7 +147,7 @@ export class Host {
   }
 
   saveFile(): SaveFile {
-    return { format: SAVE_FORMAT, version: SAVE_VERSION, rulesHash: rulesHash(), state: this.game(), player: this.player, pending: this.pending, holds: [...this.holds], locks: this.locks, war: this.war, attacks: this.attacks, practice: this.practice, numbers: [...this.numbers], notices: this.notices, toldIdle: [...this.toldIdle], news: this.news, history: this.history, goal: this.goal, steps: this.steps };
+    return { format: SAVE_FORMAT, version: SAVE_VERSION, rulesHash: rulesHash(), state: this.game(), player: this.player, pending: this.pending, holds: [...this.holds], locks: this.locks, war: this.war, attacks: this.attacks, practice: this.practice, numbers: [...this.numbers], notices: this.notices, toldIdle: [...this.toldIdle], news: this.news, history: this.history, goal: this.goal, steps: this.steps, contacts: this.contacts, scores: this.scores, cheated: this.cheated, retired: this.retired };
   }
 
   load(save: SaveFile): FromWorker[] {
@@ -146,6 +156,7 @@ export class Host {
     this.war = save.war; this.attacks = save.attacks; this.practice = save.practice; this.after = null; this.fight = null;
     this.numbers = new Map(save.numbers ?? []); this.notices = save.notices ?? []; this.toldIdle = new Set(save.toldIdle ?? []);
     this.news = save.news ?? []; this.history = save.history ?? []; this.goal = save.goal ?? null; this.steps = save.steps ?? { done: [], off: true };
+    this.contacts = save.contacts ?? []; this.scores = save.scores ?? []; this.cheated = !!save.cheated; this.retired = !!save.retired;
     if (this.pending.length) this.replay();
     const stateHash = hash(save.state);
     return [
@@ -163,7 +174,8 @@ export class Host {
 
   private replay() {
     this.preview = structuredClone(this.game());
-    for (const o of this.pending) apply(this.preview, this.player, o);
+    // what a taken-back order made impossible (an attack without its declaration of war) goes with it
+    this.pending = this.pending.filter(o => apply(this.preview!, this.player, o));
   }
 
   /** Takes an order if it is legal now. Returns false if it is not. */
@@ -176,7 +188,7 @@ export class Host {
       const kept = this.pending.filter((p, i) => i < bought || !same(p));
       if (kept.length < this.pending.length) { this.pending = [...kept, o]; this.replay(); return true; }
     }
-    if (o.t === 'sliders') { this.pending = this.pending.filter(p => p.t !== 'sliders'); this.pending.push(o); this.replay(); return true; }
+    if (o.t === 'sliders' || o.t === 'intel' || o.t === 'frame') { this.pending = this.pending.filter(p => p.t !== o.t); this.pending.push(o); this.replay(); return true; }
     this.preview ??= structuredClone(this.game());
     apply(this.preview, this.player, o);
     this.pending.push(o);
@@ -262,7 +274,35 @@ export class Host {
         return give({ t: 'sliders', sliders: g.sliders }, 'Those shares are not allowed.');
       }
       case 'stepsOff': this.steps.off = true; return;
-      case 'cheat': return give({ t: 'cheat', what: a.what, ...a.amount !== undefined && { amount: a.amount } }, 'That cheat is not allowed.');
+      case 'cheat': {
+        const why = give({ t: 'cheat', what: a.what, ...a.amount !== undefined && { amount: a.amount } }, 'That cheat is not allowed.');
+        if (!why) this.cheated = true;
+        return why;
+      }
+      case 'war': return give({ t: 'war', to: a.to }, 'War cannot be declared on them.');
+      case 'propose': {
+        const { a: _, ...terms } = a;
+        const why = give({ t: 'propose', ...terms }, a.credits && !a.perTurn && a.credits > S.empires[p].credits ? 'You do not have that many credits.' : 'That offer cannot be made.');
+        if (!why && !this.steps.done.includes('offer')) this.steps.done.push('offer');
+        return why;
+      }
+      case 'gift': {
+        const why = give({ t: 'gift', to: a.to, amount: a.amount, ...a.system !== undefined && { system: a.system } }, a.amount > S.empires[p].credits ? 'You do not have that many credits.' : 'That gift cannot be sent.');
+        if (!why && !this.steps.done.includes('offer')) this.steps.done.push('offer');
+        return why;
+      }
+      case 'withdraw': {
+        const at = this.pending.findLastIndex(o => (o.t === a.kind || (o.t === 'propose' && o.kind === a.kind)) && 'to' in o && o.to === a.to);
+        if (at < 0) return 'There is nothing to take back.';
+        this.pending.splice(at, 1);
+        this.replay();
+        return;
+      }
+      case 'intel': return give({ t: 'intel', security: a.security, securityLock: a.securityLock, ops: a.ops }, 'Those shares are not allowed.');
+      case 'specialty': return give({ t: 'specialty', to: a.to, kind: a.kind as 'General' }, 'That training cannot be ordered.');
+      case 'frame': return give({ t: 'frame', blame: a.blame }, 'They cannot be blamed for it.');
+      case 'contactSeen': this.contacts = this.contacts.filter(c => c !== a.id); return;
+      case 'retire': this.retired = true; return;
       case 'focus': return give({ t: 'governor', sys: sys(a.cell).id, focus: a.focus }, 'No such focus.');
       case 'switch': return give({ t: 'switch', sys: sys(a.cell).id, item: a.item, on: a.on }, 'That cannot be switched.');
       case 'order': {
@@ -386,7 +426,7 @@ export class Host {
       case 'objectDb': return objectDb(S, p);
       case 'fleets': numberForces(S, p, this.numbers); return taskForces(S, p, this.holds, this.numbers);
       case 'attack': return this.attackView(S, q.fleet);
-      case 'brief': return this.practice ? [] : [...standing(S, p).urgent, ...this.news];
+      case 'brief': return this.drill ? [] : [...standing(S, p).urgent, ...this.news];
       case 'standing': return standingView(S, p, this.history);
       case 'colonies': {
         const f = S.fleets.find(g => g.id === q.fleet && g.owner === p && g.ships.length);
@@ -395,7 +435,26 @@ export class Host {
       case 'treasury': return treasury(S, p);
       case 'goals': return researchGoals(S, p, this.goal);
       case 'steps': { numberForces(S, p, this.numbers); return firstSteps(S, p, this.numbers, this.goal, this.steps); }
+      case 'diplomacy': return diploView(S, p);
+      case 'contact': {
+        const v = contactView(S, p, q.id), sent = (t: 'war' | 'gift') => this.pending.some(o => o.t === t && o.to === q.id);
+        return v && { ...v, warPending: sent('war'), giftPending: sent('gift') };
+      }
+      case 'newContacts': return this.contacts.map(id => contactView(S, p, id)).filter(x => !!x);
+      case 'intel': return intelView(S, p);
+      case 'summary': return { ...summaryView(S, p), events: [...eventViews(S, p), ...this.notices] };
+      case 'ending': return this.ending(S);
     }
+  }
+
+  private ending(S: State): EndingView {
+    const e = ending(S, this.player), over = !!e.winner || e.dead || this.retired;
+    // the last row is the game as it stands, so a game saved before the graph existed still has one point
+    const rows = over ? [...this.scores.filter(r => r[0] < S.turn), scores(S)] : [];
+    return {
+      ...e, retired: this.retired, cheated: this.cheated, practice: !!this.practice,
+      graph: over ? { turns: rows.map(r => r[0]), series: S.empires.map((_, i) => ({ name: CIVS[i].short, color: powerView(S, i).color, me: i === this.player, values: rows.map(r => r[i + 1]) })) } : null
+    };
   }
 
   /** What an attack by this task force faces, at its target or where it stands. Only for a system in sight. */
@@ -427,9 +486,12 @@ export class Host {
   private endTurn(now: () => number): FromWorker[] {
     if (this.war) return [{ type: 'error', message: WAITING }];
     const S = this.game();
-    // a practice turn is only its battle: the computer gives no orders
-    const orders: Order[][] = this.practice ? Array.from({ length: NE }, () => []) : allAiOrders(S);
-    if (S.humans.includes(this.player)) orders[this.player] = this.pending;
+    if (this.retired) return [{ type: 'error', message: 'You have retired from this game.' }];
+    if (S.humans.includes(this.player) && !S.empires[this.player].alive) return [{ type: 'error', message: 'Your empire has fallen.' }];
+    // a battle practice turn is only its battle: the computer gives no orders
+    const orders: Order[][] = this.drill ? Array.from({ length: NE }, () => []) : allAiOrders(S);
+    // ending a turn after a win is playing on: "Keep playing" and End Turn mean the same
+    if (S.humans.includes(this.player)) orders[this.player] = S.winner && !S.playOn && !this.pending.some(o => o.t === 'continue') ? [...this.pending, { t: 'continue' }] : this.pending;
     // with the computer playing every side, it also plays on past a win
     else if (S.winner && !S.playOn) orders[S.empires.findIndex(E => E.alive)].push({ t: 'continue' });
     if (S.setup.combat !== 'Automatic' && S.humans.includes(this.player)) {
@@ -454,15 +516,18 @@ export class Host {
     this.attacks = reports.filter(r => r.attacker === p || r.defender === p).map(({ sys, attacker, defender, ...r }) => ({
       ...r, cell: S.systems[sys].y * S.w + S.systems[sys].x, system: S.systems[sys].name, attacker: name(attacker), defender: name(defender), mine: attacker === p
     }));
-    this.notices = this.practice ? [] : this.finished(S, had);
-    this.news = this.practice ? [] : news(S, this.player, was);
-    if (!this.practice) {
+    this.notices = this.drill ? [] : this.finished(S, had);
+    this.news = this.drill ? [] : news(S, this.player, was);
+    if (!this.drill) {
+      for (const [other, before_] of was.met) if (!before_ && status(S, p, other) && !this.contacts.includes(other)) this.contacts.push(other);
+      if (!this.scores.length) this.scores.push(was.score);
+      this.scores.push(scores(S));
       if (!this.history.length) this.history.push([before.turn, ...mark(S, this.player).slice(1) as [number, number]]);
       this.history.push(mark(S, this.player));
       if (this.history.length > 500) this.history.shift();
     }
     const followed = this.followGoal(wanted);
-    const summary = { turn: after.turn, credits: after.credits - before.credits, population: after.population - before.population, systems: after.systems - before.systems, ships: after.ships - before.ships, urgent: this.practice ? 0 : standing(S, p).urgent.length + this.news.length };
+    const summary = { turn: after.turn, credits: after.credits - before.credits, population: after.population - before.population, systems: after.systems - before.systems, ships: after.ships - before.ships, urgent: this.drill ? 0 : standing(S, p).urgent.length + this.news.length };
     return [...followed, ...this.publish(summary), { type: 'attacks', list: this.attacks }, { type: 'turnDone', turn: S.turn, ms, stateHash: hash(S) }];
   }
 

@@ -73,6 +73,8 @@ const replies = new Map<number, (data: unknown, info?: SaveInfo) => void>();
 let nextId = 1, refusal: string | undefined, benching = false;
 /** The kind of practice asked for, so it can be started again. */
 let practising: PracticeKind | null = null;
+/** The practice games that play like a real one, on the whole game screen. */
+export const isScenario = (kind: PracticeKind | null | undefined) => kind === 'diplomacy' || kind === 'intelligence' || kind === 'ending';
 /** Callers waiting for the battle to move on. */
 const fighting: (() => void)[] = [];
 // battle messages are taken in order, each after its save is on the device
@@ -101,8 +103,9 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
   else if (m.type === 'events') set({ events: m.events, summary: m.summary });
   else if (m.type === 'turnDone') {
     set({ stateHash: m.stateHash ?? '', turnsPlayed: snap.turnsPlayed + 1 });
-    if (snap.practice) { set({ practice: { ...snap.practice, over: true }, practiceSave: null }); void clearPractice(); }
-    else void saveNow();
+    // a strategy practice goes on turn after turn and leaves the saved practice battle alone
+    if (!snap.practice) void saveNow();
+    else if (!isScenario(snap.practice.kind)) { set({ practice: { ...snap.practice, over: true }, practiceSave: null }); void clearPractice(); }
   }
   else if (m.type === 'acted') refusal = m.error;
   else if (m.type === 'loaded') { set({ stateHash: m.stateHash, error: m.warning ?? '' }); void saveNow(); }
@@ -145,8 +148,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && soo
 export const client = {
   newGame: (options: NewGameOptions) => { benching = !!options.bench; practising = options.practice ?? null; set({ turnsPlayed: 0, savedTurn: 0, fresh: true, practice: options.practice ? { kind: options.practice, over: false } : null }); return ask({ type: 'newGame', options }).then(e => { if (!e) void saveNow(); }); },
   load: (bytes: Uint8Array) => { benching = false; practising = null; set({ turnsPlayed: 0, savedTurn: 0, fresh: false, practice: null }); return ask({ type: 'load', bytes }); },
-  /** Starts a ready-made battle. Its seed is new each time, so the dice are too. */
-  practice: (kind: PracticeKind) => client.newGame({ practice: kind, seed: crypto.getRandomValues(new Uint32Array(1))[0] >>> 1 }),
+  /** Starts a ready-made game. A battle's seed is new each time, so the dice are too; a strategy practice opens the same way every time. */
+  practice: (kind: PracticeKind) => client.newGame({ practice: kind, seed: isScenario(kind) ? 7 : crypto.getRandomValues(new Uint32Array(1))[0] >>> 1 }),
   battle: (act: BattleAct) => new Promise<void>(done => { fighting.push(done); set({ busy: true, error: '' }); send({ type: 'battle', act }); }),
   forecast: (orders: BattleOrders | null) => request<Forecast | null>(id => ({ type: 'forecast', id, orders })).then(r => r.data),
   clearAttacks: () => set({ attacks: [] }),

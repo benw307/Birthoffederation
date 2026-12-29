@@ -7,7 +7,7 @@ import type { EventView, FleetView } from '../../../packages/worker/src/protocol
 export const sectorName = (g: Game, cell: number) => g.systems.get(cell)?.name ?? `Sector ${cell % g.w + 1}-${Math.floor(cell / g.w) + 1}`;
 const ships = (n: number) => `${n} ship${n === 1 ? '' : 's'}`;
 
-export function SectorPanel({ game, cell, onSystem, onForce }: { game: Game; cell: number | null; onSystem: (cell: number) => void; onForce: (id: number, cell: number) => void }) {
+export function SectorPanel({ game, cell, onSystem, onForce, onTalk }: { game: Game; cell: number | null; onSystem: (cell: number) => void; onForce: (id: number, cell: number) => void; onTalk?: (id: number) => void }) {
   if (cell === null) return <div className="panel"><h2>Selected sector</h2><p className="dim">Tap the map to look at a sector.</p></div>;
   const s = game.systems.get(cell), fleets = [...game.fleets.values()].filter(f => f.cell === cell);
   const owner = s && s.owner >= 0 ? game.powers.get(s.owner) : undefined;
@@ -43,6 +43,8 @@ export function SectorPanel({ game, cell, onSystem, onForce }: { game: Game; cel
         </div>
       ))}
       {s && s.vis ? <div className="two"><button className="btn" data-testid="open-system" onClick={() => onSystem(cell)}>Open system</button></div> : null}
+      {onTalk ? [...new Set([...s && s.vis && s.owner >= 0 ? [s.owner] : [], ...fleets.map(f => f.owner)])].filter(p => p !== game.player).map(p =>
+        <button className="btn" key={p} data-testid="talk" onClick={() => onTalk(p)}>Talk to the {game.powers.get(p)!.short} · war or peace</button>) : null}
     </div>
   );
 }

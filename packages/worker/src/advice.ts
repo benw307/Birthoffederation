@@ -13,6 +13,8 @@ import {
 import type { State, System, Fleet, QItem } from '../../sim/src/types.ts';
 import { className, forceName } from './view.ts';
 import type { Numbers } from './view.ts';
+import { score, sympathy, sympathyWord } from '../../sim/src/index.ts';
+import { logLine, scores } from './strategy.ts';
 import { queueItem, techView } from './screens.ts';
 import type { Brief, BriefAct, ColonyChoice, FirstSteps, ResearchGoal, Spend, Standing } from './protocol.ts';
 
@@ -33,12 +35,13 @@ function knownOwner(S: State, viewer: number, s: System, seen: Uint8Array): numb
 
 export type Before = {
   met: Map<number, number>; level: number[]; pop: Map<number, number>; foreign: Set<number>;
+  score: number[];
 };
 export function remember(S: State, player: number): Before {
   const met = new Map<number, number>(), seen = sight(S, player);
   for (let p = 0; p < NE + S.minors.length; p++) if (p !== player) met.set(p, status(S, player, p));
   return {
-    met, level: S.empires[player].level.slice(), pop: new Map(own(S, player).map(s => [s.id, s.pop])),
+    met, score: scores(S), level: S.empires[player].level.slice(), pop: new Map(own(S, player).map(s => [s.id, s.pop])),
     foreign: new Set(S.fleets.filter(f => f.owner !== player && f.ships.length && visibleFleet(S, f, seen)).map(f => f.id))
   };
 }
@@ -67,7 +70,7 @@ export function news(S: State, player: number, was: Before): Brief[] {
         level: now === WAR ? 'urgent' : 'news', cat: 'Contact', cell: c,
         title: empire ? `First contact: ${who}` : `You have met the ${who}`,
         detail: `${c === null ? '' : `Seen ${where(c)}. `}${empire ? 'A rival empire: watch its borders.' : 'A minor race: treaties and gifts can win it over.'}`,
-        acts: c === null ? [] : [{ label: 'Show on map', do: 'show', cell: c }]
+        acts: [{ label: 'Diplomacy', do: 'screen', screen: 'diplomacy', id: p }, ...c === null ? [] : [{ label: 'Show on map', do: 'show' as const, cell: c }]]
       });
     } else if (now === WAR) out.push({ level: 'urgent', cat: 'War', title: `You are at war with the ${who}`, detail: 'Their ships will fight yours where they meet, and may attack your systems.', cell: null, acts: [] });
     else if (before === WAR) out.push({ level: 'news', cat: 'Diplomacy', title: `Peace with the ${who}`, detail: `You are no longer at war. Now: ${RELATION[now] ?? 'no treaty'}.`, cell: null, acts: [] });
@@ -120,7 +123,49 @@ export function news(S: State, player: number, was: Before): Brief[] {
       acts: sys && sys.owner === player ? [{ label: 'Open system', do: 'open', cell: at(S, sys) }] : []
     });
   }
-  return out;
+  diplomaticNews(S, player, out);
+  return out.sort((a, b) => Number(b.level === 'urgent') - Number(a.level === 'urgent'));
+}
+
+/** Answers, offers, treaties running out, intelligence and how the race to win stands. */
+function diplomaticNews(S: State, player: number, out: Brief[]) {
+  const talk = (id: number): BriefAct => ({ label: 'Diplomacy', do: 'screen', screen: 'diplomacy', id });
+  const turn = S.turn - 1, E = S.empires[player];
+  for (const e of S.dlog ?? []) {
+    if (e.turn !== turn) continue;
+    const answered = e.from === player && (e.k === 'accepted' || e.k === 'refused' || e.k === 'lapsed');
+    const received = e.to === player && (e.k === 'proposed' || e.k === 'gift');
+    if (!answered && !received) continue;
+    const line = logLine(S, player, e);
+    if (line) out.push({ level: e.k === 'proposed' && e.kind === 'request' ? 'urgent' : 'news', cat: 'Diplomacy', title: line.title, detail: e.k === 'proposed' ? `${line.detail ? `${line.detail}. ` : ''}Answer it this turn or next.` : line.detail, cell: null, acts: [talk(line.other)] });
+  }
+  for (let p = 0; p < NE + S.minors.length; p++) {
+    const r = p !== player && status(S, player, p) ? S.rel[player < p ? `${player}:${p}` : `${p}:${player}`] : undefined;
+    if (r && r.until && r.until - S.turn === 3) out.push({ level: 'news', cat: 'Diplomacy', title: `${r.s === 2 ? 'Your cease fire' : 'A treaty'} with the ${shortName(S, p)} ends in 3 turns`, detail: 'Offer it again to renew it.', cell: null, acts: [talk(p)] });
+  }
+  const reports = E.reports.filter(r => r.turn === turn);
+  if (reports.length) {
+    const hit = reports.filter(r => r.k.startsWith('attacked')).length;
+    out.push({ level: hit ? 'urgent' : 'news', cat: 'Intelligence', title: hit ? `Saboteurs struck ${hit === 1 ? 'once' : `${hit} times`}` : `${plural(reports.length, 'intelligence report')}`, detail: hit && reports.length > hit ? `And ${plural(reports.length - hit, 'other report')}.` : 'The details are in Intelligence.', cell: null, acts: [{ label: 'Read the reports', do: 'screen', screen: 'intelligence' }] });
+  }
+  if (E.frame && E.frame.turn === turn) out.push({ level: 'news', cat: 'Intelligence', title: 'Your agents did great damage', detail: 'You may name another empire to take the blame, this turn or next.', cell: null, acts: [{ label: 'Choose', do: 'screen', screen: 'intelligence' }] });
+  // a rival drawing near to a win, as far as it has been seen
+  if (S.setup.victory === 'Domination' && !S.winner) {
+    const seen = sight(S, player).seen;
+    let total = 0;
+    const of = new Map<number, number>();
+    for (const s of S.systems) {
+      const o = knownOwner(S, player, s, seen), pop = seen[at(S, s)] || s.owner === player ? s.pop : E.knownPop[s.id];
+      if (o === -2 || !pop) continue;
+      total += pop;
+      if (o >= 0 && o < NE && o !== player) of.set(o, (of.get(o) ?? 0) + pop);
+    }
+    for (const [p, pop] of of) if (total && pop * 100 / total >= R.ai.threatPct && S.turn % 5 === 0) out.push({ level: 'urgent', cat: 'Victory', title: `The ${shortName(S, p)} are close to winning`, detail: `They hold about ${Math.floor(pop * 100 / total)}% of the people you know of; ${R.victory.popPct}% wins.`, cell: null, acts: [talk(p)] });
+  }
+  if (S.turnLimit && !S.winner && [50, 20, 10, 3].includes(S.turnLimit - S.turn + 1)) {
+    const left = S.turnLimit - S.turn + 1;
+    out.push({ level: 'news', cat: 'Victory', title: `${left} turns until the game is decided`, detail: `The highest score wins at turn ${S.turnLimit}. Yours is ${score(S, player).toLocaleString('en-US')}.`, cell: null, acts: [] });
+  }
 }
 
 // ---- what still holds
@@ -188,7 +233,7 @@ export function standingView(S: State, player: number, history: History): Standi
   const rivals = S.empires.filter(o => o.id !== player && status(S, player, o.id)).map(o => {
     const theirs = S.systems.filter(s => knownOwner(S, player, s, seen) === o.id);
     return {
-      name: CIVS[o.id].short, insignia: ui.empires[o.id].insignia, relation: o.alive ? RELATION[status(S, player, o.id)] : 'destroyed', systems: theirs.length,
+      id: o.id, word: sympathyWord(sympathy(S, o.id, player)), name: CIVS[o.id].short, insignia: ui.empires[o.id].insignia, relation: o.alive ? RELATION[status(S, player, o.id)] : 'destroyed', systems: theirs.length,
       mortal: vendetta && R.empires[player].mortalEnemies.includes(R.empires[o.id].key)
     };
   }).sort((a, b) => b.systems - a.systems);
@@ -200,10 +245,14 @@ export function standingView(S: State, player: number, history: History): Standi
   let total = 0;
   for (const s of S.systems) if (s.pop > 0) total++;
   const left = Math.max(0, Math.ceil(total * v.systemsPct / 100) - mine);
+  const friend = S.empires.find(o => o.alive && o.id !== player && status(S, player, o.id) === 6);
+  const together = friend ? shares(S, friend.id) : null;
   return {
+    score: score(S, player), turn: S.turn, turnLimit: S.turnLimit, ally: friend ? CIVS[friend.id].short : null,
     headline: vendetta ? `Mortal enemies left: ${enemies.filter(e => e.endsWith('standing)')).length} of ${enemies.length}` : `People ${pop}% · systems ${systems}% (win at ${v.popPct}%)`,
     how: vendetta ? `To win, eliminate your mortal enemies: ${enemies.join(' and ')}.` : `To win, hold ${v.popPct}% of all people and ${v.systemsPct}% of inhabited systems. With an ally, ${v.allyPct}% between you.`,
-    bars: vendetta ? [] : [{ label: 'People', now: pop, goal: v.popPct }, { label: 'Inhabited systems', now: systems, goal: v.systemsPct }],
+    bars: vendetta ? [] : [{ label: 'People', now: pop, goal: v.popPct }, { label: 'Inhabited systems', now: systems, goal: v.systemsPct },
+      ...together ? [{ label: `People, with the ${CIVS[friend!.id].short}`, now: pop + together[0], goal: v.allyPct }, { label: `Systems, with the ${CIVS[friend!.id].short}`, now: systems + together[1], goal: v.allyPct }] : []],
     next: vendetta ? 'Find your enemies and build a fleet that can take their systems.' : left ? `You hold ${plural(mine, 'system')}. About ${left} more are needed.` : 'You hold enough systems; now the people.',
     systems: mine, met: rivals.length, unmet: S.empires.filter(o => o.id !== player && o.alive && !status(S, player, o.id)).length,
     rivals, history: history.filter((_, i) => history.length <= 12 || i % Math.ceil(history.length / 12) === 0 || i === history.length - 1),
@@ -349,7 +398,9 @@ export function firstSteps(S: State, player: number, numbers: Numbers, goal: str
     // a governor runs the capital at the start, so only the player's own choice counts (the host records it)
     ['build', `Decide what ${home?.name ?? 'your capital'} builds`, 'A governor runs it now. Add an item yourself, or choose its focus.', false, home && { label: `Open ${home.name}`, do: 'open', cell: at(S, home) }],
     ['research', 'Choose a research goal', 'Pick what you want next and the sliders follow.', !!goal || new Set(E.sliders).size > 2, { label: 'Open Research', do: 'screen', screen: 'technology' }],
-    ['meet', 'Meet a neighbor', 'Scouting finds them.', S.empires.some(o => o.id !== player && status(S, player, o.id)) || S.minors.some((_, i) => status(S, player, NE + i)), undefined]
+    ['meet', 'Meet a neighbor', 'Scouting finds them.', S.empires.some(o => o.id !== player && status(S, player, o.id)) || S.minors.some((_, i) => status(S, player, NE + i)), undefined],
+    // the host records the offer or gift
+    ['offer', 'Make an approach', 'Send an offer or a gift to someone you have met.', false, { label: 'Open Diplomacy', do: 'screen', screen: 'diplomacy' }]
   ];
   for (const [key, , , done] of list) if (done && !state.done.includes(key)) state.done.push(key);
   let near = 0;

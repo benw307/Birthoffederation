@@ -17,14 +17,14 @@ export function Decide({ turn, list, rev, onGo, onAct, onEnd, onClose }: { turn:
       <div className="row"><div className="grow"><h3>{n} thing{n === 1 ? ' needs' : 's need'} a decision</h3><div className="small dim">Turn {turn}. Everything else runs on standing orders.</div></div>
         <button className="btn close" aria-label="Close" onClick={onClose}>&#10005;</button></div>
       <BriefCards items={urgent} onAct={onAct} />
-      {list.map(d => <DecisionRow key={`${d.kind}${d.id}${d.cell}`} d={d} onGo={onGo} />)}
+      {list.map(d => <DecisionRow key={`${d.kind}${d.id}${d.cell}`} d={d} onGo={onGo} onTalk={() => onAct({ label: 'Diplomacy', do: 'screen', screen: 'diplomacy' })} />)}
       {n ? <button className="btn pri big" onClick={() => onGo(list.find(d => d.kind !== 'proposal') ?? list[0])}>Go to first item</button> : <p className="dim">Nothing is waiting.</p>}
       <button className="btn big" onClick={onEnd} data-testid="end-anyway">{n ? 'End turn anyway' : 'End turn'}</button>
     </div>
   );
 }
 
-function DecisionRow({ d, onGo }: { d: Decision; onGo: (d: Decision) => void }) {
+function DecisionRow({ d, onGo, onTalk }: { d: Decision; onGo: (d: Decision) => void; onTalk?: () => void }) {
   return (
         <div className="decision" data-kind={d.kind} data-key={`${d.kind}:${d.id}:${d.cell}`} data-id={d.id}>
           <button className="option" onClick={() => onGo(d)} disabled={d.kind === 'proposal'}>
@@ -33,6 +33,7 @@ function DecisionRow({ d, onGo }: { d: Decision; onGo: (d: Decision) => void }) 
             {d.kind === 'proposal' ? null : <span className="gold" aria-hidden="true">&#8250;</span>}
           </button>
           {d.kind === 'fleet' ? <button className="btn" data-testid="hold" onClick={() => void client.act({ a: 'hold', fleet: d.id, on: true })}>Hold</button> : null}
+          {d.kind === 'proposal' && onTalk ? <button className="btn" onClick={onTalk}>Diplomacy</button> : null}
           {d.kind === 'proposal' ? <><button className="btn pri" onClick={() => void client.act({ a: 'reply', id: d.id, accept: true })}>Accept</button><button className="btn" onClick={() => void client.act({ a: 'reply', id: d.id, accept: false })}>Refuse</button></> : null}
         </div>
   );
@@ -82,7 +83,7 @@ export function TurnReport({ game, turn, events, summary, decisions, rev, auto, 
           {fresh.map(line)}
         </div>
         {brief && !urgent.length && !news.length && !fresh.length ? <p className="dim">A quiet turn: nothing needs you.</p> : null}
-        {decisions.length ? <><h2>Waiting for you</h2>{decisions.map(d => <DecisionRow key={`${d.kind}${d.id}${d.cell}`} d={d} onGo={onGo} />)}</> : null}
+        {decisions.length ? <><h2>Waiting for you</h2>{decisions.map(d => <DecisionRow key={`${d.kind}${d.id}${d.cell}`} d={d} onGo={onGo} onTalk={() => onAct({ label: 'Diplomacy', do: 'screen', screen: 'diplomacy' })} />)}</> : null}
         {usual.length ? <button className="btn" aria-expanded={routine} onClick={() => setRoutine(!routine)}>{routine ? 'Hide' : 'Show'} routine news ({usual.length})</button> : null}
         {routine ? <div className="cards">{usual.map(line)}</div> : null}
       </div>

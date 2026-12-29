@@ -47,6 +47,14 @@ export type Rel = { s: number; until: number; gift: number; pay?: Payment[]; pac
 /** `third` is the enemy named, `join` that the proposer declares war too, `system` a system given (demanded in a request). */
 export type Terms = { third?: number; turns?: number; credits?: number; perTurn?: boolean; system?: number; join?: boolean };
 export type Proposal = { id: number; from: Power; to: Power; kind: string; turn: number } & Terms;
+/**
+ * One line of the diplomatic record, kept only for what involves a human player: it is for the screens and no rule reads it.
+ * `cause` is a memory kind or why trust moved, `w` how far sympathy or trust moved.
+ */
+export type DipEntry = {
+  turn: number; k: 'memory' | 'trust' | 'proposed' | 'accepted' | 'refused' | 'lapsed' | 'war' | 'gift' | 'expired';
+  from: Power; to: Power; kind?: string; cause?: string; w?: number; terms?: Terms; reason?: string; have?: number; need?: number;
+};
 export type Setup = {
   map?: string; shape: string; minorRaces: string; difficulty: string; events: boolean;
   /** How the player's battles are meant to be shown; the engine only stores it. */
@@ -66,6 +74,8 @@ export type State = {
   setup: Setup;
   /** Warp travel or trade blocked for an empire, up to and excluding turn `until`. */
   blocks: { e: Power; kind: 'warp' | 'trade'; until: number }[];
+  /** Absent in games saved before the diplomacy screen, and in games with no human player. */
+  dlog?: DipEntry[];
 };
 export type Order =
   | { t: 'fleet'; fleet: number; order: string; x: number; y: number; arg?: number; liberate?: boolean }

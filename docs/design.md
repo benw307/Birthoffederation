@@ -119,6 +119,13 @@ The 1999 game slowed down from AI path searches per fleet across every sector (t
   - **First steps:** a new game opens on who you are, how to win and five goals, which can be put away for good.
 - **Cheats (testing):** in the menu. Up to 100,000 credits a use; finish all construction (the head of each build queue); finish all research (one level in each field with a share). Each takes effect like any order, at the end of the turn. It is a `cheat` order that only a human player can give. Task forces' outposts and terraforming are not hurried.
 - **Orders that cannot be given** are folded under More orders.
+- **Diplomacy:** powers you have met, and on the canon map the well-known races still to find. A power's window has Active, Propose, Event and Race Info, with every logged cause. Declare war is a button of its own that asks first, and can be taken back until the turn ends. The messages and leader aims are words only (`packages/data/ui.json`); they decide nothing.
+- **First Contact:** each newly met power gets a window of its own. The list of those not yet seen is kept in the save.
+- **Intelligence and Summary:** as in the manual. Rivals' figures show only what your spies have learned.
+- **End of a game:** the result, score and Power Graph, then Keep playing, Retire or a new game. Ending a turn after a win also means playing on. Rivals' score history reaches the screen only once the game is over or you have retired.
+- **Hall of Fame:** the ten best scores, one per game, on this device only. Cheated and practice games are not entered *(to be confirmed by the owner)*.
+- **Diplomacy log:** what was offered, answered and remembered between you and others is kept in the state (`dlog`), outside the replay hash, so it changes no result.
+- **Strategy practice:** under Practice, ready-made Diplomacy, Intelligence and ending games. They are never saved.
 - **Range:** an open task force's own supply range is filled and drawn thick, and marked in the key; the other two fade.
 - **Accessibility:**
   - Touch targets are at least 44 points, with no hover dependence.
@@ -131,10 +138,11 @@ The 1999 game slowed down from AI path searches per fleet across every sector (t
 
 ## Saves
 
-- **Format:** `{ format, version, rulesHash, state, player, pending, holds, locks, war, attacks, practice }` (and, when present, the screen's `numbers`, `notices`, `toldIdle`, `news`, `history`, `goal` and `steps`) as JSON, gzipped with CompressionStream: the start of the turn, the orders given in it, task forces told to hold, locked research sliders, and a battle under way. The exported file is JSON wrapping those bytes as base64.
+- **Format:** `{ format, version, rulesHash, state, player, pending, holds, locks, war, attacks, practice }` (and, when present, the screen's `numbers`, `notices`, `toldIdle`, `news`, `history`, `goal`, `steps`, `contacts`, `scores`, `cheated` and `retired`) as JSON, gzipped with CompressionStream: the start of the turn, the orders given in it, task forces told to hold, locked research sliders, and a battle under way. The exported file is JSON wrapping those bytes as base64.
 - **Versions:** migrations run on load, one per version step, and are tested with stored old saves.
 - **Autosave:** every turn, to 3 rotating IndexedDB slots. 12 named save slots are separate. When another game takes over those three, the newest autosave of the old one is kept in one of three "earlier game" slots.
 - **A battle under way** (`war`, save version 3): once End Turn finds a battle, the turn's orders are fixed. The save holds the start of the turn, those orders, the computer's orders and the orders given in each battle turn. A battle's dice come from the game seed, turn, sector and powers, so replaying the logged orders gives the same battle. It is written before each result is shown, so closing the app loses nothing and reopening cannot reroll it. Loading an older save from before the turn ended does allow it to be fought again, with the same dice.
+- **Practice games** (strategy) are not saved at all.
 - **Practice battles** are saved only to their own slot, never to the game's autosaves.
 - **Cloud copy (the artifact only):** every autosave and named save is also written to the artifact's database, under the viewer's own private path (`apps/web/src/cloud.ts`; capabilities `db` and `user`). Each device writes its own entries, one per game plus its named slots, so devices never overwrite each other. A save is split into parts under the 256 KiB limit, in two sets used in turn. The device stays the first home of a save: the game never waits for claude.ai, and nothing local is replaced without Load. The web build has no cloud panel; a host of our own is a to-do.
 - **Export and import:** a file the player can AirDrop or email to themselves. Loading the same save on another device must give the same next-turn hash; that is a test.
