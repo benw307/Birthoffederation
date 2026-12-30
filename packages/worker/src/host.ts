@@ -6,7 +6,7 @@ import { sight } from '../../sim/src/movement.ts';
 import { apply, legal } from '../../sim/src/orders.ts';
 import { CIVS, ITEMS, NE, R, NC } from '../../sim/src/data.ts';
 import { rng } from '../../sim/src/rng.ts';
-import { barred, buyCost, cheb, civIndex, fleetRange, itemCost, raiding, status, supply, sysAt, WAR } from '../../sim/src/state.ts';
+import { barred, buyCost, cheb, civIndex, fleetRange, itemCost, raiding, status, supply, sysAt, WAR, workforce } from '../../sim/src/state.ts';
 import type { State, Order, System, QItem, Fleet } from '../../sim/src/types.ts';
 import { buildView, className, diffView, decisions, eventViews, holdKey, mapHash, numberForces, powerView } from './view.ts';
 import type { Numbers } from './view.ts';
@@ -252,7 +252,8 @@ export class Host {
       case 'worker': {
         const s = sys(a.cell), work = s.work.slice(), c = a.facility;
         if (!(c >= 0 && c < NC)) return 'No such facility.';
-        const spare = Math.floor(s.pop / R.economy.popPerWorker) - work.reduce((x, y) => x + y, 0);
+        if (s.pop < R.economy.popPerWorker && c !== 0 && a.delta > 0) return 'With so few people left, the only work is farming.';
+        const spare = workforce(s) - work.reduce((x, y) => x + y, 0);
         if (a.delta > 0 && (spare <= 0 || work[c] >= s.fac[c])) return spare <= 0 ? 'Every worker is busy. Take one from somewhere first.' : 'There is no free structure for another worker.';
         work[c] = Math.max(0, work[c] + Math.sign(a.delta));
         manual(s);
@@ -283,7 +284,6 @@ export class Host {
       }
       case 'feed': {
         const s = sys(a.cell), farm: QItem = { k: 'fac', c: 0 };
-        if (s.pop < R.economy.popPerWorker) return 'There are too few people left to work a farm.';
         const queue = [farm, ...s.queue.filter(q => !(q.k === 'fac' && q.c === 0)).map(q => ({ ...q }))].slice(0, R.economy.queueMax);
         const head = s.queue[0];
         if (head && s.prog >= itemCost(S, s, head)) return 'What is first in the queue is paid for. Order the farm next turn.';
@@ -383,11 +383,12 @@ export class Host {
         return `Out of range: this task force has ${range} range from your systems and outposts.`;
       }
     }
-    if ((order === 'colonize' || order === 'attack') && !sys) return 'There is no star system there.';
+    if ((order === 'colonize' || order === 'resettle' || order === 'attack') && !sys) return 'There is no star system there.';
     if (sys && order === 'colonize') {
       const owner = sight(S, p).seen[at] ? sys.owner : S.empires[p].known[i];
       return owner >= 0 ? 'That system is already settled.' : 'That system cannot be settled.';
     }
+    if (sys && order === 'resettle') return sys.owner !== p ? 'Colonists can only be moved to one of your own systems.' : 'That world has no room for more people.';
     if (sys && order === 'attack') return sys.owner === p ? 'That system is yours.' : 'You are not at war with anyone there.';
     if (order === 'buildOutpost') return 'An outpost cannot be built there: the sector may already have a station.';
     if (order === 'buildStarbase') return 'A starbase is built on one of your own outposts.';

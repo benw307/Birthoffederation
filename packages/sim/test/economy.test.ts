@@ -4,10 +4,11 @@ import type { State } from '../src/index.ts';
 import { apply } from '../src/orders.ts';
 import { foodPhase, productionPhase, tradePhase } from '../src/economy.ts';
 import type { Gains } from '../src/economy.ts';
+import { movementPhase } from '../src/movement.ts';
 import { conquer } from '../src/combat.ts';
 import { unrestPhase } from '../src/morale.ts';
 import { CIVS, ITEMS, NE, R, TAB } from '../src/data.ts';
-import { available, buyCost, canBuildItem, itemCost, moraleLabel, output, refineries, relMake, setOwner, trimWorkers, upkeep, NEUTRAL } from '../src/state.ts';
+import { available, buyCost, canBuildItem, itemCost, maxPop, moraleLabel, output, refineries, relMake, setOwner, trimWorkers, upkeep, NEUTRAL } from '../src/state.ts';
 
 const REFINERY = ITEMS.findIndex(it => it.key === R.homeRefinery), GUARD = ITEMS.findIndex(it => it.key === R.countermeasures);
 const home = (S: State, e: number) => S.systems.find(s => s.owner === e)!;
@@ -150,5 +151,33 @@ test('a conquered system has its farms staffed before anyone goes hungry', () =>
   assert.strictEqual(s.work[0], 1);
   foodPhase(S);
   assert.isAtLeast(s.pop, 10);
+});
+
+test('a few million with a farm keep one farmer and recover', () => {
+  const S = newGame({ seed: 1, size: 'Small' }), s = colony(S, 0);
+  s.pop = 3; s.fac = [1, 0, 0, 0, 0]; s.work = [0, 0, 0, 0, 0]; s.food = 0;
+  foodPhase(S);
+  assert.deepStrictEqual(s.work, [1, 0, 0, 0, 0]);
+  assert.isAbove(s.pop, 3);
+  assert.isFalse(legal(S, 0, { t: 'workers', sys: s.id, workers: [0, 1, 0, 0, 0] }));
+  assert.deepStrictEqual(check(S), []);
+});
+
+test('a colony ship resettles a world of its own, up to the planet limit', () => {
+  const S = newGame({ seed: 1, size: 'Small', humans: [0] }), s = colony(S, 0);
+  s.pop = 5; s.fac = [4, 0, 0, 0, 0]; s.food = 0;
+  const f = S.fleets.find(g => g.owner === 0 && g.ships.some(x => ITEMS[x.d].role === 'Colony'))!;
+  f.x = s.x; f.y = s.y;
+  const ships = f.ships.length, order = { t: 'fleet', fleet: f.id, order: 'resettle', x: s.x, y: s.y } as const;
+  assert.isTrue(legal(S, 0, order));
+  apply(S, 0, order);
+  movementPhase(S);
+  assert.isAtLeast(s.pop, 25);
+  assert.isAtMost(s.pop, maxPop(S, s));
+  assert.strictEqual(f.ships.length, ships - 1);
+  foodPhase(S);
+  assert.isAtLeast(s.pop, 25);
+  s.pop = maxPop(S, s);
+  assert.isFalse(legal(S, 0, order));
 });
 

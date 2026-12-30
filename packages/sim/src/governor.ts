@@ -1,6 +1,6 @@
 // Colony automation. It only ever produces orders a player could give.
 import { CIVS, ITEMS, NE, R, NC } from './data.ts';
-import { available, canQueue, civOf, hasYard, pickYard, itemCost, output, unitOut, canBuildItem, isWarship, moraleLabel, maxPop, refineries } from './state.ts';
+import { available, canQueue, civOf, hasYard, pickYard, itemCost, output, unitOut, canBuildItem, isWarship, moraleLabel, maxPop, refineries, workforce } from './state.ts';
 import type { Out } from './state.ts';
 import type { State, System, Order, QItem } from './types.ts';
 
@@ -11,10 +11,12 @@ export const REFINERY = added(R.homeRefinery), GUARD = added(R.countermeasures);
 const UNHAPPY = ['Rebellious', 'Defiant', 'Disgruntled', 'Apathetic'];
 
 export function workerPlan(S: State, s: System, out: Out): number[] {
-  const eco = R.economy, W = Math.floor(s.pop / eco.popPerWorker), work = Array(NC).fill(0);
+  const eco = R.economy, W = workforce(s), work = Array(NC).fill(0);
   let left = W;
   const put = (c: number, n: number) => { const t = Math.max(0, Math.min(n, left, s.fac[c] - work[c])); work[c] += t; left -= t; };
   const need = Math.ceil(s.pop * eco.foodPer10Pop / 10);
+  // too few to do anything but farm
+  if (s.pop < eco.popPerWorker) { work[0] = W; return work; }
   const foodPer = Math.max(1, Math.floor(unitOut(S, s, F) * (100 + (out.bonus.PercentFood ?? 0)) / 100));
   // grow a small store, then only replace what is eaten
   put(F, Math.ceil((need + (s.food < need * 3 ? Math.ceil(need / 10) : 0) - (out.bonus.Food ?? 0)) / foodPer));
@@ -30,7 +32,7 @@ export function workerPlan(S: State, s: System, out: Out): number[] {
 
 /** The next thing a governor would build, or null. */
 export function pickBuild(S: State, s: System, out: Out): QItem | null {
-  const eco = R.economy, W = Math.floor(s.pop / eco.popPerWorker), focus = s.focus ?? 'industry';
+  const eco = R.economy, W = workforce(s), focus = s.focus ?? 'industry';
   const ind = Math.max(out.industry, Math.min(W, s.fac[I]) * unitOut(S, s, I), 10);
   const can = (q: QItem) => canQueue(S, s, q);
   const fac = (c: number): QItem | null => can({ k: 'fac', c }) ? { k: 'fac', c } : null;
@@ -89,7 +91,7 @@ const FARM: QItem = { k: 'fac', c: F };
 const isFarm = (q: QItem) => q.k === 'fac' && q.c === F;
 /** Food the system would grow with every farm it has staffed, and what its people eat. */
 function farming(S: State, s: System, out: Out) {
-  const full = Math.min(s.fac[F], Math.floor(s.pop / R.economy.popPerWorker)) * unitOut(S, s, F);
+  const full = Math.min(s.fac[F], workforce(s)) * unitOut(S, s, F);
   return { most: Math.floor((full + (out.bonus.Food ?? 0)) * (100 + (out.bonus.PercentFood ?? 0)) / 100), need: Math.ceil(s.pop * R.economy.foodPer10Pop / 10) };
 }
 

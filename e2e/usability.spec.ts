@@ -238,3 +238,19 @@ test.describe('a frame that keeps nothing', () => {
   });
 });
 
+
+test.describe('resettling', () => {
+  test.use(phone);
+  test('a colony ship can be ordered to take people to one of your own systems', async ({ page }) => {
+    await start(page, { seed: 1 });
+    await openForces(page);
+    await page.getByTestId('fleet-row').filter({ hasText: /Colony/ }).tap();
+    const more = page.getByRole('button', { name: /More orders/ });
+    if (await more.count()) await more.tap();
+    const order = page.locator('[data-order=resettle]');
+    await expect(order).toBeEnabled();
+    await order.tap();
+    await expect(page.locator('.force, [data-testid^=screen-forces]').first()).toContainText(/Resettle/);
+    await page.screenshot({ path: 'test-results/resettle.png' });
+  });
+});

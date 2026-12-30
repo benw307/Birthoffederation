@@ -7,7 +7,7 @@ import { kind } from './SystemScreen.tsx';
 import { AttackScreen } from '../battle/Attack.tsx';
 import type { Action, ColonyChoice, OrderChoice, SystemDetail, TaskForce } from '../../../../packages/worker/src/protocol.ts';
 
-export const ORDERS: Record<string, string> = { move: 'Moving', attack: 'Attack System', avoid: 'Avoid', engage: 'Engage', buildOutpost: 'Building outpost', buildStarbase: 'Building starbase', colonize: 'Colonize', wormhole: 'Wormhole', intercept: 'Intercept', raid: 'Raid', terraform: 'Terraform', train: 'Train Crew' };
+export const ORDERS: Record<string, string> = { move: 'Moving', attack: 'Attack System', avoid: 'Avoid', engage: 'Engage', buildOutpost: 'Building outpost', buildStarbase: 'Building starbase', colonize: 'Colonize', resettle: 'Resettle', wormhole: 'Wormhole', intercept: 'Intercept', raid: 'Raid', terraform: 'Terraform', train: 'Train Crew' };
 const arrives = (f: TaskForce) => f.eta === null ? '' : ` · arrives in ${f.eta} turn${f.eta === 1 ? '' : 's'}`;
 const status = (f: TaskForce) => f.order ? `${ORDERS[f.order] ?? f.order}${f.destName ? ` → ${f.destName}` : ''}${arrives(f)}` : f.held ? 'Holding' : 'Idle';
 const roles = (f: TaskForce) => [...new Set(f.ships.map(s => s.type))].join(', ');

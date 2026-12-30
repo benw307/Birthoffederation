@@ -3,7 +3,7 @@ import { ITEMS, NE, R, NC, FIELDS } from './data.ts';
 import { stream, mix } from './rng.ts';
 import { makeShip, autoPolicy, fixedPolicy, makeMelee, choose, round, result, fortune, allowed, present, targetable, isCommand, isStation, groupOf, hasScout, attackOf } from './battle.ts';
 import type { Side, BOrder, BShip, Choice, BattleOrders, Melee, BEvent } from './battle.ts';
-import { cell, empireBonus, startLevels, civOf, civIndex, cloakOf, fighting, raiding, hostile, isEmpire, neighbors, output, setOwner, supply, sysAt, trait, isWarship, status, WAR, SUBJUGATED, relMake, rel, armedShip, fleetRange, willing, barred, subjugatedAt, moraleBase, trimWorkers, NEUTRAL } from './state.ts';
+import { cell, empireBonus, startLevels, civOf, civIndex, cloakOf, fighting, raiding, hostile, isEmpire, neighbors, output, setOwner, supply, sysAt, trait, isWarship, status, WAR, SUBJUGATED, relMake, rel, armedShip, fleetRange, willing, barred, subjugatedAt, moraleBase, trimWorkers, NEUTRAL, workforce } from './state.ts';
 import { event, loseCapital, shift } from './morale.ts';
 import { remember } from './diplomacy.ts';
 import type { State, Fleet, Power, System } from './types.ts';
@@ -321,7 +321,7 @@ export const troopStrength = (S: State, p: Power, ships: { d: number }[]): numbe
  */
 function staffFarms(sys: System) {
   trimWorkers(sys);
-  const workers = Math.floor(sys.pop / R.economy.popPerWorker), farming = Math.min(sys.fac[0], workers);
+  const workers = workforce(sys), farming = Math.min(sys.fac[0], workers);
   if (sys.work[0] >= farming) return;
   sys.work[0] = farming;
   // the others make way, last facility first

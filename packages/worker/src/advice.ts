@@ -8,8 +8,7 @@ import { sight, stepsTo, visibleFleet } from '../../sim/src/movement.ts';
 import { legal } from '../../sim/src/orders.ts';
 import {
   available, barred, bestTier, buyCost, canQueue, cell, cheb, civIndex, civOf, fleetRange, fleetSpeed, hasRole, isWarship,
-  itemCost, maxPop, moraleLabel, output, planetMax, rating, status, supply, WAR
-} from '../../sim/src/state.ts';
+  itemCost, maxPop, moraleLabel, output, planetMax, rating, status, supply, WAR, workforce } from '../../sim/src/state.ts';
 import type { State, System, Fleet, QItem } from '../../sim/src/types.ts';
 import { className, forceName } from './view.ts';
 import type { Numbers } from './view.ts';
@@ -182,11 +181,9 @@ function hunger(S: State, s: System): { short: number; turns: number } | null {
   const short = need(s) - output(S, s).food;
   return short > 0 ? { short, turns: Math.floor(s.food / short) } : null;
 }
-/** Whether there are people enough for even one worker. */
-const canStaff = (s: System) => s.pop >= R.economy.popPerWorker;
 /** Whether a farm would help and can be ordered: the farms there are cannot feed everyone. */
 function wantsFarm(S: State, s: System): boolean {
-  return canStaff(s) && !!hunger(S, s) && !s.queue.some((q, k) => !k && q.k === 'fac' && q.c === 0) && canQueue(S, s, FARM);
+  return !!hunger(S, s) && !s.queue.some((q, k) => !k && q.k === 'fac' && q.c === 0) && canQueue(S, s, FARM);
 }
 /** Credits to order a farm and buy it, first in the queue. */
 function farmPrice(S: State, s: System): number {
@@ -199,7 +196,7 @@ export function standing(S: State, player: number): { urgent: Brief[] } {
     .sort((a, b) => a.h!.turns - b.h!.turns || b.h!.short - a.h!.short);
   for (const { s, h } of hungry) {
     const lost = Math.floor(0.1 * Math.sqrt(s.pop * h!.short)), queued = s.queue[0]?.k === 'fac' && s.queue[0].c === 0;
-    const acts: BriefAct[] = [], W = Math.floor(s.pop / R.economy.popPerWorker);
+    const acts: BriefAct[] = [], W = workforce(s);
     if (s.work[0] < Math.min(s.fac[0], W)) acts.push({ label: 'Staff more farms', do: 'open', cell: at(S, s) });
     else if (wantsFarm(S, s)) {
       const price = farmPrice(S, s);
@@ -210,7 +207,7 @@ export function standing(S: State, player: number): { urgent: Brief[] } {
     urgent.push({
       level: 'urgent', cat: 'Food', cell: at(S, s), acts,
       title: h!.turns ? `${s.name} runs out of food in ${plural(h!.turns, 'turn')}` : `${s.name} is starving`,
-      detail: !canStaff(s) ? `Only ${plural(s.pop, 'million people', 'million people')} are left, too few to work a farm (it takes ${R.economy.popPerWorker} million), so buying one will not help.` : `Its people eat ${need(s)} and it grows ${need(s) - h!.short}.${h!.turns ? '' : ` About ${plural(Math.max(1, lost), 'million people', 'million people')} lost each turn.`}${queued ? ' A farm is being built.' : ''}`
+      detail: `Its people eat ${need(s)} and it grows ${need(s) - h!.short}.${h!.turns ? '' : ` About ${plural(Math.max(1, lost), 'million people', 'million people')} lost each turn.`}${queued ? ' A farm is being built.' : ''}`
     });
   }
   for (const s of own(S, player)) {

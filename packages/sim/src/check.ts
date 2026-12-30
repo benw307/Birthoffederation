@@ -1,6 +1,6 @@
 // State invariants and a stable hash.
 import { ITEMS, NE, R, NC } from './data.ts';
-import { cell, maxPop } from './state.ts';
+import { cell, maxPop, workforce } from './state.ts';
 import type { State } from './types.ts';
 
 export function check(S: State): string[] {
@@ -17,7 +17,7 @@ export function check(S: State): string[] {
     if (s.owner >= 0 && s.pop > 0 && s.pop > Math.max(10, maxPop(S, s))) bad.push(`${at}: pop ${s.pop} far over max ${maxPop(S, s)}`);
     let workers = 0;
     for (let c = 0; c < NC; c++) { int(s.fac[c], `${at} facility`); int(s.work[c], `${at} workers`); if (s.fac[c] < 0 || s.work[c] < 0) bad.push(`${at}: negative facility or worker`); workers += s.work[c]; }
-    if (s.owner >= 0 && workers > Math.floor(s.pop / R.economy.popPerWorker)) bad.push(`${at}: ${workers} workers for ${s.pop} pop`);
+    if (s.owner >= 0 && workers > workforce(s)) bad.push(`${at}: ${workers} workers for ${s.pop} pop`);
     if (s.batteries.length > R.economy.maxBatteries) bad.push(`${at}: too many batteries`);
     if (new Set(s.built).size !== s.built.length) bad.push(`${at}: duplicate building`);
   }

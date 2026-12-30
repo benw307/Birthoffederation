@@ -452,9 +452,12 @@ export function terraformRate(f: Fleet): number {
 export const trainingGround = (sys: System) => sys.built.some(i => (ITEMS[i].bonus ?? []).some(b => b[0] === 'PercentShipExperience'));
 /** The most experience training can give: Legendary for some races, else the top of Elite. */
 export const trainCap = (S: State, p: Power): number => trait(S, p, 'trainLegendary') ? TAB.ranks[4] : TAB.ranks[4] - 1;
-/** Takes workers off facilities when the population can no longer supply them. */
+/** Workers a system has. Any people with a farm can put one worker on it, however few they are. */
+export const workforce = (sys: System): number => sys.pop >= R.economy.popPerWorker ? Math.floor(sys.pop / R.economy.popPerWorker) : sys.pop > 0 && sys.fac[0] > 0 ? 1 : 0;
+/** Takes workers off facilities when the population can no longer supply them. The last of them farm. */
 export function trimWorkers(sys: System) {
-  let spare = sys.work.reduce((a, b) => a + b, 0) - Math.floor(sys.pop / R.economy.popPerWorker);
+  if (sys.pop < R.economy.popPerWorker) { sys.work = sys.work.map((_, c) => c ? 0 : workforce(sys)); return; }
+  let spare = sys.work.reduce((a, b) => a + b, 0) - workforce(sys);
   for (let c = NC - 1; c >= 0 && spare > 0; c--) { const t = Math.min(spare, sys.work[c]); sys.work[c] -= t; spare -= t; }
 }
 export function setOwner(S: State, sys: System, p: Power) {

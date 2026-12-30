@@ -1,5 +1,5 @@
 import { ITEMS, R, NC } from './data.ts';
-import { cell, cheb, civOf, localBonus, cloakOf, fleetSpeed, fleetRange, markSquare, neighbors, pathMap, setOwner, supply, sysAt, bestTier, basePop, hasYard, isEmpire, hostile, canRaid, raidTarget, stationDesign, canTerraform, terraformRate, trainingGround, trainCap, wormholeAt, barred, sharesIntel, blocked, moraleBase, WAR, status } from './state.ts';
+import { cell, cheb, civOf, localBonus, cloakOf, fleetSpeed, fleetRange, markSquare, neighbors, pathMap, setOwner, supply, sysAt, bestTier, basePop, hasYard, isEmpire, hostile, canRaid, raidTarget, stationDesign, canTerraform, terraformRate, trainingGround, trainCap, wormholeAt, barred, sharesIntel, blocked, moraleBase, WAR, status, maxPop, workforce } from './state.ts';
 import { rankOf } from './battle.ts';
 import { event } from './morale.ts';
 import { contact } from './diplomacy.ts';
@@ -119,6 +119,22 @@ function colonize(S: State, f: Fleet) {
   event(S, f.owner, 'colonize');
 }
 
+/** A colony ship unloads its people onto one of its owner's worlds that has room for them. */
+function resettle(S: State, f: Fleet) {
+  const sys = sysAt(S, f.x, f.y), i = f.ships.findIndex(s => ITEMS[s.d].role === 'Colony');
+  f.order = null;
+  if (!sys || sys.owner !== f.owner || sys.pop <= 0 || i < 0) return;
+  const room = maxPop(S, sys) - sys.pop;
+  if (room <= 0) return;
+  const ship = f.ships.splice(i, 1)[0], people = Math.min(room, Math.max(20, ITEMS[ship.d].work!));
+  sys.pop += people;
+  // they bring food with them, and those without work take up any free farm before it runs out
+  sys.food += people * 2;
+  const idle = workforce(sys) - sys.work.reduce((a, b) => a + b, 0);
+  sys.work[0] += Math.max(0, Math.min(idle, sys.fac[0] - sys.work[0]));
+  S.log.push({ e: f.owner, k: 'resettled', at: sys.id });
+}
+
 /** Transports work on site until the outpost or starbase is paid for; one of them becomes part of it. */
 function build(S: State, f: Fleet, type: 'Outpost' | 'Starbase') {
   const o = f.order!, d = stationDesign(S, f.owner, type);
@@ -234,6 +250,7 @@ export function movementPhase(S: State) {
     if (cell(S, f.x, f.y) !== dest) continue;
     if (o.t === 'move') f.order = null;
     else if (o.t === 'colonize') colonize(S, f);
+    else if (o.t === 'resettle') resettle(S, f);
     else if (o.t === 'buildOutpost') build(S, f, 'Outpost');
     else if (o.t === 'buildStarbase') build(S, f, 'Starbase');
     else if (o.t === 'terraform') terraform(S, f);

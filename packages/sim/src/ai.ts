@@ -2,7 +2,7 @@
 // produces orders that legal() accepts. Cost is bounded by an evaluation budget, never by time.
 import { ITEMS, NE, R } from './data.ts';
 import { mix, rng } from './rng.ts';
-import { available, basePop, cell, cheb, civOf, cloakOf, fleetPower, fleetRange, hasRole, hasYard, refineries, slotShips, freeSupport, upkeep as paid, isWarship, rel, status, barred, supply, shipPower, canRaidShip, canTerraform, stationDesign, trainingGround, trainCap, canBuildItem, pickYard, output, itemCost, buyCost, canQueue, subjugatedAt, trait, WAR, NEUTRAL, NONAGGRESSION, FRIENDSHIP, AFFILIATION, ALLIANCE, MEMBERSHIP } from './state.ts';
+import { available, basePop, cell, cheb, civOf, cloakOf, fleetPower, fleetRange, hasRole, hasYard, refineries, slotShips, freeSupport, upkeep as paid, isWarship, rel, status, barred, supply, shipPower, canRaidShip, canTerraform, stationDesign, trainingGround, trainCap, canBuildItem, pickYard, output, itemCost, buyCost, canQueue, subjugatedAt, trait, WAR, NEUTRAL, NONAGGRESSION, FRIENDSHIP, AFFILIATION, ALLIANCE, MEMBERSHIP, maxPop } from './state.ts';
 import { sight, visibleFleet } from './movement.ts';
 import { pickBuild, REFINERY } from './governor.ts';
 import { regard, strength, judge, aims, patron, bribePrice, isMortal, knownShare } from './diplomacy.ts';
@@ -241,7 +241,7 @@ export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 
     spot.set(c, f);
   }
   const claimed = new Set<number>();
-  for (const f of myFleets) if (f.order && (f.order.t === 'colonize' || building(f))) claimed.add(cell(S, f.order.x, f.order.y));
+  for (const f of myFleets) if (f.order && (f.order.t === 'colonize' || f.order.t === 'resettle' || building(f))) claimed.add(cell(S, f.order.x, f.order.y));
   const go = (f: Fleet, order: string, x: number, y: number, arg?: number, liberate = false) => {
     busy.add(f.id);
     if (f.order && f.order.t === order && f.order.x === x && f.order.y === y && f.order.arg === arg && !!f.order.liberate === liberate) return true;
@@ -307,7 +307,7 @@ export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 
     if (busy.has(f.id)) continue;
     if (hasRole(f, 'Colony')) {
       if (f.order?.t === 'colonize') { const s = S.cells[cell(S, f.order.x, f.order.y)]; if (s >= 0 && E.known[s] === -1) continue; }
-      if (f.order?.t === 'terraform') continue;
+      if (f.order?.t === 'terraform' || f.order?.t === 'resettle') continue;
       let best: System | null = null, score = -1e9, n = 0;
       for (const s of free) {
         if (claimed.has(cell(S, s.x, s.y))) continue;
@@ -318,6 +318,8 @@ export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 
       // if what we remember is out of date the order is refused: go and look, then choose again
       if (best && (go(f, 'colonize', best.x, best.y) || go(f, 'move', best.x, best.y))) claimed.add(cell(S, best.x, best.y));
       else {
+        const thin = mine.filter(s => s.pop > 0 && s.pop < A.resettleBelow && s.pop * 2 < maxPop(S, s) && !claimed.has(cell(S, s.x, s.y))).sort((a, b) => a.pop - b.pop)[0];
+        if (thin && go(f, 'resettle', thin.x, thin.y)) { claimed.add(cell(S, thin.x, thin.y)); continue; }
         const site = terraformSite(f);
         if (!site || !go(f, 'terraform', site.s.x, site.s.y, site.k)) explore(f);
       }

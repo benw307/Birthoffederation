@@ -18,6 +18,7 @@
     "repulsed": ["Battles", "Invasion of {system} thrown back"],
     "wormholeLoss": ["Battles", "Task force lost in a wormhole"],
     "colony": ["Colonies", "{system} colonized"],
+    "resettled": ["Colonies", "Colonists landed at {system}"],
     "outpost": ["Colonies", "Outpost finished"],
     "starbase": ["Colonies", "Starbase finished"],
     "terraformed": ["Colonies", "Planet terraformed at {system}"],

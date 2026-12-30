@@ -2,10 +2,10 @@ import { ITEMS, NE, R, NC, G } from './data.ts';
 import { ORDERS } from './battle.ts';
 import { INTEL_MODES, SPECIALTIES, frame } from './intel.ts';
 import { MINOR_KINDS, EMPIRE_KINDS, accept, refuse, give, declareWar, impossible, transferable, recordProposal } from './diplomacy.ts';
-import { buyCost, canQueue, canRaid, canRaidShip, armedShip, canTerraform, cheb, cell, cloakOf, fleetRange, hasRole, isEmpire, itemCost, localBonus, neighbors, rel, barred, routeValid, routeSlots, stationDesign, status, supply, fleetCount, fleetSlot, fleetsFull, shipDesigns, shipRoom, refineries, scrapValue, subjugatedAt, sysAt, trainCap, trainingGround, wormholeAt, WAR, MEMBERSHIP, SUBJUGATED } from './state.ts';
+import { buyCost, canQueue, canRaid, canRaidShip, armedShip, canTerraform, cheb, cell, cloakOf, fleetRange, hasRole, isEmpire, itemCost, localBonus, neighbors, rel, barred, routeValid, routeSlots, stationDesign, status, supply, fleetCount, fleetSlot, fleetsFull, maxPop, workforce, shipDesigns, shipRoom, refineries, scrapValue, subjugatedAt, sysAt, trainCap, trainingGround, wormholeAt, WAR, MEMBERSHIP, SUBJUGATED } from './state.ts';
 import type { State, Order, Power, QItem, Fleet } from './types.ts';
 
-export const FLEET_ORDERS = ['move', 'attack', 'avoid', 'engage', 'buildOutpost', 'buildStarbase', 'colonize', 'wormhole', 'intercept', 'raid', 'terraform', 'train'];
+export const FLEET_ORDERS = ['move', 'attack', 'avoid', 'engage', 'buildOutpost', 'buildStarbase', 'colonize', 'wormhole', 'intercept', 'raid', 'terraform', 'train', 'resettle'];
 /** The most one use of the credits cheat gives. */
 export const CHEAT_CREDITS = 100000;
 export const FOCUS = ['industry', 'research', 'credits', 'intel', 'defense'];
@@ -47,6 +47,7 @@ export function legal(S: State, p: Power, o: Order): boolean {
       }
       if (!here && !sup[c]) return false;
       switch (o.order) {
+        case 'resettle': return hasRole(f, 'Colony') && !!sys && sys.owner === p && sys.pop > 0 && sys.pop < maxPop(S, sys);
         case 'colonize': return hasRole(f, 'Colony') && !!sys && sys.owner < 0 && sys.pop === 0 && sys.planets.length > 0;
         case 'buildOutpost': return hasRole(f, 'Transport') && stationDesign(S, p, 'Outpost') !== undefined && !S.outposts.some(x => x.x === o.x && x.y === o.y);
         case 'buildStarbase': return hasRole(f, 'Transport') && stationDesign(S, p, 'Starbase') !== undefined
@@ -107,7 +108,8 @@ export function legal(S: State, p: Power, o: Order): boolean {
     }
     case 'workers': {
       const s = system(o.sys);
-      return !!s && o.workers.length === NC && o.workers.every(n => int(n) && n >= 0) && o.workers.reduce((a, b) => a + b, 0) <= Math.floor(s.pop / R.economy.popPerWorker);
+      return !!s && o.workers.length === NC && o.workers.every(n => int(n) && n >= 0) && o.workers.reduce((a, b) => a + b, 0) <= workforce(s)
+        && (s.pop >= R.economy.popPerWorker || o.workers.every((n, c) => !c || !n));
     }
     case 'governor': return !!system(o.sys) && (o.focus === null || FOCUS.includes(o.focus));
     case 'switch': { const s = system(o.sys); return !!s && s.built.includes(o.item); }

@@ -10,6 +10,8 @@ export function foodPhase(S: State) {
   const eco = R.economy;
   for (const s of S.systems) {
     if (s.owner < 0 || s.pop <= 0) continue;
+    // the last farmer is at work before the food is counted
+    if (s.pop < eco.popPerWorker) trimWorkers(s);
     const out = output(S, s), need = Math.ceil(s.pop * eco.foodPer10Pop / 10);
     const have = s.food + out.food - need;
     if (have < 0) {

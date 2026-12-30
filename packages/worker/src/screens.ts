@@ -7,7 +7,7 @@ import { sight, stepsTo } from '../../sim/src/movement.ts';
 import { rankOf } from '../../sim/src/battle.ts';
 import {
   aiPct, bestTier, buyCost, canQueue, canRaidShip, canTerraform, cell, civIndex, civOf, cloakOf, fleetRange, fleetSpeed, fleetCount, growthRate, hasRole,
-  itemCost, maxPop, moraleLabel, output, planetMax, rating, stationDesign, sysAt, trait, unitOut, armedShip, wormholeAt, status, WAR, available, shipDesigns, shipRoom
+  itemCost, maxPop, moraleLabel, output, planetMax, rating, stationDesign, sysAt, trait, unitOut, armedShip, wormholeAt, status, WAR, workforce, available, shipDesigns, shipRoom
 } from '../../sim/src/state.ts';
 import type { State, System, Fleet, QItem, Order } from '../../sim/src/types.ts';
 import { className, forceName, isHeld, picture, placeName } from './view.ts';
@@ -110,7 +110,7 @@ export function systemDetail(S: State, player: number, at: number): SystemDetail
   view.own = {
     pop: s.pop, max, growth: grow, morale: label, moraleEffect: R.morale.effects[label], causes: s.causes,
     food: surplus, stored: s.food, industry: out.industry, energy: out.energy, demand: out.demand, research: out.research, intel: out.intel,
-    idle: Math.floor(s.pop / R.economy.popPerWorker) - s.work.reduce((a, b) => a + b, 0),
+    idle: workforce(s) - s.work.reduce((a, b) => a + b, 0),
     facilities,
     buildings: s.built.map(b => ({ item: b, name: ITEMS[b].name, energy: (ITEMS[b].energy ?? 0) + (ITEMS[b].kind === 'yard' ? ITEMS[b].slotEnergy! : 0), powered: out.on.has(b), off: s.off.includes(b), yard: ITEMS[b].kind === 'yard', detail: detail(b) })),
     batteries: { built: s.batteries.length, powered: out.batteries },
@@ -242,6 +242,7 @@ function choices(S: State, player: number, f: Fleet): OrderChoice[] {
     ['buildOutpost', 'Build Outpost', true, !transport ? 'No transport' : stationDesign(S, player, 'Outpost') === undefined ? 'Not researched' : ''],
     ['buildStarbase', 'Build Starbase', true, !transport ? 'No transport' : stationDesign(S, player, 'Starbase') === undefined ? 'Not researched' : !S.outposts.some(o => o.owner === player && ITEMS[o.d].type === 'Outpost') ? 'No outpost' : ''],
     ['colonize', 'Colonize', true, !colony ? 'No colony ship' : ''],
+    ['resettle', 'Resettle', true, !colony ? 'No colony ship' : ''],
     ['wormhole', 'Enter Wormhole', false, !wormholeAt(S, cell(S, f.x, f.y)) ? 'No wormhole here' : here('wormhole') ? '' : 'Far end out of range'],
     ['intercept', 'Intercept', false, ''],
     ['raid', 'Raid', true, !f.ships.some(s => canRaidShip(s.d)) ? 'No raiding ships' : ''],
