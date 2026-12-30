@@ -72,12 +72,19 @@ Two rule questions the owner left to Claude: a gift to an empire now counts in p
 
 Not fixed: the same credits can be promised in two offers; a member race whose world is lost still counts toward victory; the Research and Intel totals in the header leave out some bonuses; a failed lookup stays on "Loading…"; the Power Graph names empires never met.
 
+## Layout changes the owner approved from mock-ups
+
+- **iPhone upright:** one bottom bar (Map, Empire, Research, Diplomacy, More). Empire holds Systems and Task forces; Intelligence and Summary are under More. Victory progress is in the header, First steps is a badge, and the sector strip appears after a tap. Sideways is as before.
+- **iPad:** Task forces opens in the side column with the map still showing. Diplomacy shows the list and the chosen power side by side when the screen is wide.
+- **Task forces:** "Add ships here" brings ships from other forces in the sector into the open one; "Split off ships" does the reverse and replaces "Redeploy".
+- **Also:** first contacts with several minor races share one window, the task force list leads with role and place, and research separates what a level unlocks now from what needs other fields too.
+
 ## Choices made without asking (say if you want them otherwise)
 
 - **Cheated games stay out of the Hall of Fame.** Practice games too.
 - The Hall of Fame is kept on each device; it is not in the cloud save.
 - Ending a turn after a win means playing on.
-- "Saves" left the row of screen buttons to make room; it is still in the menu.
+- "Saves" is in the menu, not in the screen buttons.
 - The Power Graph's empire colors are hard to tell apart for some color-blind viewers, so the lines also differ by dash pattern and have labels.
 
 ## Not tested

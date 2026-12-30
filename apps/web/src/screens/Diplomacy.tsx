@@ -1,6 +1,6 @@
 // Diplomacy: everyone the player has met, what they think and why, what can be offered to them, what has passed
 // between the two, and who they are.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { client, useQuery } from '../client.ts';
 import { insigniaUrl } from '../art.ts';
 import { Screen, Confirm, signed } from './common.tsx';
@@ -26,7 +26,7 @@ export function Diplomacy({ rev, start, onClose, onShow }: { rev: number; start?
   const [who, setWho] = useState<number | null>(start ?? null);
   const [showTrust, setShowTrust] = useState(false);
   const row = (c: Contact) => (
-    <button key={c.id} className="option contact" data-testid="contact" data-id={c.id} data-empire={c.empire} onClick={() => setWho(c.id)}>
+    <button key={c.id} className={`option contact ${wide && c.id === shown ? 'picked' : ''}`} aria-current={wide && c.id === shown || undefined} data-testid="contact" data-id={c.id} data-empire={c.empire} onClick={() => setWho(c.id)}>
       <img className="ins" src={insigniaUrl(c.insignia)} alt="" width={40} height={40} />
       <span className="grow">
         <b className="block">{c.name}{c.offers ? <span className="chip own"> {c.offers} offer{c.offers > 1 ? 's' : ''}</span> : null}</b>
@@ -36,12 +36,15 @@ export function Diplomacy({ rev, start, onClose, onShow }: { rev: number; start?
       <span className="gold" aria-hidden="true">&#8250;</span>
     </button>
   );
+  // a wide screen keeps the list beside the power chosen from it
+  const wide = useWide();
+  const shown = wide ? who !== null && data?.contacts.some(c => c.id === who) ? who : data?.contacts[0]?.id ?? null : who;
   // a power seen on the map but never met has no page
-  if (who !== null && (!data || data.contacts.some(c => c.id === who))) return <Detail id={who} rev={rev} onBack={() => setWho(null)} onClose={onClose} onShow={onShow} />;
+  if (!wide && who !== null && (!data || data.contacts.some(c => c.id === who))) return <Detail id={who} rev={rev} onBack={() => setWho(null)} onClose={onClose} onShow={onShow} />;
   const empires = data?.contacts.filter(c => c.empire) ?? [], minors = data?.contacts.filter(c => !c.empire) ?? [];
   return (
     <Screen id="diplomacy" title="Diplomacy" sub="Tap a power to talk, or to declare war" onClose={onClose}>
-      {!data ? <p className="dim">Loading…</p> : <div className="rows">
+      {!data ? <p className="dim">Loading…</p> : <div className={wide ? 'split' : 'plain'}><div className="rows">
         <div className="panel" data-testid="trust">
           <div className="row between"><h2>Your word is trusted</h2><b>{data.trust} of 1,000</b></div>
           <span className="bar gold"><i style={{ width: `${data.trust / 10}%` }} /></span>
@@ -66,22 +69,30 @@ export function Diplomacy({ rev, start, onClose, onShow }: { rev: number; start?
             {w.cell !== null ? <button className="btn" aria-label={`Show ${w.name} on the map`} onClick={() => onShow(w.cell!)}>Show</button> : null}
           </div>)}
         </div> : data.unmetMinors ? <p className="dim">{data.unmetMinors} more out there.</p> : null}
+      </div>
+        {wide && shown !== null ? <Detail key={shown} beside id={shown} rev={rev} onBack={() => setWho(null)} onClose={onClose} onShow={onShow} /> : null}
       </div>}
     </Screen>
   );
 }
 
-function Detail({ id, rev, onBack, onClose, onShow }: { id: number; rev: number; onBack: () => void; onClose: () => void; onShow: (cell: number) => void }) {
+const WIDE = '(min-width:1000px) and (min-height:600px)';
+function useWide() {
+  const [wide, setWide] = useState(() => matchMedia(WIDE).matches);
+  useEffect(() => { const q = matchMedia(WIDE), f = () => setWide(q.matches); q.addEventListener('change', f); return () => q.removeEventListener('change', f); }, []);
+  return wide;
+}
+
+function Detail({ id, rev, onBack, onClose, onShow, beside }: { beside?: boolean; id: number; rev: number; onBack: () => void; onClose: () => void; onShow: (cell: number) => void }) {
   const v = useQuery<ContactView>({ q: 'contact', id }, rev);
   const [tab, setTab] = useState<DiploTab>('Active');
   const [war, setWar] = useState(false);
   const [error, setError] = useState('');
   const act = (a: Action) => client.act(a).then(e => { setError(e ?? ''); return e; });
   const c = v?.contact;
-  return (
-    <Screen id="diplomacy" title={c?.name ?? 'Diplomacy'} sub={c?.relation} onClose={onClose}
-      tools={<button className="btn" data-testid="diplo-back" onClick={onBack}>All powers</button>}>
+  const body = <>
       {!v || !c ? <p className="dim">Loading…</p> : <div className="rows">
+        {beside ? <div><h2>{c.name}</h2><span className="note">{c.relation}</span></div> : null}
         {error ? <p className="alert bad" role="alert">{error}</p> : null}
         <div className="panel">
           <div className="row"><img className="ins" src={insigniaUrl(c.insignia)} alt="" width={48} height={48} />
@@ -96,6 +107,12 @@ function Detail({ id, rev, onBack, onClose, onShow }: { id: number; rev: number;
         {tab === 'Active' ? <Active v={v} act={act} /> : tab === 'Propose' ? <Propose key={id} v={v} act={act} /> : tab === 'Event' ? <Events list={v.events} /> : <RaceDetail v={v} onShow={onShow} />}
       </div>}
       {war && v ? <Confirm text={`Declare war on the ${v.contact.name}? ${v.warNote.join(' ')}`} yes="Declare war" onNo={() => setWar(false)} onYes={() => { setWar(false); void act({ a: 'war', to: id }); }} /> : null}
+  </>;
+  if (beside) return <div className="detail" data-testid="diplo-detail">{body}</div>;
+  return (
+    <Screen id="diplomacy" title={c?.name ?? 'Diplomacy'} sub={c?.relation} onClose={onClose}
+      tools={<button className="btn" data-testid="diplo-back" onClick={onBack}>All powers</button>}>
+      {body}
     </Screen>
   );
 }

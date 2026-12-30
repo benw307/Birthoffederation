@@ -6,9 +6,14 @@ import type { Page } from '@playwright/test';
 
 const { defaultBrowserType: _, ...phone } = devices['iPhone 13'];
 const panel = (page: Page) => page.getByTestId('force-panel');
+/** The task forces, by way of the bar along the bottom. */
+async function openForces(page: Page) {
+  await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Empire' }).tap();
+  await page.getByRole('tab', { name: 'Task forces' }).tap();
+}
 /** Opens the first task force and shows where a sector is on the screen. */
 async function openForce(page: Page) {
-  await page.getByRole('button', { name: /^Empire and task forces|pop / }).tap();
+  await openForces(page);
   await page.getByTestId('fleet-row').first().tap();
   await expect(panel(page)).toHaveAttribute('data-cell', /\d/);
   await page.waitForTimeout(250);
@@ -78,7 +83,7 @@ test.describe('phone on its side', () => {
 
 test.describe('what the game tells and offers', () => {
   test.use(phone);
-  const targets = (page: Page) => page.evaluate(() => [...document.querySelectorAll('[data-testid=steps] button, .goals button, .screen button, .sheet button, .force button')]
+  const targets = (page: Page) => page.evaluate(() => [...document.querySelectorAll('[data-testid=steps] button, .goals button, .bottombar button, .top button, .screen button, .sheet button, .force button')]
     .map(e => ({ text: (e.getAttribute('aria-label') || e.textContent || '').trim(), box: e.getBoundingClientRect() }))
     .filter(e => e.box.width > 0 && (e.box.width < 44 || e.box.height < 44)).map(e => `${e.text} ${Math.round(e.box.width)}x${Math.round(e.box.height)}`));
   const shot = (page: Page, name: string) => page.screenshot({ path: `test-results/advice-${name}.png` });
@@ -101,13 +106,13 @@ test.describe('what the game tells and offers', () => {
     expect(await targets(page)).toEqual([]);
     await shot(page, 'standing');
     await page.getByTestId('screen-standing').getByRole('button', { name: 'Close', exact: true }).tap();
-    await expect(page.getByTestId('first-steps')).toContainText('of 6');
+    await expect(page.getByTestId('first-steps')).toHaveAccessibleName(/of 6/);
     await shot(page, 'map');
   });
 
   test('a colony ship lists worlds, a research goal sets the shares and credits have their uses', async ({ page }) => {
     await start(page, { seed: 1 });
-    await page.getByRole('button', { name: /^Empire and task forces|pop / }).tap();
+    await openForces(page);
     await page.getByTestId('fleet-row').filter({ hasText: /DY-500|Colony/ }).first().tap();
     await page.getByTestId('worlds').tap();
     const list = page.getByTestId('world-list');
@@ -129,7 +134,7 @@ test.describe('what the game tells and offers', () => {
     await page.getByTestId('screen-technology').getByRole('button', { name: 'Close', exact: true }).tap();
 
     // a system that builds by hand has something to hurry
-    await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Systems' }).tap();
+    await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Empire' }).tap();
     await page.getByTestId('system-row').first().getByRole('button').first().tap();
     await page.getByTestId('queue').getByRole('button', { name: '+ Add item' }).tap();
     await page.getByTestId('options').locator('.option').filter({ hasText: 'Scout' }).first().tap();
@@ -176,3 +181,25 @@ test.describe('the cheat menu', () => {
     await page.screenshot({ path: 'test-results/advice-cheats.png' });
   });
 });
+
+test.describe('ships', () => {
+  test.use(phone);
+  test('the ships in a sector are gathered into one task force, and split off again', async ({ page }) => {
+    await start(page, { seed: 1 });
+    await openForces(page);
+    await page.getByTestId('fleet-row').first().tap();
+    const add = panel(page).getByTestId('add-ships');
+    const n = Number((await add.textContent())!.match(/\((\d+)\)/)![1]);
+    await add.tap();
+    await expect(panel(page).getByTestId('nearby-ship')).toHaveCount(n);
+    await page.screenshot({ path: 'test-results/combine-add.png' });
+    await panel(page).getByTestId('add-confirm').tap();
+    await expect(panel(page).locator('h3')).toContainText(`${n + 1} ships`);
+    await panel(page).getByTestId('split-ships').tap();
+    await panel(page).getByRole('checkbox').first().check();
+    await panel(page).getByRole('button', { name: 'Form new task force' }).tap();
+    await expect(panel(page).locator('h3')).toContainText(`${n} ship`);
+    await expect(panel(page).getByTestId('add-ships')).toContainText('(1)');
+  });
+});
+

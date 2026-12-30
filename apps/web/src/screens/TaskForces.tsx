@@ -15,14 +15,14 @@ const roles = (f: TaskForce) => [...new Set(f.ships.map(s => s.type))].join(', '
 const brief = (f: TaskForce) => !f.order ? status(f) : `${ORDERS[f.order] ?? f.order}${f.destName ? ` → ${f.destName}` : ''}${f.eta === null ? '' : ` · ${f.eta} turn${f.eta === 1 ? '' : 's'}`}`;
 const classes = (f: TaskForce) => [...new Set(f.ships.map(s => s.name))].join(', ');
 
-export function ForceList({ rev, onClose, onOpen }: { rev: number; onClose: () => void; onOpen: (id: number, cell: number) => void }) {
+export function ForceList({ rev, onClose, onOpen, tabs, inline }: { tabs?: import('react').ReactNode; inline?: boolean; rev: number; onClose: () => void; onOpen: (id: number, cell: number) => void }) {
   const forces = useQuery<TaskForce[]>({ q: 'fleets' }, rev);
   return (
-    <Screen id="forces" title="Task forces" sub={forces ? `${forces.length} · ${forces.filter(f => !f.order && !f.held).length} idle` : ''} onClose={onClose}>
+    <Screen id="forces" tabs={tabs} inline={inline} title="Task forces" sub={forces ? `${forces.length} · ${forces.filter(f => !f.order && !f.held).length} idle` : ''} onClose={onClose}>
       <div className="rows">
         {/* the ones waiting for orders come first */}
         {forces && [...forces].sort((a, b) => Number(!!(a.order || a.held)) - Number(!!(b.order || b.held))).map(f => (
-          <button className="option force-row" key={f.id} onClick={() => onOpen(f.id, f.cell)}>
+          <button className="option force-row" data-testid="fleet-row" data-force={f.id} key={f.id} onClick={() => onOpen(f.id, f.cell)}>
             {shipUrl(f.ships[0].art) ? <img src={shipUrl(f.ships[0].art)} alt="" width={52} height={36} /> : null}
             <span className="grow"><b className="block">{roles(f)} · {f.place}</b><span className="note block">{f.name} · {classes(f)} ({f.ships.length})</span>
               <span className={`block small ${f.order || f.held ? 'dim' : 'warn'}`}>{brief(f)}</span></span>
@@ -71,9 +71,11 @@ export function ForcePanel({ force, rev, aim, onAim, onClose, onSelect, onEndTur
 }) {
   const forces = useQuery<TaskForce[]>({ q: 'fleets' }, rev);
   const [error, setError] = useState('');
-  const [mode, setMode] = useState<'orders' | 'redeploy' | 'scrap' | 'terraform' | 'worlds'>('orders');
+  const [mode, setMode] = useState<'orders' | 'add' | 'redeploy' | 'scrap' | 'terraform' | 'worlds'>('orders');
   const [all, setAll] = useState(false);
   const [picked, setPicked] = useState<number[]>([]);
+  /** Ships unticked on the list of those that could be added. */
+  const [left, setLeft] = useState<number[]>([]);
   const [small, setSmall] = useState(false);
   const [attacking, setAttacking] = useState(false);
   const [ask, setAsk] = useState<{ text: string; action: Action } | null>(null);
@@ -96,6 +98,18 @@ export function ForcePanel({ force, rev, aim, onAim, onClose, onSelect, onEndTur
   const redeploy = (into: number | null) => void act({ a: 'redeploy', fleet: f.id, ships: picked, into }).then(e => { if (!e) { setPicked([]); setMode('orders'); } });
   const aimed = aim ? f.choices.find(c => c.order === aim)?.label : null;
   const idle = forces!.filter(x => x.id !== f.id && !x.order && !x.held);
+  // ships of the other task forces here, to bring into this one
+  const nearby = f.others.flatMap(o => forces!.find(x => x.id === o.id)?.ships.map(s => ({ ...s, from: o.id, fromName: o.name })) ?? []);
+  const chosen = nearby.filter(s => !left.includes(s.id));
+  const slowest = Math.min(f.speed, ...chosen.map(s => forces!.find(x => x.id === s.from)!.speed));
+  const openAdd = () => { setLeft([]); setError(''); setMode('add'); };
+  const add = async () => {
+    for (const o of f.others) {
+      const ships = chosen.filter(s => s.from === o.id).map(s => s.id);
+      if (ships.length && await act({ a: 'redeploy', fleet: o.id, ships, into: f.id })) return;
+    }
+    setMode('orders');
+  };
   return (
     <div className={`force panel ${small ? 'small-force' : ''}`} data-testid="force-panel" data-force={f.id} data-cell={f.cell} data-order={f.order ?? ''}>
       <div className="row">
@@ -111,7 +125,21 @@ export function ForcePanel({ force, rev, aim, onAim, onClose, onSelect, onEndTur
         : onEndTurn ? <button className="btn pri next-force" data-testid="force-end-turn" onClick={onEndTurn}>No idle task forces · End turn</button> : null : null}
       {error ? <p className="bad" role="alert">{error}</p> : null}
       {small ? null : <div className="force-body">
-        {f.ships.map(s => (
+        {mode === 'orders' && nearby.length ? <button className="btn pri wide" data-testid="add-ships" onClick={openAdd}>Add ships here ({nearby.length})</button> : null}
+        {mode === 'orders' && f.ships.length > 1 ? <button className="btn wide" data-testid="split-ships" onClick={() => { setPicked([]); setMode('redeploy'); }}>Split off ships</button> : null}
+        {mode === 'add' ? <>
+          <h2>Other ships in this sector <em>{chosen.length} ticked</em></h2>
+          {slowest < f.speed ? <p className="note warn">{f.name} would slow from speed {f.speed} to as little as {slowest}.</p> : null}
+          <div className="two"><button className="btn" onClick={() => setLeft([])}>Add all</button><button className="btn" onClick={() => setMode('orders')}>Cancel</button></div>
+          {nearby.map(s => (
+            <label className="ship pickable" key={s.id} data-testid="nearby-ship">
+              <input type="checkbox" checked={!left.includes(s.id)} onChange={() => setLeft(left.includes(s.id) ? left.filter(x => x !== s.id) : [...left, s.id])} />
+              {shipUrl(s.art) ? <img src={shipUrl(s.art)} alt="" width={52} height={36} /> : null}
+              <span className="grow"><b>{s.name}</b> <span className="dim">({s.type})</span><span className="note block">now in {s.fromName}</span></span>
+            </label>
+          ))}
+          <button className="btn pri wide confirm" data-testid="add-confirm" disabled={!chosen.length} onClick={() => void add()}>Add {chosen.length} ship{chosen.length === 1 ? '' : 's'} to {f.name}</button>
+        </> : f.ships.map(s => (
           <Ship pick={mode === 'redeploy'} className={`ship ${mode === 'redeploy' || mode === 'scrap' ? 'pickable' : ''}`} key={s.id}>
             {mode === 'redeploy' ? <input type="checkbox" checked={picked.includes(s.id)} onChange={() => setPicked(picked.includes(s.id) ? picked.filter(x => x !== s.id) : [...picked, s.id])} /> : null}
             {shipUrl(s.art) ? <img src={shipUrl(s.art)} alt="" width={52} height={36} /> : null}
@@ -128,14 +156,13 @@ export function ForcePanel({ force, rev, aim, onAim, onClose, onSelect, onEndTur
         </> : mode === 'worlds' ? <Worlds fleet={f.id} rev={rev} onPicks={onPicks} onBack={() => setMode('orders')}
           onChoose={c => { onPicks([]); setMode('orders'); void act({ a: 'order', fleet: f.id, order: 'colonize', cell: c }); }} />
         : mode === 'redeploy' ? <>
-          <h2>Redeploy <em>{picked.length} chosen</em></h2>
+          <h2>Split off ships <em>{picked.length} ticked</em></h2>
           <div className="orders">
             {f.canSplit ? <button className="btn" disabled={!picked.length || picked.length === f.ships.length} onClick={() => redeploy(null)}>Form new task force</button> : null}
             {f.others.map(o => <button className="btn" key={o.id} disabled={!picked.length} onClick={() => redeploy(o.id)}>Join {o.name} ({o.count})</button>)}
             <button className="btn" onClick={() => setPicked(f.ships.map(s => s.id))}>Choose all</button>
             <button className="btn" onClick={() => { setMode('orders'); setPicked([]); }}>Back</button>
           </div>
-          {f.others.length || f.canSplit ? null : <p className="note">There is no other task force here, and only one ship.</p>}
           {f.others.length ? <div className="row switcher">{f.others.map(o => <button className="btn" key={o.id} onClick={() => { setPicked([]); onSelect(o.id); }}>Open {o.name}</button>)}</div> : null}
         </> : mode === 'scrap' ? <button className="btn" onClick={() => setMode('orders')}>Back</button> : <>
           {f.choices.some(c => c.order === 'colonize' && c.why !== 'No colony ship') ? <button className="btn pri" data-testid="worlds" onClick={() => setMode('worlds')}>Choose a world to colonize</button> : null}
@@ -146,7 +173,6 @@ export function ForcePanel({ force, rev, aim, onAim, onClose, onSelect, onEndTur
             <button className={`btn ${f.avoid ? '' : 'on'}`} aria-pressed={!f.avoid} onClick={() => void act({ a: 'order', fleet: f.id, order: 'engage', cell: f.cell })}>{f.avoid ? 'Engage' : '✓ Engage'}</button>
             <button className="btn" onClick={() => setMode('scrap')}>Scrap</button>
             <button className={`btn ${f.cloak ? 'on' : ''} ${f.canCloak ? '' : 'off'}`} aria-pressed={f.cloak} disabled={!f.canCloak} onClick={() => void act({ a: 'cloak', fleet: f.id, on: !f.cloak })}><span>{f.cloak ? '✓ Cloaked' : 'Cloak'}{f.canCloak ? '' : <small>Cannot cloak</small>}</span></button>
-            <button className="btn" onClick={() => setMode('redeploy')}>Redeploy</button>
             {f.choices.some(c => c.why) ? <button className="btn" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Fewer orders' : `More orders (${f.choices.filter(c => c.why).length} not possible)`}</button> : null}
             {f.order ? <button className="btn" onClick={() => void act({ a: 'halt', fleet: f.id })}>Cancel order</button>
               : <button className={`btn ${f.held ? 'on' : ''}`} aria-pressed={f.held} onClick={() => void act({ a: 'hold', fleet: f.id, on: !f.held })}>{f.held ? '✓ Holding' : 'Hold here'}</button>}

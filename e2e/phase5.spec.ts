@@ -41,7 +41,7 @@ async function practice(page: Page, kind: string) {
   await expect(page.getByTestId('practice-banner')).toBeVisible();
 }
 /** The switcher, or on a phone on its side the same choices in the menu. */
-async function open(page: Page, name: string) {
+async function open(page: Page, name: string | RegExp) {
   const bar = page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name, exact: true });
   if (await bar.isVisible()) { await bar.tap(); return; }
   await page.getByRole('button', { name: 'Menu' }).tap();
@@ -131,7 +131,8 @@ async function diplomacy(page: Page, at: string) {
   await expect(screen.getByTestId('declare-war')).toBeVisible();
 
   // a minor race: the road to membership, and an offer it answers when the turn ends
-  await screen.getByTestId('diplo-back').tap();
+  // a wide screen keeps the list beside the page, so there is nothing to go back from
+  if (await screen.getByTestId('diplo-back').count()) await screen.getByTestId('diplo-back').tap();
   await screen.locator('[data-testid=contact][data-empire=false]').first().tap();
   await screen.getByRole('tab', { name: 'Race Info' }).tap();
   await expect(screen.getByTestId('path')).toContainText('Membership');
@@ -157,7 +158,7 @@ async function diplomacy(page: Page, at: string) {
 async function intelligence(page: Page, at: string) {
   await practice(page, 'intelligence');
   await closeContacts(page);
-  await open(page, (await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Intel', exact: true }).count()) ? 'Intel' : 'Intelligence');
+  await open(page, /^Intel(ligence)?$/);
   const screen = page.getByTestId('screen-intelligence');
   await expect(screen.getByTestId('rival').first()).toBeVisible();
   await controls(page, 'operations');

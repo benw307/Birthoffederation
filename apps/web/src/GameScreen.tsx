@@ -27,6 +27,14 @@ import type { BriefAct, EndingView, FirstSteps, Standing, Decision } from '../..
 import type { Snapshot, Game } from './client.ts';
 
 type Layout = 'phone' | 'tablet' | 'desk';
+/** A phone held upright has the bar along the bottom; on its side there is no height for one. */
+function useTall() {
+  const [tall, setTall] = useState(() => innerHeight >= 500);
+  useEffect(() => { const f = () => setTall(innerHeight >= 500); addEventListener('resize', f); return () => removeEventListener('resize', f); }, []);
+  return tall;
+}
+/** The bar's own buttons; the rest of the screens are under More. */
+const BAR: [string, string, string][] = [['map', 'Map', '▦'], ['empire', 'Empire', '★'], ['technology', 'Research', '◎'], ['diplomacy', 'Diplomacy', '⇄'], ['menu', 'More', '☰']];
 const layoutNow = (): Layout => innerWidth < 700 || innerHeight < 500 ? 'phone' : innerWidth >= 1200 && matchMedia('(pointer: fine)').matches ? 'desk' : 'tablet';
 function useLayout(): Layout {
   const [layout, setLayout] = useState(layoutNow);
@@ -52,10 +60,12 @@ const BACKUP_EVERY = 25;
 
 export function GameScreen({ snap }: { snap: Snapshot }) {
   const game = snap.game as Game, meta = snap.meta!;
-  const layout = useLayout(), phone = layout === 'phone';
+  const layout = useLayout(), phone = layout === 'phone', tall = useTall(), upright = phone && tall;
   const host = useRef<HTMLDivElement | null>(null);
   const map = useRef<MapView | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
+  /** The strip about a sector waits until the player has pointed at one. */
+  const [pointed, setPointed] = useState(false);
   const [mode, setMode] = useState<Mode>('Map');
   const [overlays, setOverlays] = useState(() => new Set<LayerName>(['names', 'territory']));
   const [sheet, setSheet] = useState<'none' | 'sector' | 'menu' | 'view'>('none');
@@ -96,6 +106,7 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
     setPlaying(false);
     setToast('');
     const f = force === null ? undefined : game.fleets.get(force);
+    setPointed(true);
     if (!f) { setSelected(cell); return; }
     if (aim === 'terraform') { setTerraformAt(cell); return; }
     // a task force with its orders keeps them until a new destination is asked for
@@ -149,14 +160,14 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
   const openSystem = (cell: number) => { setSystem(cell); setSheet('none'); setSelected(cell); };
   const openScreen = (s: ScreenName) => { closeAll(); setTalkTo(undefined); setScreen(s); };
   const talk = (id?: number) => { closeAll(); setTalkTo(id); setScreen('diplomacy'); };
-  const show = (cell: number) => { closeAll(); setSelected(cell); map.current?.center(cell); };
+  const show = (cell: number) => { closeAll(); setPointed(true); setSelected(cell); map.current?.center(cell); };
   /** The game is over for this player: won, lost or left. */
   const finished = !!ending && (ending.dead || ending.retired || !!ending.winner && ending.winner.turn >= game.empire.turn - 1);
 
   // the browser's Back gesture closes what is open instead of leaving the game
   const open = screen !== null || system !== null || force !== null || sheet !== 'none' || report || deciding || steps !== null;
   // the full screens hide the map entirely, so it need not be redrawn under them
-  const mapHidden = system !== null || !!snap.battle || snap.attacks.length > 0 || (screen !== null && screen !== 'standing' && screen !== 'treasury' && screen !== 'cheats');
+  const mapHidden = system !== null || !!snap.battle || snap.attacks.length > 0 || (screen !== null && screen !== 'standing' && screen !== 'treasury' && screen !== 'cheats' && !(screen === 'forces' && !phone));
   useEffect(() => { const m = map.current; if (m) { m.covered = mapHidden; if (!mapHidden) m.invalidate(); } }, [mapHidden]);
   const pushed = useRef(false);
   const back = useRef(() => {});
@@ -227,13 +238,27 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
   }, []);
 
   const e = game.empire, n = snap.decisions.length;
+  const barShown = upright && force === null && system === null && !report && !deciding && !retiring && !steps && !snap.battle && !snap.attacks.length && !(finished && seenEnd !== e.turn)
+    && (screen === null || screen === 'overview' || screen === 'forces' || screen === 'technology' || screen === 'diplomacy' || screen === 'intelligence' || screen === 'summary');
+  const here = sheet === 'menu' || screen === 'intelligence' || screen === 'summary' ? 'menu' : screen === 'overview' || screen === 'forces' ? 'empire' : screen ?? 'map';
+  const bar = (key: string) => {
+    if (key === 'map') { closeAll(); setPointed(false); }
+    else if (key === 'menu') { const open = sheet === 'menu'; closeAll(); setSheet(open ? 'none' : 'menu'); }
+    else openScreen(key === 'empire' ? 'overview' : key as ScreenName);
+  };
+  const empireTabs = upright ? <div className="tabs empire-tabs" role="tablist">{([['overview', 'Systems'], ['forces', 'Task forces']] as const).map(([key, label]) =>
+    <button key={key} role="tab" aria-selected={screen === key} className={`btn ${screen === key ? 'on' : ''}`} onClick={() => setScreen(key)}>{label}</button>)}</div> : undefined;
+  const forceList = <ForceList rev={snap.rev} tabs={empireTabs} inline={!phone} onClose={() => setScreen(null)} onOpen={openForce} />;
+  const goal = force === null && standing && !snap.practice;
+  const stepsLeft = goal && first && !first.off && first.steps.some(s => !s.done) ? first.steps.filter(s => s.done).length : null;
+  const won = standing?.bars.slice(0, 2) ?? [];
   const stat = (label: string, value: unknown) => <div className="stat">{label}<b>{value}</b></div>;
   const endButton = <button className="btn pri big end" disabled={snap.busy} onClick={endTurn} data-testid="end-turn">{snap.busy ? 'Resolving…' : n ? `End turn · ${n} to decide` : 'End turn'}</button>;
   const replay = hidden ? null : <Replay game={game} events={events} at={at} playing={playing} canPlay={!reduced} wide={!phone} onHide={phone ? () => { setPlaying(false); setHidden(true); } : undefined} onAt={goTo} onPlay={() => { if (!playing) goTo(at >= events.length - 1 ? 0 : at); setPlaying(!playing); }} />;
   const selectedSystem = selected === null ? undefined : game.systems.get(selected);
   const switcher = (short: boolean) => (
     <>
-      {SCREENS.map(([key, label, brief]) => <button key={key} className="btn" onClick={() => openScreen(key)}>{short ? brief : label}</button>)}
+      {SCREENS.filter(([key]) => !upright || key === 'intelligence' || key === 'summary').map(([key, label, brief]) => <button key={key} className={`btn ${!phone && screen === key ? 'on' : ''}`} onClick={() => openScreen(key)}>{short && !upright ? brief : label}</button>)}
     </>
   );
   const views = (
@@ -256,30 +281,34 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
     : mode === 'Economic' || mode === 'Map' && !phone && game.routes.length ? <div className="legend"><span className="chip"><i className="key short" />Route from your space</span><span className="chip"><i className="key medium" />From another&apos;s</span></div> : null;
 
   return (
-    <div className={`app game ${layout} skin-${me.skin} ${force !== null ? 'forcing' : ''}`} data-testid="game" data-turn={e.turn} data-fleets={game.fleets.size} data-map-hash={snap.mapHash} data-state-hash={snap.stateHash} data-saved-turn={snap.savedTurn} data-busy={snap.busy ? 'yes' : 'no'} data-decisions={n} data-seed={snap.seed}>
+    <div className={`app game ${layout} skin-${me.skin} ${force !== null ? 'forcing' : ''} ${barShown ? 'barred' : ''}`} data-testid="game" data-turn={e.turn} data-fleets={game.fleets.size} data-map-hash={snap.mapHash} data-state-hash={snap.stateHash} data-saved-turn={snap.savedTurn} data-busy={snap.busy ? 'yes' : 'no'} data-decisions={n} data-seed={snap.seed}>
       <header className="top">
         <img className="ins" src={insigniaUrl(me.insignia)} alt={me.name} width={phone ? 36 : 44} height={phone ? 36 : 44} />
         {phone ? stat('Turn', e.turn) : <div className="brand"><h1>{me.short}</h1><span className="note">Turn {e.turn}</span></div>}
         <button className="stat money" aria-label={`Treasury: ${e.credits} credits`} onClick={() => { closeAll(); setScreen('treasury'); }}>Credits<b>{e.credits.toLocaleString('en-US')} <small className={e.perTurn < 0 ? 'bad' : 'ok'}>{e.perTurn >= 0 ? '+' : ''}{e.perTurn}</small></b></button>
         {stat('Research', <>{e.research}<small>/turn</small></>)}
         <span className="grow" />
+        {upright && goal ? <button className="stat victory" data-testid="goal" aria-label={standing.headline} onClick={() => { closeAll(); setScreen('standing'); }}>
+          {won.length ? <>Victory ({won[0].goal}%)<b>{won.map(b => `${b.now}%`).join(' · ')}</b></> : <>Enemies<b>{standing.headline.replace(/^.*?: /, '')}</b></>}</button> : null}
         {layout === 'desk' ? <nav aria-label="Screens"><button className="btn on" aria-current="page">Map</button>{switcher(false)}</nav> : null}
-        <button className="btn" aria-label="Menu" aria-expanded={sheet === 'menu'} onClick={() => setSheet(sheet === 'menu' ? 'none' : 'menu')}>&#9776;</button>
+        {upright ? null : <button className="btn" aria-label="Menu" aria-expanded={sheet === 'menu'} onClick={() => setSheet(sheet === 'menu' ? 'none' : 'menu')}>&#9776;</button>}
       </header>
       <div className="mm">
         <div className="stage">
           <div className="map" ref={host} data-testid="map" role="application" aria-label="Galaxy map. Drag to move, pinch or use the buttons to zoom, tap a sector to select it." />
           <div className="tools">
-            {phone ? <button className="btn" aria-expanded={sheet === 'view'} onClick={() => setSheet(sheet === 'view' ? 'none' : 'view')}>View: {mode} &#9662;</button> : views}
+            {phone ? upright ? null : <button className="btn" aria-expanded={sheet === 'view'} onClick={() => setSheet(sheet === 'view' ? 'none' : 'view')}>View: {mode} &#9662;</button> : views}
+            {upright && stepsLeft !== null ? <button className="btn goal" data-testid="first-steps" aria-label={`First steps ${stepsLeft} of ${first!.steps.length}`} onClick={() => { closeAll(); setSteps('open'); }}>&#9745; {stepsLeft}/{first!.steps.length}</button> : null}
             {!phone ? layers : null}
             {snap.practice ? <span className="chip practice" data-testid="practice-banner">Practice: nothing is saved</span> : null}
-            {force === null && standing && !snap.practice ? <div className="goals">
+            {!upright && goal ? <div className="goals">
               <button className="btn goal" data-testid="goal" onClick={() => { closeAll(); setScreen('standing'); }}>&#9678; {standing.headline}</button>
-              {first && !first.off && first.steps.some(s => !s.done) ? <button className="btn goal" data-testid="first-steps" onClick={() => { closeAll(); setSteps('open'); }}>First steps {first.steps.filter(s => s.done).length} of {first.steps.length}</button> : null}
+              {stepsLeft !== null ? <button className="btn goal" data-testid="first-steps" onClick={() => { closeAll(); setSteps('open'); }}>First steps {stepsLeft} of {first!.steps.length}</button> : null}
             </div> : null}
             {legend}
           </div>
           <div className="zoom">
+            {upright ? <button className="btn" aria-label={`View: ${mode}`} aria-expanded={sheet === 'view'} onClick={() => setSheet(sheet === 'view' ? 'none' : 'view')}>&#9636;</button> : null}
             <button className="btn step" aria-label="Zoom in" onClick={() => map.current?.zoomBy(1.3)}>+</button>
             <button className="btn step" aria-label="Zoom out" onClick={() => map.current?.zoomBy(1 / 1.3)}>&minus;</button>
             <button className="btn" aria-label="Home system" onClick={() => map.current?.home()}>&#8962;</button>
@@ -296,10 +325,9 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
           <div className="dock">
             {force === null ? replay : null}
             {phone && force === null ? <>
-              <button className="btn peek" onClick={() => setSheet(sheet === 'sector' ? 'none' : 'sector')} aria-expanded={sheet === 'sector'}>
+              {!upright || pointed ? <button className="btn peek" onClick={() => setSheet(sheet === 'sector' ? 'none' : 'sector')} aria-expanded={sheet === 'sector'}>
                 <span className="grow">{selected === null ? 'Empire and task forces' : selectedSystem?.vis === 0 ? 'Unexplored star' : sectorName(game, selected)}{selectedSystem?.mine ? ` · pop ${selectedSystem.pop}/${selectedSystem.mine.max} · ${selectedSystem.mine.morale}` : ''}</span><span aria-hidden="true">{sheet === 'sector' ? '▼' : '▲'}</span>
-              </button>
-              <nav className="switch" aria-label="Screens">{switcher(true)}</nav>
+              </button> : null}
               {endButton}
             </> : null}
           </div>
@@ -307,14 +335,17 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
         {phone ? (force === null ? null : <ForcePanel key={force} force={force} rev={snap.rev} aim={aim} onAim={setAim} onClose={() => { setForce(null); setAim(null); setPicks([]); }} onSelect={id => openForce(id, game.fleets.get(id)?.cell ?? selected!)} onEndTurn={endTurn} onPicks={setPicks} />) : (
           <aside className="rail">
             {layout === 'tablet' ? <nav className="switch" aria-label="Screens">{switcher(true)}</nav> : null}
-            <div className="scroll">
+            {screen === 'forces' && force === null ? forceList : <div className="scroll">
               {force !== null ? <ForcePanel key={force} force={force} rev={snap.rev} aim={aim} onAim={setAim} onClose={() => { setForce(null); setAim(null); setPicks([]); }} onSelect={id => openForce(id, game.fleets.get(id)?.cell ?? selected!)} onPicks={setPicks} />
                 : <><SectorPanel game={game} cell={selected} onSystem={openSystem} onForce={openForce} onTalk={talk} /><EmpirePanel game={game} /><FleetsPanel game={game} onPick={openForce} /></>}
-            </div>
+            </div>}
             {endButton}
           </aside>
         )}
       </div>
+      {barShown ? <nav className="bottombar" aria-label="Screens">
+        {BAR.map(([key, label, icon]) => <button key={key} className={`btn ${here === key ? 'on' : ''}`} aria-current={here === key ? 'page' : undefined} aria-label={key === 'menu' ? 'More: menu' : undefined} onClick={() => bar(key)}><span aria-hidden="true">{icon}</span>{label}</button>)}
+      </nav> : null}
       {phone && sheet === 'view' ? (
         <div className="sheet view-sheet" role="dialog" aria-label="Map view">
           <button className="btn" onClick={() => setSheet('none')}>Close</button>
@@ -354,9 +385,9 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
           </div>
         </div>
       ) : null}
-      {screen === 'overview' ? <Overview rev={snap.rev} onClose={() => setScreen(null)} onOpen={openSystem} /> : null}
+      {screen === 'overview' ? <Overview tabs={empireTabs} rev={snap.rev} onClose={() => setScreen(null)} onOpen={openSystem} /> : null}
       {screen === 'technology' ? <Technology rev={snap.rev} onClose={() => setScreen(null)} /> : null}
-      {screen === 'forces' ? <ForceList rev={snap.rev} onClose={() => setScreen(null)} onOpen={openForce} /> : null}
+      {screen === 'forces' && phone ? forceList : null}
       {screen === 'saves' ? <Saves inGame onClose={() => setScreen(null)} /> : null}
       {screen === 'diplomacy' ? <Diplomacy key={talkTo ?? 'all'} rev={snap.rev} start={talkTo} onClose={() => setScreen(null)} onShow={show} /> : null}
       {screen === 'intelligence' ? <Intelligence rev={snap.rev} onClose={() => setScreen(null)} /> : null}

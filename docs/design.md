@@ -111,6 +111,7 @@ The 1999 game slowed down from AI path searches per fleet across every sector (t
 - **Told, not found out:** the turn report lists finished ships and buildings, and once per system that it has nothing left to build. A change by hand that switches a governor off says so and offers to turn it back on. A refused map order says why.
 - **Task force numbers** are given once and never reused. They, the last turn's completions and the systems already reported are kept in the save beside the game state, which is unchanged.
 - **Phones:** New Game folds the rarer choices under More options, research shows one short row per field, your own system shows its figures and build queue before its planets, the map view is a bottom sheet, and pinch replaces the zoom buttons.
+- **Screens on a phone held upright:** a bottom bar with Map, Empire, Research, Diplomacy and More. On a tablet, Task forces sits beside the map and Diplomacy shows two columns where there is width.
 - **Back** closes what is open before it leaves the game.
 - **Advice** (`packages/worker/src/advice.ts`): it only reads the state and tells only what the player's empire knows. The one exception is the player's own share of all people and inhabited systems, which is the victory measure itself.
   - **Briefing:** the turn report ranks what is urgent (hunger, unrest, an empty treasury, war), then news with what it means and a button to act, then what waits for a decision. Routine news is folded away.

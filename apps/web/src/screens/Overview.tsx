@@ -9,7 +9,7 @@ const SORTS: [string, string, (r: OverviewRow) => string | number][] = [
   ['industry', 'Industry', r => r.industry], ['research', 'Research', r => r.research], ['intel', 'Intel', r => r.intel], ['turns', 'Turns to build', r => r.turns ?? 1e9], ['focus', 'Governor', r => r.focus ?? '']
 ];
 
-export function Overview({ rev, onClose, onOpen }: { rev: number; onClose: () => void; onOpen: (cell: number) => void }) {
+export function Overview({ rev, onClose, onOpen, tabs }: { tabs?: import('react').ReactNode; rev: number; onClose: () => void; onOpen: (cell: number) => void }) {
   const data = useQuery<Data>({ q: 'overview' }, rev);
   const [sort, setSort] = useState('name');
   const [down, setDown] = useState(false);
@@ -19,7 +19,7 @@ export function Overview({ rev, onClose, onOpen }: { rev: number; onClose: () =>
     return (x < y ? -1 : x > y ? 1 : a.name.localeCompare(b.name)) * (down ? -1 : 1);
   });
   return (
-    <Screen id="overview" title="Systems" sub={data ? `${data.rows.length} in the empire` : ''} onClose={onClose}>
+    <Screen tabs={tabs} id="overview" title="Systems" sub={data ? `${data.rows.length} in the empire` : ''} onClose={onClose}>
       <div className="row sorter">
         <label className="field grow">Sort by
           <select value={sort} onChange={e => setSort(e.target.value)} data-testid="sort">{SORTS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select>

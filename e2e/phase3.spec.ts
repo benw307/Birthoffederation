@@ -35,7 +35,7 @@ test('50 turns by touch, then a reload resumes the same game', async ({ page }) 
   await closeSteps(page);
 
   // turn 1: build something in the capital and pay for it, then move research around
-  await screens.getByRole('button', { name: 'Systems' }).tap();
+  await screens.getByRole('button', { name: 'Empire' }).tap();
   await page.getByTestId('system-row').first().getByRole('button').first().tap();
   const queue = page.getByTestId('queue');
   await queue.getByRole('button', { name: '+ Add item' }).tap();

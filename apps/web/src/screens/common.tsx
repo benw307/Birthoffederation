@@ -2,14 +2,15 @@
 import type { ReactNode } from 'react';
 import { planetUrl } from '../art.ts';
 
-export function Screen({ title, sub, onClose, children, id, tools }: { title: ReactNode; sub?: ReactNode; onClose: () => void; children: ReactNode; id: string; tools?: ReactNode }) {
+export function Screen({ title, sub, onClose, children, id, tools, tabs, inline }: { title: ReactNode; sub?: ReactNode; onClose: () => void; children: ReactNode; id: string; tools?: ReactNode; tabs?: ReactNode; inline?: boolean }) {
   return (
-    <section className="screen" aria-label={typeof title === 'string' ? title : id} data-testid={`screen-${id}`}>
+    <section className={inline ? 'screen inline' : 'screen'} aria-label={typeof title === 'string' ? title : id} data-testid={`screen-${id}`}>
       <header className="screen-head">
         <div className="grow"><h1>{title}</h1>{sub ? <div className="small dim">{sub}</div> : null}</div>
         {tools}
         <button className="btn close" aria-label="Close" onClick={onClose}>&#10005;</button>
       </header>
+      {tabs}
       <div className="screen-body">{children}</div>
     </section>
   );
