@@ -15,7 +15,7 @@ import { Decide, TurnReport } from './screens/Turn.tsx';
 import { AttackResults } from './battle/Attack.tsx';
 import { Cheats, StandingSheet, StepsSheet, Treasury } from './screens/Advice.tsx';
 import { useQuery } from './client.ts';
-import { Saves, STORAGE_NOTE, exportGame } from './screens/Saves.tsx';
+import { Saves, storageNote, exportGame } from './screens/Saves.tsx';
 import * as storage from './storage.ts';
 import { Diplomacy, FirstContact } from './screens/Diplomacy.tsx';
 import { Intelligence } from './screens/Intelligence.tsx';
@@ -252,6 +252,10 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
   const goal = force === null && standing && !snap.practice;
   const stepsLeft = goal && first && !first.off && first.steps.some(s => !s.done) ? first.steps.filter(s => s.done).length : null;
   const won = standing?.bars.slice(0, 2) ?? [];
+  // where the device keeps nothing, a word on the first turn; after that only if the copy to the account fails too
+  const inCloud = cloud.state === 'ready' && !cloud.error;
+  const saveNote = snap.storage !== 'memory' || snap.practice || cloud.state === 'looking' ? null
+    : cloud.error ? 'Not saved' : e.turn > 1 ? null : inCloud ? 'Saved to claude.ai' : 'Not saved';
   const stat = (label: string, value: unknown) => <div className="stat">{label}<b>{value}</b></div>;
   const endButton = <button className="btn pri big end" disabled={snap.busy} onClick={endTurn} data-testid="end-turn">{snap.busy ? 'Resolving…' : n ? `End turn · ${n} to decide` : 'End turn'}</button>;
   const replay = hidden ? null : <Replay game={game} events={events} at={at} playing={playing} canPlay={!reduced} wide={!phone} onHide={phone ? () => { setPlaying(false); setHidden(true); } : undefined} onAt={goTo} onPlay={() => { if (!playing) goTo(at >= events.length - 1 ? 0 : at); setPlaying(!playing); }} />;
@@ -305,6 +309,7 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
               <button className="btn goal" data-testid="goal" onClick={() => { closeAll(); setScreen('standing'); }}>&#9678; {standing.headline}</button>
               {stepsLeft !== null ? <button className="btn goal" data-testid="first-steps" onClick={() => { closeAll(); setSteps('open'); }}>First steps {stepsLeft} of {first!.steps.length}</button> : null}
             </div> : null}
+            {saveNote ? <button className={`btn goal ${inCloud ? '' : 'bad'}`} data-testid="save-note" onClick={() => { closeAll(); setScreen('saves'); }}>{saveNote} &#9432;</button> : null}
             {legend}
           </div>
           <div className="zoom">
@@ -314,11 +319,11 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
             <button className="btn" aria-label="Home system" onClick={() => map.current?.home()}>&#8962;</button>
           </div>
           {toast || snap.error ? <p className="toast bad" role="alert" onClick={() => { setToast(''); client.clearError(); }}>{toast || snap.error}</p> : null}
-          {!snap.practice && (backup || snap.storage === 'memory') ? (
+          {!snap.practice && backup ? (
             <div className="alert backup" data-testid="backup">
-              <span className="grow">{snap.storage === 'memory' ? STORAGE_NOTE.memory : `${BACKUP_EVERY} turns since your last backup. Keep a copy outside this device.`}</span>
+              <span className="grow">{BACKUP_EVERY} turns since your last backup. Keep a copy outside this device.</span>
               <button className="btn pri" onClick={() => void exportGame().then(message => { setToast(message); setBackup(false); })}>Export</button>
-              {backup ? <button className="btn" onClick={() => { void storage.setNote(`later:${snap.seed}`, e.turn); setBackup(false); }}>Later</button> : null}
+              <button className="btn" onClick={() => { void storage.setNote(`later:${snap.seed}`, e.turn); setBackup(false); }}>Later</button>
             </div>
           ) : null}
           {pwa.update ? <button className="btn toast" onClick={pwa.update}>A new version is ready: reload</button> : null}
@@ -376,7 +381,7 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
             <h2>Game</h2>
             <p className="note" data-testid="storage">{STORAGE_TEXT[pwa.storage]}</p>
             <p className="note">{pwa.offline ? 'Ready to play offline.' : 'Not yet available offline.'}</p>
-            <p className="note">{STORAGE_NOTE[snap.storage]} The game is saved every turn.{cloud.state === 'ready' ? cloud.error ? ` ${cloud.error}` : ' A copy goes to your claude.ai account.' : ''}</p>
+            <p className="note">{storageNote(snap.storage, inCloud)} The game is saved every turn.{cloud.state === 'ready' ? cloud.error ? ` ${cloud.error}` : snap.storage === 'memory' ? '' : ' A copy goes to your claude.ai account.' : ''}</p>
             <button className="btn" onClick={() => client.quit()}>New game</button>
           </div>
           <div className="panel">

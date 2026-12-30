@@ -14,6 +14,9 @@ export const STORAGE_NOTE = {
   kept: 'Saves are written to this device.',
   memory: 'This browser is not letting the game store anything. Saves will be lost when the page closes: export a file.'
 };
+/** A frame that may keep nothing is no loss while every save also goes to the player's account. */
+export const storageNote = (state: keyof typeof STORAGE_NOTE, inCloud: boolean) =>
+  state === 'memory' && inCloud ? 'This device keeps nothing between visits, so your saves go to your claude.ai account. Continue from there on the start screen.' : STORAGE_NOTE[state];
 const when = (t: number) => new Date(t).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 const describe = (r: Record_) => `Turn ${r.turn} · ${r.empire} · ${r.size}`;
 
@@ -65,7 +68,7 @@ export function Saves({ onClose, inGame }: { onClose: () => void; inGame: boolea
   return (
     <Screen id="saves" title="Saves" onClose={onClose}>
       {message ? <p className="alert" role="status" data-testid="save-message">{message}</p> : null}
-      <p className={`note ${snap.storage === 'memory' ? 'bad' : ''}`} data-testid="storage-state">{STORAGE_NOTE[snap.storage]}</p>
+      <p className={`note ${snap.storage === 'memory' && !(cloud.state === 'ready' && !cloud.error) ? 'bad' : ''}`} data-testid="storage-state">{storageNote(snap.storage, cloud.state === 'ready' && !cloud.error)}</p>
       <div className="panel" data-testid="autosaves">
         <h2>Autosaves <em>every turn</em></h2>
         {autos.map(r => <div className="kv" key={r.slot}><span><b>Turn {r.turn}</b> <span className="note">{r.empire} · {when(r.when)}</span></span><button className="btn" onClick={() => askLoad(r.bytes)}>Load</button></div>)}

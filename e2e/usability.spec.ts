@@ -203,3 +203,16 @@ test.describe('ships', () => {
   });
 });
 
+test.describe('a frame that keeps nothing', () => {
+  test.use(phone);
+  test('says so quietly on the first turn only', async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(window, 'indexedDB', { value: undefined }));
+    await start(page, { seed: 1 });
+    await expect(page.getByTestId('save-note')).toContainText('Not saved');
+    await expect(page.getByTestId('backup')).toHaveCount(0);
+    await endTurn(page);
+    await expect(page.getByTestId('save-note')).toHaveCount(0);
+    await expect(page.getByTestId('backup')).toHaveCount(0);
+  });
+});
+
