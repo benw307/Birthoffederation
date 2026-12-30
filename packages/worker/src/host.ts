@@ -283,6 +283,7 @@ export class Host {
       }
       case 'feed': {
         const s = sys(a.cell), farm: QItem = { k: 'fac', c: 0 };
+        if (s.pop < R.economy.popPerWorker) return 'There are too few people left to work a farm.';
         const queue = [farm, ...s.queue.filter(q => !(q.k === 'fac' && q.c === 0)).map(q => ({ ...q }))].slice(0, R.economy.queueMax);
         const head = s.queue[0];
         if (head && s.prog >= itemCost(S, s, head)) return 'What is first in the queue is paid for. Order the farm next turn.';

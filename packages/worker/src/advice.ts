@@ -182,9 +182,11 @@ function hunger(S: State, s: System): { short: number; turns: number } | null {
   const short = need(s) - output(S, s).food;
   return short > 0 ? { short, turns: Math.floor(s.food / short) } : null;
 }
+/** Whether there are people enough for even one worker. */
+const canStaff = (s: System) => s.pop >= R.economy.popPerWorker;
 /** Whether a farm would help and can be ordered: the farms there are cannot feed everyone. */
 function wantsFarm(S: State, s: System): boolean {
-  return !!hunger(S, s) && !s.queue.some((q, k) => !k && q.k === 'fac' && q.c === 0) && canQueue(S, s, FARM);
+  return canStaff(s) && !!hunger(S, s) && !s.queue.some((q, k) => !k && q.k === 'fac' && q.c === 0) && canQueue(S, s, FARM);
 }
 /** Credits to order a farm and buy it, first in the queue. */
 function farmPrice(S: State, s: System): number {
@@ -208,7 +210,7 @@ export function standing(S: State, player: number): { urgent: Brief[] } {
     urgent.push({
       level: 'urgent', cat: 'Food', cell: at(S, s), acts,
       title: h!.turns ? `${s.name} runs out of food in ${plural(h!.turns, 'turn')}` : `${s.name} is starving`,
-      detail: `Its people eat ${need(s)} and it grows ${need(s) - h!.short}.${h!.turns ? '' : ` About ${plural(Math.max(1, lost), 'million people', 'million people')} lost each turn.`}${queued ? ' A farm is being built.' : ''}`
+      detail: !canStaff(s) ? `Only ${plural(s.pop, 'million people', 'million people')} are left, too few to work a farm (it takes ${R.economy.popPerWorker} million), so buying one will not help.` : `Its people eat ${need(s)} and it grows ${need(s) - h!.short}.${h!.turns ? '' : ` About ${plural(Math.max(1, lost), 'million people', 'million people')} lost each turn.`}${queued ? ' A farm is being built.' : ''}`
     });
   }
   for (const s of own(S, player)) {

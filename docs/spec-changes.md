@@ -93,3 +93,4 @@ The owner attached the 1999 manual; notes are in `docs/manual-notes.md`.
 
 - Balance: the owner asked that empires rank Federation, Romulans, Klingons, Cardassians, Ferengi in computer-only games on the canon map. Federation minor-race head start 100 to 57; Klingons gain industry +55%; Romulans gain industry +36%; Cardassian industry 15% to 8%; Ferengi credits 25% to 10% and no extra trade route.
 - The owner left two questions to Claude: a gift to an empire now counts in proportion to its size, and a demand left unanswered counts as refused.
+- **Conquered and liberated systems staff their farms at once** (a bug fix): food is eaten before a governor next gives orders, so a system left with 10 million and no one farming fell below one worker and could never recover.

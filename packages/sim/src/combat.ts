@@ -315,6 +315,20 @@ export const troopStrength = (S: State, p: Power, ships: { d: number }[]): numbe
     * (100 + empireBonus(S, p, 'PercentGroundCombat') + trait(S, p, 'groundTroopsPct')) / 100);
 
 /** Takes a subjugated system back for its own race, which does not join the liberator. */
+/**
+ * A system that changes hands keeps no one at work where there was no one before, and food is eaten before a
+ * governor next gives orders. So its farms are staffed at once, or a small one starves below a worker for good.
+ */
+function staffFarms(sys: System) {
+  trimWorkers(sys);
+  const workers = Math.floor(sys.pop / R.economy.popPerWorker), farming = Math.min(sys.fac[0], workers);
+  if (sys.work[0] >= farming) return;
+  sys.work[0] = farming;
+  // the others make way, last facility first
+  let over = sys.work.reduce((a, b) => a + b, 0) - workers;
+  for (let c = sys.work.length - 1; c > 0 && over > 0; c--) { const t = Math.min(over, sys.work[c]); sys.work[c] -= t; over -= t; }
+}
+
 export function liberate(S: State, sys: System, p: Power) {
   const race = subjugatedAt(S, sys), holder = sys.owner, m = S.minors[race - NE];
   setOwner(S, sys, race);
@@ -322,7 +336,7 @@ export function liberate(S: State, sys: System, p: Power) {
   sys.batteries = [];
   sys.pop = Math.max(10, Math.floor(sys.pop * (100 - R.invasion.popLossPct) / 100));
   sys.morale = moraleBase(S, race); sys.focus = 'defense';
-  trimWorkers(sys);
+  staffFarms(sys);
   for (const e of [holder, p]) {
     const r = relMake(S, e, race);
     if (r.s === SUBJUGATED || (e === p && r.s === WAR)) { r.s = NEUTRAL; r.until = 0; r.gift = 0; }
@@ -341,7 +355,7 @@ export function conquer(S: State, sys: System, p: Power) {
   sys.batteries = [];
   sys.pop = Math.max(10, Math.floor(sys.pop * (100 - R.invasion.popLossPct) / 100));
   sys.morale = R.morale.conquered; sys.focus = 'industry';
-  trimWorkers(sys);
+  staffFarms(sys);
   // facilities are kept at the tier they were built; output uses the new owner's line
   for (let c = 0; c < NC; c++) sys.tier[c] = Math.min(sys.tier[c], Math.max(0, civOf(S, p).tree.facilities[c].length - 1));
   S.log.push({ e: p, k: 'conquest', at: sys.id });

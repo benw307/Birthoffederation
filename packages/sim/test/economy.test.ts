@@ -2,11 +2,12 @@ import { test, assert } from 'vitest';
 import { newGame, legal, check } from '../src/index.ts';
 import type { State } from '../src/index.ts';
 import { apply } from '../src/orders.ts';
-import { productionPhase, tradePhase } from '../src/economy.ts';
+import { foodPhase, productionPhase, tradePhase } from '../src/economy.ts';
 import type { Gains } from '../src/economy.ts';
+import { conquer } from '../src/combat.ts';
 import { unrestPhase } from '../src/morale.ts';
 import { CIVS, ITEMS, NE, R, TAB } from '../src/data.ts';
-import { available, buyCost, canBuildItem, itemCost, moraleLabel, output, refineries, relMake, setOwner, upkeep, NEUTRAL } from '../src/state.ts';
+import { available, buyCost, canBuildItem, itemCost, moraleLabel, output, refineries, relMake, setOwner, trimWorkers, upkeep, NEUTRAL } from '../src/state.ts';
 
 const REFINERY = ITEMS.findIndex(it => it.key === R.homeRefinery), GUARD = ITEMS.findIndex(it => it.key === R.countermeasures);
 const home = (S: State, e: number) => S.systems.find(s => s.owner === e)!;
@@ -138,5 +139,16 @@ test('unhappy systems riot, countermeasures halve it, contented systems boom', (
   assert.ok(guarded.riot > 70 && guarded.riot < 135, `${guarded.riot}`);
   assert.ok(happy.buildingBoom > 50 && happy.economicBoom > 50 && !happy.riot);
   assert.deepStrictEqual(run(110, false), {});
+});
+
+test('a conquered system has its farms staffed before anyone goes hungry', () => {
+  const S = newGame({ seed: 1, size: 'Medium', humans: [0] });
+  const s = S.systems.find(x => x.owner >= NE)!;
+  // bombarded almost empty, and a turn passed, so no one is at work
+  s.pop = 1; trimWorkers(s); s.food = 0;
+  conquer(S, s, 0);
+  assert.strictEqual(s.work[0], 1);
+  foodPhase(S);
+  assert.isAtLeast(s.pop, 10);
 });
 
