@@ -502,3 +502,5 @@ textarea{width:100%;margin-top:8px;font:inherit;font-size:16px;color:var(--text)
 [data-testid=end-summary]>.btn{margin:6px 8px 0 0}
 /* a swipe that starts on a slider still scrolls the page */
 input[type=range]{touch-action:pan-y}
+.force-row .warn{color:#ffbe73}
+.crowd{max-height:90%;display:flex;flex-direction:column}.crowd .rows{overflow-y:auto;min-height:0;display:flex;flex-direction:column;gap:6px}

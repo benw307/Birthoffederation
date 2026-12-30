@@ -77,6 +77,13 @@ export function news(S: State, player: number, was: Before): Brief[] {
     else if (now && before) out.push({ level: 'news', cat: 'Diplomacy', title: now > before ? `Closer to the ${who}` : `A treaty with the ${who} has ended`, detail: `It was ${RELATION[before]}; it is now ${RELATION[now]}.`, cell: null, acts: [] });
   }
 
+  const crowd = [...was.met].filter(([p, before]) => p >= NE && !before && status(S, player, p) && status(S, player, p) !== WAR).map(([p]) => shortName(S, p));
+  if (crowd.length >= 3) {
+    const rest = out.filter(b => !(b.cat === 'Contact' && b.level === 'news' && b.title.startsWith('You have met')));
+    out.length = 0;
+    out.push(...rest, { level: 'news', cat: 'Contact', cell: null, title: `You have met ${crowd.length} minor races`, detail: `${crowd.join(', ')}. Treaties and gifts can win them over.`, acts: [{ label: 'Diplomacy', do: 'screen', screen: 'diplomacy' }] });
+  }
+
   // ships newly in sight near your systems
   const close = new Map<number, { n: number; c: number; d: number; sys: System }>();
   for (const f of S.fleets) {

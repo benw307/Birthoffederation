@@ -323,7 +323,7 @@ export class Host {
       case 'intel': return give({ t: 'intel', security: a.security, securityLock: a.securityLock, ops: a.ops }, 'Those shares are not allowed.');
       case 'specialty': return give({ t: 'specialty', to: a.to, kind: a.kind as 'General' }, 'That training cannot be ordered.');
       case 'frame': return give({ t: 'frame', blame: a.blame }, 'They cannot be blamed for it.');
-      case 'contactSeen': this.contacts = this.contacts.filter(c => c !== a.id); return;
+      case 'contactSeen': this.contacts = this.contacts.filter(c => !a.ids.includes(c)); return;
       case 'retire': this.retired = true; return;
       case 'focus': return give({ t: 'governor', sys: sys(a.cell).id, focus: a.focus }, 'No such focus.');
       case 'switch': return give({ t: 'switch', sys: sys(a.cell).id, item: a.item, on: a.on }, 'That cannot be switched.');

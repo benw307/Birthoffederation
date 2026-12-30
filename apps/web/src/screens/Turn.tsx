@@ -18,6 +18,7 @@ export function Decide({ turn, list, rev, onGo, onAct, onEnd, onClose }: { turn:
         <button className="btn close" aria-label="Close" onClick={onClose}>&#10005;</button></div>
       <BriefCards items={urgent} onAct={onAct} />
       {list.map(d => <DecisionRow key={`${d.kind}${d.id}${d.cell}`} d={d} onGo={onGo} onTalk={() => onAct({ label: 'Diplomacy', do: 'screen', screen: 'diplomacy' })} />)}
+      <HoldAll list={list} />
       {n ? <button className="btn pri big" onClick={() => onGo(list.find(d => d.kind !== 'proposal') ?? list[0])}>Go to first item</button> : <p className="dim">Nothing is waiting.</p>}
       <button className="btn big" onClick={onEnd} data-testid="end-anyway">{n ? 'End turn anyway' : 'End turn'}</button>
     </div>
@@ -37,6 +38,13 @@ function DecisionRow({ d, onGo, onTalk }: { d: Decision; onGo: (d: Decision) => 
           {d.kind === 'proposal' ? <><button className="btn pri" onClick={() => void client.act({ a: 'reply', id: d.id, accept: true })}>Accept</button><button className="btn" onClick={() => void client.act({ a: 'reply', id: d.id, accept: false })}>Refuse</button></> : null}
         </div>
   );
+}
+
+/** Tells every idle task force to stay where it is, in one tap. */
+function HoldAll({ list }: { list: Decision[] }) {
+  const idle = list.filter(d => d.kind === 'fleet');
+  if (idle.length < 2) return null;
+  return <button className="btn big" data-testid="hold-all" onClick={() => { for (const d of idle) void client.act({ a: 'hold', fleet: d.id, on: true }); }}>Hold all {idle.length} idle task forces</button>;
 }
 
 const CAT_ART: Record<string, string> = { Battles: '⚔', Colonies: '◍', Research: '⚛', Diplomacy: '✉', Intelligence: '◉', Events: '✦', Other: '•' };
@@ -82,8 +90,8 @@ export function TurnReport({ game, turn, events, summary, decisions, rev, auto, 
           <BriefCards items={[...urgent, ...news]} onAct={onAct} />
           {fresh.map(line)}
         </div>
-        {brief && !urgent.length && !news.length && !fresh.length ? <p className="dim">A quiet turn: nothing needs you.</p> : null}
-        {decisions.length ? <><h2>Waiting for you</h2>{decisions.map(d => <DecisionRow key={`${d.kind}${d.id}${d.cell}`} d={d} onGo={onGo} onTalk={() => onAct({ label: 'Diplomacy', do: 'screen', screen: 'diplomacy' })} />)}</> : null}
+        {brief && !urgent.length && !news.length && !fresh.length && !decisions.length ? <p className="dim">A quiet turn: nothing needs you.</p> : null}
+        {decisions.length ? <><h2>Waiting for you</h2>{decisions.map(d => <DecisionRow key={`${d.kind}${d.id}${d.cell}`} d={d} onGo={onGo} onTalk={() => onAct({ label: 'Diplomacy', do: 'screen', screen: 'diplomacy' })} />)}<HoldAll list={decisions} /></> : null}
         {usual.length ? <button className="btn" aria-expanded={routine} onClick={() => setRoutine(!routine)}>{routine ? 'Hide' : 'Show'} routine news ({usual.length})</button> : null}
         {routine ? <div className="cards">{usual.map(line)}</div> : null}
       </div>

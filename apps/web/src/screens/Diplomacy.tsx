@@ -246,18 +246,39 @@ export function RaceDetail({ v, onShow }: { v: ContactView; onShow?: (cell: numb
   );
 }
 
+const CROWD = 3;
 /** Shown for each power met for the first time, one after another. */
 export function FirstContact({ rev, onTalk, onShow }: { rev: number; onTalk: (id: number) => void; onShow: (cell: number) => void }) {
   const list = useQuery<ContactView[]>({ q: 'newContacts' }, rev);
   const [more, setMore] = useState(false);
-  const v = list?.[0];
-  if (!v) return null;
-  const c = v.contact, done = () => { setMore(false); return client.act({ a: 'contactSeen', id: c.id }); };
+  if (!list?.length) return null;
+  // rival empires are introduced one by one; a crowd of minor races met at once shares a window
+  const v = list.find(x => x.contact.empire) ?? list[0];
+  const c = v.contact, done = () => { setMore(false); return client.act({ a: 'contactSeen', ids: [c.id] }); };
+  if (!c.empire && list.length >= CROWD) {
+    const all = () => client.act({ a: 'contactSeen', ids: list.map(x => x.contact.id) });
+    return (
+      <div className="veil" role="dialog" aria-label="First contacts" data-testid="first-contact">
+        <div className="panel ask crowd">
+          <div className="kicker">First contact</div><h2>You have met {list.length} minor races</h2>
+          <p className="small">Win them with gifts and treaties and they may join you. All of them are listed under Diplomacy.</p>
+          <div className="rows">
+            {list.map(({ contact: m }) => (
+              <div className="row" key={m.id}><img className="ins" src={insigniaUrl(m.insignia)} alt="" width={32} height={32} />
+                <span className="grow"><b className="block">{m.name}</b><span className="note block">{m.word} toward you</span></span>
+                <button className="btn" aria-label={`Talk to the ${m.name}`} onClick={() => { void all(); onTalk(m.id); }}>Talk</button></div>
+            ))}
+          </div>
+          <button className="btn pri" data-testid="contact-ok" onClick={() => void all()}>Continue</button>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="veil" role="dialog" aria-label={`First contact: ${c.name}`} data-testid="first-contact">
       <div className="panel ask">
         <div className="row"><img className="ins" src={insigniaUrl(c.insignia)} alt="" width={56} height={56} />
-          <div className="grow"><div className="kicker">First contact{list!.length > 1 ? ` · 1 of ${list!.length}` : ''}</div><h2>{v.race.name}</h2></div></div>
+          <div className="grow"><div className="kicker">First contact</div><h2>{v.race.name}</h2></div></div>
         <Sympathy value={c.sympathy} word={c.word} label="What they think of you" />
         <p className="small">{c.empire ? 'A rival empire. Offer them a treaty, watch their borders, or declare war, from Diplomacy.' : 'A minor race. Win them with gifts and treaties and they may join you.'}</p>
         {more ? <RaceDetail v={v} onShow={cell => { void done(); onShow(cell); }} /> : <button className="btn" onClick={() => setMore(true)}>Who are they?</button>}

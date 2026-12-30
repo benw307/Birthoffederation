@@ -10,6 +10,9 @@ import type { Action, ColonyChoice, OrderChoice, SystemDetail, TaskForce } from 
 export const ORDERS: Record<string, string> = { move: 'Moving', attack: 'Attack System', avoid: 'Avoid', engage: 'Engage', buildOutpost: 'Building outpost', buildStarbase: 'Building starbase', colonize: 'Colonize', wormhole: 'Wormhole', intercept: 'Intercept', raid: 'Raid', terraform: 'Terraform', train: 'Train Crew' };
 const arrives = (f: TaskForce) => f.eta === null ? '' : ` · arrives in ${f.eta} turn${f.eta === 1 ? '' : 's'}`;
 const status = (f: TaskForce) => f.order ? `${ORDERS[f.order] ?? f.order}${f.destName ? ` → ${f.destName}` : ''}${arrives(f)}` : f.held ? 'Holding' : 'Idle';
+const roles = (f: TaskForce) => [...new Set(f.ships.map(s => s.type))].join(', ');
+/** The order in as few words as a row has room for. */
+const brief = (f: TaskForce) => !f.order ? status(f) : `${ORDERS[f.order] ?? f.order}${f.destName ? ` → ${f.destName}` : ''}${f.eta === null ? '' : ` · ${f.eta} turn${f.eta === 1 ? '' : 's'}`}`;
 const classes = (f: TaskForce) => [...new Set(f.ships.map(s => s.name))].join(', ');
 
 export function ForceList({ rev, onClose, onOpen }: { rev: number; onClose: () => void; onOpen: (id: number, cell: number) => void }) {
@@ -17,11 +20,12 @@ export function ForceList({ rev, onClose, onOpen }: { rev: number; onClose: () =
   return (
     <Screen id="forces" title="Task forces" sub={forces ? `${forces.length} · ${forces.filter(f => !f.order && !f.held).length} idle` : ''} onClose={onClose}>
       <div className="rows">
-        {forces?.map(f => (
-          <button className="option" key={f.id} onClick={() => onOpen(f.id, f.cell)}>
+        {/* the ones waiting for orders come first */}
+        {forces && [...forces].sort((a, b) => Number(!!(a.order || a.held)) - Number(!!(b.order || b.held))).map(f => (
+          <button className="option force-row" key={f.id} onClick={() => onOpen(f.id, f.cell)}>
             {shipUrl(f.ships[0].art) ? <img src={shipUrl(f.ships[0].art)} alt="" width={52} height={36} /> : null}
-            <span className="grow"><b className="block">{f.name}</b><span className="note block">At {f.place} · {classes(f)} ({f.ships.length})</span></span>
-            <span className={`chip ${f.order || f.held ? '' : 'warn'}`}>{status(f)}</span>
+            <span className="grow"><b className="block">{roles(f)} · {f.place}</b><span className="note block">{f.name} · {classes(f)} ({f.ships.length})</span>
+              <span className={`block small ${f.order || f.held ? 'dim' : 'warn'}`}>{brief(f)}</span></span>
           </button>
         ))}
         {forces && !forces.length ? <p className="dim">No task forces. Ships come from shipyards.</p> : null}

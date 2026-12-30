@@ -36,6 +36,8 @@ export function Technology({ rev, onClose }: { rev: number; onClose: () => void 
   );
 }
 
+const few = (names: string[]) => names.length > 4 ? `${names.slice(0, 3).join(', ')} and ${names.length - 3} more` : names.join(', ');
+
 function Fields({ rev }: { rev: number }) {
   const data = useQuery<TechView>({ q: 'tech' }, rev);
   // what the slider shows while a finger is still on it
@@ -62,7 +64,7 @@ function Fields({ rev }: { rev: number }) {
             <button className="btn detail" aria-expanded={open === i} aria-label={`${f.name} details`} onClick={() => setOpen(open === i ? null : i)}>{open === i ? '▲' : '▼'}</button></div>
           <span className="pips wide" aria-hidden="true">{Array.from({ length: f.max }, (_, k) => <i key={k} className={k < f.level ? 'on' : ''} style={k < f.level ? { background: COLORS[i], borderColor: COLORS[i] } : { borderColor: COLORS[i] }} />)}</span>
           <div className="row between next"><b>{f.next ?? 'Complete'}{f.next ? <span className="dim"> {f.progress}%</span> : null}</b><b>{f.next ? turns(f.turns) : ''}</b></div>
-          <div className="note unlocks">{f.unlocks.length ? `Unlocks ${f.unlocks.join(', ')}` : f.next ? 'Raises the field' : ''}</div>
+          <div className="note unlocks">{f.unlocks.length ? <div>Unlocks now: {few(f.unlocks)}</div> : null}{f.alsoNeeds.length ? <div className="dim">Also needs other fields: {few(f.alsoNeeds)}</div> : null}{f.next && !f.unlocks.length && !f.alsoNeeds.length ? 'Raises the field' : ''}</div>
           <div className="row slider">
             <button className="btn round" aria-label={`Less ${f.name}`} disabled={f.locked} onClick={() => commit(redistribute(real, locks, i, f.share - 5))}>&minus;</button>
             <input type="range" min={0} max={100} value={shares[i]} disabled={f.locked} aria-label={`${f.name} share`} style={{ accentColor: COLORS[i] }}

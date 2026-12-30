@@ -168,11 +168,16 @@ export function techView(S: State, player: number, locks: boolean[]): TechView {
       const cost: number[] = G.research[f].cost, level = E.level[f], max = cost.length - 1;
       const per = Math.floor(Math.floor(pts * E.sliders[f] / total) * (100 + bonus[f]) / 100);
       const next = level < max ? level + 1 : null;
+      // what the next level finishes, and what it only helps toward because another field is still short
+      const opens = next === null ? [] : treeItems(player).filter(i => ITEMS[i].tech[f] === next);
+      const short = (i: number) => ITEMS[i].tech.flatMap((v, k) => k !== f && v > E.level[k] ? [`${FIELDS[k]} ${v}`] : []);
+      const ready = [...new Set(opens.filter(i => !short(i).length).map(i => itemName(player, i)))];
+      const waiting = [...new Set(opens.filter(i => short(i).length).map(i => itemName(player, i)))].filter(n => !ready.includes(n));
       return {
         name, level, max, share: share[f], locked: !!locks[f],
         progress: next === null ? 100 : Math.min(100, Math.floor(E.res[f] * 100 / cost[next])),
         turns: next !== null && per > 0 ? Math.max(1, Math.ceil((cost[next] - E.res[f]) / per)) : null,
-        next: next === null ? null : G.research[f].levels[next], unlocks: next === null ? [] : unlocks(player, f, next)
+        next: next === null ? null : G.research[f].levels[next], unlocks: ready, alsoNeeds: waiting
       };
     })
   };

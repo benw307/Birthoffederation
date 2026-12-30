@@ -284,7 +284,7 @@ export type Action =
   | { a: 'intel'; security: number; securityLock: boolean; ops: { to: number; mode: 'espionage' | 'sabotage'; weight: number; lock?: boolean }[] }
   | { a: 'specialty'; to: number; kind: string }
   | { a: 'frame'; blame: number }
-  | { a: 'contactSeen'; id: number }
+  | { a: 'contactSeen'; ids: number[] }
   | { a: 'retire' };
 export type QueueKey = { k: 'fac' | 'up'; c: number } | { k: 'item'; i: number };
 
@@ -336,7 +336,7 @@ export type OverviewRow = {
 export type Overview = { rows: OverviewRow[]; focuses: string[] };
 export type TechView = {
   points: number;
-  fields: { name: string; level: number; max: number; share: number; locked: boolean; progress: number; turns: number | null; next: string | null; unlocks: string[] }[];
+  fields: { name: string; level: number; max: number; share: number; locked: boolean; progress: number; turns: number | null; next: string | null; unlocks: string[]; alsoNeeds: string[] }[];
 };
 export type FieldDb = { name: string; level: number; levels: { level: number; name: string; text: string; cost: number; away: number; unlocks: string[] }[] }[];
 export type ObjectDb = { category: string; items: { name: string; cost: number; needs: string[]; have: boolean; detail: string; art?: string }[] }[];
