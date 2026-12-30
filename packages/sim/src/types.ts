@@ -94,6 +94,8 @@ export type Order =
   | { t: 'sliders'; sliders: number[] }
   /** For testing only: a human player's cheat menu. No computer player gives it. */
   | { t: 'cheat'; what: 'credits' | 'build' | 'research'; amount?: number }
+  /** For testing: `count` ships of a class of one's own, at one of one's systems, at once. */
+  | { t: 'cheat'; what: 'ships'; design: number; count: number; sys: number }
   | { t: 'tactics'; order: string | null }
   | { t: 'war'; to: Power }
   | ({ t: 'propose'; to: Power; kind: string } & Terms)

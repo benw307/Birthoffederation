@@ -180,6 +180,28 @@ test.describe('the cheat menu', () => {
     expect(await screen.locator('button').evaluateAll(list => list.filter(b => b.getBoundingClientRect().width < 44 || b.getBoundingClientRect().height < 44).length)).toBe(0);
     await page.screenshot({ path: 'test-results/advice-cheats.png' });
   });
+
+  test('adds as many ships of a chosen class as asked, and shows them', async ({ page }) => {
+    await start(page, { seed: 1 });
+    await page.getByRole('button', { name: 'Menu' }).tap();
+    await page.getByRole('button', { name: 'Cheats (testing)' }).tap();
+    const screen = page.getByTestId('screen-cheats');
+    await expect(screen.getByTestId('ship-count')).toHaveText('5');
+    await screen.getByTestId('ship-class').tap();
+    await screen.getByRole('button', { name: 'All classes' }).tap();
+    expect(await screen.getByRole('dialog').locator('.option').count()).toBeGreaterThan(3);
+    await screen.getByRole('button', { name: 'You can build now' }).tap();
+    await screen.getByRole('dialog').getByRole('button', { name: /Warship/ }).tap();
+    await screen.getByRole('button', { name: '10', exact: true }).tap();
+    await screen.getByRole('button', { name: 'One ship more' }).tap();
+    expect(await screen.locator('button, select').evaluateAll(list => list.filter(b => b.getBoundingClientRect().width < 44 || b.getBoundingClientRect().height < 44).length)).toBe(0);
+    await screen.screenshot({ path: 'test-results/cheat-ships.png' });
+    await screen.getByTestId('add-cheat-ships').tap();
+    await expect(screen.getByTestId('ships-added')).toContainText('11 ships added at');
+    await screen.getByRole('button', { name: 'Show them' }).tap();
+    await expect(page.getByText('11 ships').first()).toBeVisible();
+    await page.screenshot({ path: 'test-results/cheat-ships-shown.png' });
+  });
 });
 
 test.describe('ships', () => {

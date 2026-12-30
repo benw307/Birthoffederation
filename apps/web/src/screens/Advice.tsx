@@ -2,9 +2,9 @@
 // victory condition, the first steps of a new game and the best uses of credits.
 import { useState } from 'react';
 import { client, useQuery } from '../client.ts';
-import { insigniaUrl } from '../art.ts';
+import { insigniaUrl, shipUrl } from '../art.ts';
 import { Screen, Confirm } from './common.tsx';
-import type { Brief, BriefAct, FirstSteps, Spend, Standing } from '../../../../packages/worker/src/protocol.ts';
+import type { Brief, BriefAct, CheatShips, FirstSteps, Spend, Standing } from '../../../../packages/worker/src/protocol.ts';
 
 /** A briefing line's buttons. Those that change the game are done here; the rest are the map screen's to do. */
 export type OnAct = (act: BriefAct) => void;
@@ -113,14 +113,84 @@ export function Treasury({ rev, onClose, onOpen }: { rev: number; onClose: () =>
   );
 }
 
-/** For testing: more credits, or everything under way finished at the end of this turn. */
-export function Cheats({ credits, onClose }: { credits: number; onClose: () => void }) {
+const SHIP_COUNTS = [1, 5, 10, 25], MOST_SHIPS = 99;
+
+/** For testing: ships out of nowhere, at once. `onShow` opens the first new task force. */
+function Starships({ rev, onShow }: { rev: number; onShow: (cell: number) => void }) {
+  const data = useQuery<CheatShips>({ q: 'cheatShips' }, rev);
+  const [design, setDesign] = useState<number | null>(null);
+  const [cellAt, setCell] = useState<number | null>(null);
+  const [count, setCount] = useState(5);
+  const [choosing, setChoosing] = useState(false);
+  const [all, setAll] = useState(false);
+  const [said, setSaid] = useState<{ text: string; cell?: number } | null>(null);
+  if (!data) return null;
+  const ship = data.designs.find(d => d.id === design) ?? data.designs.find(d => d.now && /Warship/.test(d.name)) ?? data.designs.find(d => d.now) ?? data.designs[0];
+  const place = data.places.find(p => p.cell === cellAt) ?? data.places[0];
+  if (!ship || !place) return <div className="panel"><h2>Starships</h2><p className="note">You need a system to put ships in.</p></div>;
+  const most = Math.min(MOST_SHIPS, place.room), n = Math.min(count, most), ships = `${n} ship${n === 1 ? '' : 's'}`;
+  const add = () => void client.act({ a: 'cheat', what: 'ships', design: ship.id, count: n, cell: place.cell })
+    .then(error => setSaid(error ? { text: error } : { text: `${ships} added at ${place.name}.`, cell: place.cell }));
+  const picture = (art: string) => shipUrl(art) ? <img src={shipUrl(art)} width={52} height={36} alt="" /> : null;
+  return (
+    <>
+      {said ? (
+        <div className="alert" role="status" data-testid="ships-added">
+          <span className="grow">{said.text}</span>
+          {said.cell !== undefined ? <button className="btn pri" onClick={() => onShow(said.cell!)}>Show them</button> : null}
+        </div>
+      ) : null}
+      <div className="panel" data-testid="cheat-ships">
+        <h2>Starships</h2>
+        <button className="option" data-testid="ship-class" onClick={() => setChoosing(true)}>
+          {picture(ship.art)}<span className="grow"><b className="block">{ship.name}</b><span className="note block">Tap to choose another class</span></span><span className="gold">›</span>
+        </button>
+        <div className="row between gap-v">
+          <button className="btn round" aria-label="One ship fewer" disabled={n <= 1} onClick={() => setCount(n - 1)}>−</button>
+          <b className="big-number" data-testid="ship-count">{n}</b>
+          <button className="btn round" aria-label="One ship more" disabled={n >= most} onClick={() => setCount(n + 1)}>+</button>
+        </div>
+        <div className="acts">{SHIP_COUNTS.map(k => <button key={k} className={`btn ${k === n ? 'on' : ''}`} aria-pressed={k === n} disabled={k > most} onClick={() => setCount(k)}>{k}</button>)}</div>
+        <label className="kv"><span>Where</span>
+          <select className="btn" data-testid="ship-place" value={place.cell} onChange={x => setCell(Number(x.target.value))}>
+            {data.places.map(p => <option key={p.cell} value={p.cell}>{p.name}{p.home ? ' (home)' : ''}</option>)}
+          </select>
+        </label>
+        {most ? null : <p className="note">No room there: every task force is full.</p>}
+        <button className="btn pri big wide" data-testid="add-cheat-ships" disabled={!most} onClick={add}>Add {ships} at {place.name}</button>
+      </div>
+      {choosing ? (
+        <div className="veil" onClick={() => setChoosing(false)}>
+          <div className="panel ask pick" role="dialog" aria-label="Which ship?" onClick={x => x.stopPropagation()}>
+            <h2>Which ship?</h2>
+            <div className="two">
+              <button className={`btn ${all ? '' : 'on'}`} aria-pressed={!all} onClick={() => setAll(false)}>You can build now</button>
+              <button className={`btn ${all ? 'on' : ''}`} aria-pressed={all} onClick={() => setAll(true)}>All classes</button>
+            </div>
+            <div className="choices">
+              {data.designs.filter(d => all || d.now).map(d => (
+                <button key={d.id} className={`option ${d.id === ship.id ? 'picked' : ''}`} onClick={() => { setDesign(d.id); setChoosing(false); setSaid(null); }}>
+                  {picture(d.art)}<span className="grow"><b className="block">{d.name}</b></span>
+                </button>
+              ))}
+            </div>
+            <button className="btn" onClick={() => setChoosing(false)}>Cancel</button>
+          </div>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+/** For testing: ships, more credits, or everything under way finished at the end of this turn. */
+export function Cheats({ rev, credits, onClose, onShow }: { rev: number; credits: number; onClose: () => void; onShow: (cell: number) => void }) {
   const [said, setSaid] = useState('');
   const cheat = (what: 'credits' | 'build' | 'research', done: string, amount?: number) =>
     void client.act({ a: 'cheat', what, ...amount !== undefined && { amount } }).then(e => setSaid(e ?? done));
   return (
     <Screen id="cheats" title="Cheats" sub="For testing" onClose={onClose}>
       {said ? <p className="alert" role="status">{said}</p> : null}
+      <Starships rev={rev} onShow={onShow} />
       <div className="panel">
         <h2>Credits <em>{credits.toLocaleString('en-US')}</em></h2>
         <div className="acts">{[1000, 10000, 100000].map(n => <button key={n} className="btn pri" onClick={() => cheat('credits', `${n.toLocaleString('en-US')} credits added.`, n)}>+{n.toLocaleString('en-US')}</button>)}</div>

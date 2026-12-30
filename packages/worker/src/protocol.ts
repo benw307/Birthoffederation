@@ -266,6 +266,7 @@ export type Action =
   | { a: 'stepsOff' }
   /** The testing cheat menu. */
   | { a: 'cheat'; what: 'credits' | 'build' | 'research'; amount?: number }
+  | { a: 'cheat'; what: 'ships'; design: number; count: number; cell: number }
   | { a: 'focus'; cell: number; focus: string | null }
   | { a: 'switch'; cell: number; item: number; on: boolean }
   | { a: 'order'; fleet: number; order: string; cell: number; arg?: number; liberate?: boolean }
@@ -288,6 +289,11 @@ export type Action =
   | { a: 'retire' };
 export type QueueKey = { k: 'fac' | 'up'; c: number } | { k: 'item'; i: number };
 
+export type CheatShips = {
+  designs: { id: number; name: string; art: string; now: boolean }[];
+  /** One's own systems, home first; `room` is how many more ships can be put there. */
+  places: { cell: number; name: string; home: boolean; room: number }[];
+};
 export type Query =
   | { q: 'system'; cell: number }
   | { q: 'overview' }
@@ -300,6 +306,7 @@ export type Query =
   | { q: 'standing' }
   | { q: 'colonies'; fleet: number }
   | { q: 'treasury' }
+  | { q: 'cheatShips' }
   | { q: 'goals' }
   | { q: 'steps' }
   | { q: 'diplomacy' }

@@ -157,6 +157,11 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
     // the panel takes some of the map's height, so the sector is centred once that has happened
     setTimeout(() => map.current?.center(cell), 60);
   };
+  /** The newest task force in a sector: the one the ship cheat has just made. */
+  const showNewShips = (cell: number) => {
+    const ids = [...game.fleets.values()].filter(f => f.mine && f.cell === cell).map(f => f.id);
+    if (ids.length) openForce(Math.max(...ids), cell); else show(cell);
+  };
   const openSystem = (cell: number) => { setSystem(cell); setSheet('none'); setSelected(cell); };
   const openScreen = (s: ScreenName) => { closeAll(); setTalkTo(undefined); setScreen(s); };
   const talk = (id?: number) => { closeAll(); setTalkTo(id); setScreen('diplomacy'); };
@@ -400,7 +405,7 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
       {screen === 'ending' ? <EndScreen rev={snap.rev} onClose={() => setScreen(null)} /> : null}
       {retiring ? <Confirm text="Retire from this game? You see the Power Graph and your final score, and can play no more turns of it." yes="Retire" onNo={() => setRetiring(false)} onYes={() => { setRetiring(false); void client.act({ a: 'retire' }).then(() => { setSeenEnd(null); openScreen('ending'); }); }} /> : null}
       {screen === 'treasury' ? <Treasury rev={snap.rev} onClose={() => setScreen(null)} onOpen={openSystem} /> : null}
-      {screen === 'cheats' ? <Cheats credits={e.credits} onClose={() => setScreen(null)} /> : null}
+      {screen === 'cheats' ? <Cheats rev={snap.rev} credits={e.credits} onClose={() => setScreen(null)} onShow={showNewShips} /> : null}
       {screen === 'standing' ? <StandingSheet rev={snap.rev} onClose={() => setScreen(null)} onTalk={talk} /> : null}
       {steps ? <StepsSheet rev={snap.rev} welcome={steps === 'welcome'} onAct={onAct} onClose={() => setSteps(null)} /> : null}
       {system !== null ? <SystemScreen key={system} cell={system} rev={snap.rev} onClose={() => setSystem(null)} /> : null}

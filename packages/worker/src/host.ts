@@ -13,7 +13,7 @@ import type { Numbers } from './view.ts';
 import type { Holds, View } from './view.ts';
 import { colonies, designName, firstSteps, goalFor, mark, news, reached, remember, researchGoals, standing, standingView, treasury } from './advice.ts';
 import type { History, StepState } from './advice.ts';
-import { fieldDb, objectDb, overview, systemDetail, taskForces, techView } from './screens.ts';
+import { cheatShips, fieldDb, objectDb, overview, systemDetail, taskForces, techView } from './screens.ts';
 import { contactView, diploView, ending, intelView, scores, summaryView } from './strategy.ts';
 import { SAVE_FORMAT, SAVE_VERSION, rulesHash } from './save.ts';
 import type { SaveFile, War, BattleRecord } from './save.ts';
@@ -298,6 +298,12 @@ export class Host {
       }
       case 'stepsOff': this.steps.off = true; return;
       case 'cheat': {
+        if (a.what === 'ships') {
+          const s = sys(a.cell);
+          const why = give({ t: 'cheat', what: 'ships', design: a.design, count: a.count, sys: s.id }, 'Those ships cannot be added there.');
+          if (!why) this.cheated = true;
+          return why;
+        }
         const why = give({ t: 'cheat', what: a.what, ...a.amount !== undefined && { amount: a.amount } }, 'That cheat is not allowed.');
         if (!why) this.cheated = true;
         return why;
@@ -455,6 +461,7 @@ export class Host {
         return f ? colonies(S, p, f) : [];
       }
       case 'treasury': return treasury(S, p);
+      case 'cheatShips': return cheatShips(S, p);
       case 'goals': return researchGoals(S, p, this.goal);
       case 'steps': { numberForces(S, p, this.numbers); return firstSteps(S, p, this.numbers, this.goal, this.steps); }
       case 'diplomacy': return diploView(S, p);

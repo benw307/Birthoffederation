@@ -6,13 +6,13 @@ import { legal } from '../../sim/src/orders.ts';
 import { sight, stepsTo } from '../../sim/src/movement.ts';
 import { rankOf } from '../../sim/src/battle.ts';
 import {
-  aiPct, bestTier, buyCost, canQueue, canRaidShip, canTerraform, cell, civOf, cloakOf, fleetRange, fleetSpeed, fleetCount, growthRate, hasRole,
-  itemCost, maxPop, moraleLabel, output, planetMax, rating, stationDesign, sysAt, trait, unitOut, armedShip, wormholeAt, status, WAR
+  aiPct, bestTier, buyCost, canQueue, canRaidShip, canTerraform, cell, civIndex, civOf, cloakOf, fleetRange, fleetSpeed, fleetCount, growthRate, hasRole,
+  itemCost, maxPop, moraleLabel, output, planetMax, rating, stationDesign, sysAt, trait, unitOut, armedShip, wormholeAt, status, WAR, available, shipDesigns, shipRoom
 } from '../../sim/src/state.ts';
 import type { State, System, Fleet, QItem, Order } from '../../sim/src/types.ts';
 import { className, forceName, isHeld, picture, placeName } from './view.ts';
 import type { Holds, Numbers } from './view.ts';
-import type { BuildOption, FieldDb, ObjectDb, OrderChoice, Overview, PlanetView, QueueKey, SystemDetail, TaskForce, TechView, Vis } from './protocol.ts';
+import type { BuildOption, CheatShips, FieldDb, ObjectDb, OrderChoice, Overview, PlanetView, QueueKey, SystemDetail, TaskForce, TechView, Vis } from './protocol.ts';
 
 export const FACILITY_LABELS = ['Food', 'Industry', 'Energy', 'Research', 'Intel'];
 export const FOCUSES = ['industry', 'research', 'credits', 'intel', 'defense'];
@@ -273,4 +273,14 @@ export function taskForces(S: State, player: number, holds: Holds, numbers?: Num
       canAttack: o?.t === 'attack' || (!!sys && !!sys.pop && sys.owner !== player && (sys.owner < 0 || status(S, player, sys.owner) === WAR))
     };
   });
+}
+
+/** What the ship cheat can add, and where. */
+export function cheatShips(S: State, player: number): CheatShips {
+  const now = available(S, player), home = civIndex(S, player);
+  return {
+    designs: shipDesigns(player).map(i => ({ id: i, name: itemName(player, i), art: picture(i), now: now.has(i) })),
+    places: S.systems.filter(s => s.owner === player).map(s => ({ cell: cell(S, s.x, s.y), name: s.name, home: s.home === home, room: shipRoom(S, player, s.x, s.y) }))
+      .sort((a, b) => Number(b.home) - Number(a.home) || a.name.localeCompare(b.name))
+  };
 }

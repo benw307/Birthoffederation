@@ -530,3 +530,11 @@ input[type=range]{touch-action:pan-y}
 .split>.rows>*,.split>.detail>.rows>*{flex:none}
 .split .detail>.rows{display:flex;flex-direction:column;gap:10px;flex:none}
 .option.picked{border-color:var(--accent);border-width:2px}
+
+/* the ship cheat */
+.big-number{font-size:2rem}
+.gap-v{margin:10px 0}
+[data-testid=cheat-ships] .acts{margin-bottom:10px}[data-testid=cheat-ships] .acts .btn{flex:1;min-width:52px}
+[data-testid=cheat-ships] select.btn{max-width:70%}
+.btn.wide{width:100%;margin-top:10px}
+.ask.pick .choices{display:flex;flex-direction:column;gap:6px;overflow-y:auto;min-height:0}

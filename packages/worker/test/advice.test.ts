@@ -3,7 +3,7 @@ import { available } from '../../sim/src/state.ts';
 import { describe, it, expect } from 'vitest';
 import { Host } from '../src/host.ts';
 import { ITEMS } from '../../sim/src/data.ts';
-import type { Brief, ColonyChoice, FirstSteps, ResearchGoal, Spend, Standing, TaskForce } from '../src/protocol.ts';
+import type { CheatShips, Brief, ColonyChoice, FirstSteps, ResearchGoal, Spend, Standing, TaskForce } from '../src/protocol.ts';
 
 const ask = <T>(host: Host, query: Parameters<Host['handle']>[0] extends infer M ? M extends { type: 'query'; query: infer Q } ? Q : never : never) =>
   (host.handle({ type: 'query', id: 1, query })[0] as unknown as { data: T }).data;
@@ -104,5 +104,28 @@ describe('cheats', () => {
       if (what === 'research') E.sliders.forEach((share, f) => { if (share > 0) expect(E.level[f]).toBeGreaterThan(level[f]); });
       else { expect(built()).not.toBe(was); expect(E.level).toEqual(level); }
     }
+  });
+
+  it('adds ships at once, in task forces of at most twelve, up to the limit', () => {
+    const host = fresh();
+    const data = () => ask<CheatShips>(host, { q: 'cheatShips' });
+    const home = data().places[0], design = data().designs.find(d => d.now && /Warship/.test(d.name))!;
+    expect(home.home).toBe(true);
+    const add = (count: number, id = design.id, cell = home.cell) =>
+      host.handle({ type: 'act', action: { a: 'cheat', what: 'ships', design: id, count, cell } }).find(m => m.type === 'acted') as { error?: string };
+    const mine = () => host.saveFile().pending.filter(o => o.t === 'cheat').length;
+    expect(add(0).error).toBeDefined();
+    expect(add(home.room + 1).error).toBeDefined();
+    expect(add(1, -1).error).toBeDefined();
+    const room = home.room;
+    expect(add(30).error).toBeUndefined();
+    expect(mine()).toBe(1);
+    expect(data().places[0].room).toBeLessThanOrEqual(room - 30);
+    const before = host.state!.fleets.filter(f => f.owner === 0).flatMap(f => f.ships).length;
+    turn(host);
+    const forces = host.state!.fleets.filter(f => f.owner === 0);
+    expect(forces.flatMap(f => f.ships).length).toBe(before + 30);
+    expect(Math.max(...forces.map(f => f.ships.length))).toBeLessThanOrEqual(12);
+    expect(host.state!.stats.rejected).toBe(0);
   });
 });

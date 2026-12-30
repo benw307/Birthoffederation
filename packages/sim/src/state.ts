@@ -287,6 +287,9 @@ export function localBonus(S: State, sys: System, type: string): number {
 /** The sum of a bonus over every system of a power. */
 export const empireBonus = (S: State, p: Power, type: string): number => S.systems.reduce((a, s) => a + (s.owner === p ? localBonus(S, s, type) : 0), 0);
 
+/** Every ship class of an empire's tree, buildable or not. */
+export const shipDesigns = (p: Power): number[] => [...new Set<number>(CIVS[p].tree.ships)].filter(i => ITEMS[i].kind === 'ship');
+
 // ---- ships and fleets
 export const design = (i: number): Item => ITEMS[i];
 export const fleetCount = (S: State, p: Power) => S.fleets.reduce((n, f) => n + (f.owner === p && f.ships.length ? 1 : 0), 0);
@@ -297,6 +300,9 @@ export function fleetSlot(S: State, p: Power, x: number, y: number): Fleet | 'ne
 }
 /** True when a power can hold no more ships at all. */
 export const fleetsFull = (S: State, p: Power) => S.fleets.reduce((n, f) => n + (f.owner === p ? f.ships.length : 0), 0) >= R.fleet.maxFleets * R.fleet.cap;
+/** How many more ships a power could be given at a sector: its free task forces, and room in those there. */
+export const shipRoom = (S: State, p: Power, x: number, y: number) => Math.max(0, R.fleet.maxFleets - fleetCount(S, p)) * R.fleet.cap
+  + S.fleets.reduce((n, f) => n + (f.owner === p && f.x === x && f.y === y && f.ships.length ? Math.max(0, R.fleet.cap - f.ships.length) : 0), 0);
 export const fleetSpeed = (f: Fleet) => Math.min(...f.ships.map(s => ITEMS[s.d].speed!));
 export const hasRole = (f: Fleet, role: string) => f.ships.some(s => ITEMS[s.d].role === role);
 export const isWarship = (i: number) => ITEMS[i].kind === 'ship' && ITEMS[i].group! < 3;

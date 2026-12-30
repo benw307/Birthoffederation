@@ -2,8 +2,8 @@ import { ITEMS, NE, R, NC, G } from './data.ts';
 import { ORDERS } from './battle.ts';
 import { INTEL_MODES, SPECIALTIES, frame } from './intel.ts';
 import { MINOR_KINDS, EMPIRE_KINDS, accept, refuse, give, declareWar, impossible, transferable, recordProposal } from './diplomacy.ts';
-import { buyCost, canQueue, canRaid, canRaidShip, armedShip, canTerraform, cheb, cell, cloakOf, fleetRange, hasRole, isEmpire, itemCost, localBonus, neighbors, rel, barred, routeValid, routeSlots, stationDesign, status, supply, fleetCount, fleetSlot, fleetsFull, refineries, scrapValue, subjugatedAt, sysAt, trainCap, trainingGround, wormholeAt, WAR, MEMBERSHIP, SUBJUGATED } from './state.ts';
-import type { State, Order, Power, QItem } from './types.ts';
+import { buyCost, canQueue, canRaid, canRaidShip, armedShip, canTerraform, cheb, cell, cloakOf, fleetRange, hasRole, isEmpire, itemCost, localBonus, neighbors, rel, barred, routeValid, routeSlots, stationDesign, status, supply, fleetCount, fleetSlot, fleetsFull, shipDesigns, shipRoom, refineries, scrapValue, subjugatedAt, sysAt, trainCap, trainingGround, wormholeAt, WAR, MEMBERSHIP, SUBJUGATED } from './state.ts';
+import type { State, Order, Power, QItem, Fleet } from './types.ts';
 
 export const FLEET_ORDERS = ['move', 'attack', 'avoid', 'engage', 'buildOutpost', 'buildStarbase', 'colonize', 'wormhole', 'intercept', 'raid', 'terraform', 'train'];
 /** The most one use of the credits cheat gives. */
@@ -83,6 +83,10 @@ export function legal(S: State, p: Power, o: Order): boolean {
     }
     case 'cheat':
       if (!S.humans.includes(p) || !isEmpire(p)) return false;
+      if (o.what === 'ships') {
+        const s = system(o.sys);
+        return !!s && int(o.count) && o.count > 0 && o.count <= shipRoom(S, p, s.x, s.y) && shipDesigns(p).includes(o.design);
+      }
       return o.what === 'credits' ? int(o.amount) && o.amount > 0 && o.amount <= CHEAT_CREDITS : o.what === 'build' || o.what === 'research';
     case 'buy': {
       const s = system(o.sys);
@@ -223,7 +227,20 @@ export function apply(S: State, p: Power, o: Order): boolean {
     }
     case 'cheat': {
       const E = S.empires[p];
-      if (o.what === 'credits') E.credits += o.amount!;
+      if (o.what === 'ships') {
+        // as new ships: in task forces of their own while the limit allows, then wherever there is room
+        const s = S.systems[o.sys], it = ITEMS[o.design];
+        let force: Fleet | undefined;
+        for (let n = 0; n < o.count; n++) {
+          if (!force || force.ships.length >= R.fleet.cap) {
+            if (fleetCount(S, p) < R.fleet.maxFleets) { force = { id: S.nextId++, owner: p, x: s.x, y: s.y, ships: [], order: null, cloak: false }; S.fleets.push(force); }
+            else force = S.fleets.find(f => f.owner === p && f.x === s.x && f.y === s.y && f.ships.length > 0 && f.ships.length < R.fleet.cap)!;
+          }
+          force.ships.push({ id: S.nextId++, d: o.design, hull: it.hull!, xp: 0 });
+          force.cloak = false;
+        }
+      }
+      else if (o.what === 'credits') E.credits += o.amount!;
       // everything at the head of a queue counts as paid for, and every field with a share is one step from done
       else if (o.what === 'build') { for (const s of S.systems) if (s.owner === p && s.queue.length) s.prog = Math.max(s.prog, itemCost(S, s, s.queue[0])); }
       else E.sliders.forEach((share, f) => { const cost: number[] = G.research[f].cost; if (share > 0 && E.level[f] + 1 < cost.length) E.res[f] = Math.max(E.res[f], cost[E.level[f] + 1]); });
