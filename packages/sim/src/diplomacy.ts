@@ -187,8 +187,25 @@ const durationOf = (p: Proposal) => p.kind === 'alliance' ? 0 : p.turns ?? D.dur
 export const bribePrice = (S: State, from: Power, third: Power) =>
   Math.floor(D.bribeCost * (100 + empireBonus(S, third, 'PercentBribeResistanceEmpireWide')) * (trait(S, from, 'bribeCostPct') || 100) / 10000);
 
+/** A race that asks to join is read as the empire's offer of Membership, which is what accepting it carries out. */
+const asEmpire = (p: Proposal): Proposal => p.kind === 'membership' && !isEmpire(p.from) ? { ...p, from: p.to, to: p.from } : p;
+
+/** A race that trusts its affiliate enough asks to join it, and if turned away waits before asking again. */
+function askToJoin(S: State, waiting: Proposal[]) {
+  for (const e of S.humans) S.minors.forEach((m, i) => {
+    const race = NE + i;
+    if (!S.empires[e]?.alive || (m.asked !== undefined && S.turn - m.asked < R.diplomacy.askAgainTurns) || waiting.some(q => q.kind === 'membership' && q.from === race)) return;
+    const theirs: Proposal = { id: S.nextId, from: race, to: e, kind: 'membership', turn: S.turn };
+    if (status(S, e, race) !== AFFILIATION || impossible(S, theirs) || !judge(S, asEmpire(theirs)).ok) return;
+    S.nextId++; m.asked = S.turn;
+    waiting.push(theirs);
+    recordProposal(S, theirs, 'proposed');
+  });
+}
+
 /** Why a proposal can no longer be carried out, or null. The same check guards offers, answers and acceptance. */
-export function impossible(S: State, p: Proposal): string | null {
+export function impossible(S: State, offer: Proposal): string | null {
+  const p = asEmpire(offer);
   const { from, to, kind } = p, s = status(S, from, to);
   if (!s) return 'we have not met';
   if (!S.empires[from]?.alive || (isEmpire(to) && !S.empires[to].alive)) return 'there is no one to treat with';
@@ -301,7 +318,8 @@ export function judge(S: State, p: Proposal): { ok: boolean; reason: string; hav
 }
 
 /** Carries out an agreed proposal. False when its terms can no longer be met. */
-export function accept(S: State, p: Proposal): boolean {
+export function accept(S: State, offer: Proposal): boolean {
+  const p = asEmpire(offer);
   if (impossible(S, p)) return false;
   const { from, to, kind } = p, r = relMake(S, from, to);
   S.supplyVer++;
@@ -398,6 +416,7 @@ export function diplomacyPhase(S: State) {
       refuse(S, p);
     }
   }
+  askToJoin(S, waiting);
   S.proposals = waiting;
   payments(S);
   expireTreaties(S);

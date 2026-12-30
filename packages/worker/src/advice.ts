@@ -8,7 +8,7 @@ import { sight, stepsTo, visibleFleet } from '../../sim/src/movement.ts';
 import { legal } from '../../sim/src/orders.ts';
 import {
   available, barred, bestTier, buyCost, canQueue, cell, cheb, civIndex, civOf, fleetRange, fleetSpeed, hasRole, isWarship,
-  itemCost, maxPop, moraleLabel, output, planetMax, rating, status, supply, WAR, workforce } from '../../sim/src/state.ts';
+  itemCost, maxPop, moraleLabel, output, planetMax, rating, status, supply, WAR, workforce, refineries } from '../../sim/src/state.ts';
 import type { State, System, Fleet, QItem } from '../../sim/src/types.ts';
 import { className, forceName } from './view.ts';
 import type { Numbers } from './view.ts';
@@ -147,7 +147,7 @@ function diplomaticNews(S: State, player: number, out: Brief[]) {
   }
   for (let p = 0; p < NE + S.minors.length; p++) {
     const r = p !== player && status(S, player, p) ? S.rel[player < p ? `${player}:${p}` : `${p}:${player}`] : undefined;
-    if (r && r.until && r.until - S.turn === 3) out.push({ level: 'news', cat: 'Diplomacy', title: `${r.s === 2 ? 'Your cease fire' : 'A treaty'} with the ${shortName(S, p)} ends in 3 turns`, detail: 'Offer it again to renew it.', cell: null, acts: [talk(p)] });
+    if (r && r.until && r.until - S.turn === 3) out.push({ level: 'news', cat: 'Diplomacy', title: `${r.s === 2 ? 'Your cease fire' : 'A treaty'} with the ${shortName(S, p)} ends in 3 turns`, detail: r.s === 2 ? 'A cease fire cannot be renewed. Offer a treaty if you want the peace to last.' : 'Offer it again to renew it.', cell: null, acts: [talk(p)] });
   }
   const reports = E.reports.filter(r => r.turn === turn);
   if (reports.length) {
@@ -185,6 +185,11 @@ function hunger(S: State, s: System): { short: number; turns: number } | null {
 function wantsFarm(S: State, s: System): boolean {
   return !!hunger(S, s) && !s.queue.some((q, k) => !k && q.k === 'fac' && q.c === 0) && canQueue(S, s, FARM);
 }
+/** What is lost by putting a farm ahead of a building part done; a ship keeps its progress. */
+function farmLoses(s: System): string {
+  const q = s.queue[0];
+  return q && s.prog > 0 && q.k !== 'item' || (q?.k === 'item' && ITEMS[q.i].kind !== 'ship' && s.prog > 0) ? ` The ${s.prog} industry already put into what is first in the queue is lost.` : '';
+}
 /** Credits to order a farm and buy it, first in the queue. */
 function farmPrice(S: State, s: System): number {
   return Math.max(0, itemCost(S, s, FARM)) * R.economy.buyMult;
@@ -200,8 +205,8 @@ export function standing(S: State, player: number): { urgent: Brief[] } {
     if (s.work[0] < Math.min(s.fac[0], W)) acts.push({ label: 'Staff more farms', do: 'open', cell: at(S, s) });
     else if (wantsFarm(S, s)) {
       const price = farmPrice(S, s);
-      if (!E.broke && E.credits >= price) acts.push({ label: `Buy a farm · ${price} cr`, do: 'action', confirm: `Buy a farm at ${s.name} for ${price} credits? It is finished when the turn ends.`, action: { a: 'feed', cell: at(S, s), buy: true } });
-      acts.push({ label: 'Build a farm first', do: 'action', action: { a: 'feed', cell: at(S, s), buy: false } });
+      if (!E.broke && E.credits >= price) acts.push({ label: `Buy a farm · ${price} cr`, do: 'action', confirm: `Buy a farm at ${s.name} for ${price} credits? It is finished when the turn ends.${farmLoses(s)}`, action: { a: 'feed', cell: at(S, s), buy: true } });
+      acts.push({ label: 'Build a farm first', do: 'action', ...(farmLoses(s) ? { confirm: `Build a farm first at ${s.name}?${farmLoses(s)}` } : {}), action: { a: 'feed', cell: at(S, s), buy: false } });
     }
     acts.push({ label: 'Open', do: 'open', cell: at(S, s) });
     urgent.push({
@@ -210,12 +215,17 @@ export function standing(S: State, player: number): { urgent: Brief[] } {
       detail: `Its people eat ${need(s)} and it grows ${need(s) - h!.short}.${h!.turns ? '' : ` About ${plural(Math.max(1, lost), 'million people', 'million people')} lost each turn.`}${queued ? ' A farm is being built.' : ''}`
     });
   }
+  if (!refineries(S, player)) for (const s of own(S, player)) {
+    const q = s.queue[0];
+    if (q?.k !== 'item' || ITEMS[q.i].kind !== 'ship' || !ITEMS[q.i].dil) continue;
+    urgent.push({ level: 'urgent', cat: 'Shipyard', title: `${s.name} is waiting for dilithium`, detail: 'This ship needs a refinery and you have none. Build one where there is a deposit or on your homeworld, or build something else.', cell: at(S, s), acts: [{ label: 'Open', do: 'open', cell: at(S, s) }] });
+  }
   for (const s of own(S, player)) {
     const label = moraleLabel(s.morale);
     if (label !== 'Rebellious' && label !== 'Defiant') continue;
-    urgent.push({ level: 'urgent', cat: 'Unrest', title: `${s.name} is ${label.toLowerCase()}`, detail: 'It may break away. Raise its morale, or station ships there.', cell: at(S, s), acts: [{ label: 'Open', do: 'open', cell: at(S, s) }] });
+    urgent.push({ level: 'urgent', cat: 'Unrest', title: `${s.name} is ${label.toLowerCase()}`, detail: 'It may break away. Raise its morale.', cell: at(S, s), acts: [{ label: 'Open', do: 'open', cell: at(S, s) }] });
   }
-  if (E.broke) urgent.push({ level: 'urgent', cat: 'Treasury', title: 'Your treasury is empty', detail: 'Nothing can be bought, and what you cannot pay for is lost.', cell: null, acts: [] });
+  if (E.broke) urgent.push({ level: 'urgent', cat: 'Treasury', title: 'Your treasury is empty', detail: 'Nothing can be bought, and morale falls everywhere each turn it stays empty.', cell: null, acts: [] });
   return { urgent };
 }
 
@@ -301,10 +311,11 @@ export function treasury(S: State, player: number): { credits: number; spends: S
     const c = at(S, s), h = hunger(S, s);
     if (h && h.turns < 3 && wantsFarm(S, s)) {
       const cost = farmPrice(S, s);
-      spends.push({ cell: c, system: s.name, title: `A farm for ${s.name}`, detail: h.turns ? `Food runs out in ${plural(h.turns, 'turn')}.` : 'Its people are starving.', cost, can: !E.broke && E.credits >= cost, action: { a: 'feed', cell: c, buy: true }, rank: 1e9 - h.turns });
+      spends.push({ cell: c, system: s.name, title: `A farm for ${s.name}`, detail: (h.turns ? `Food runs out in ${plural(h.turns, 'turn')}.` : 'Its people are starving.') + farmLoses(s), cost, can: !E.broke && E.credits >= cost, action: { a: 'feed', cell: c, buy: true }, rank: 1e9 - h.turns });
     }
     const q = s.queue[0];
     if (!q || s.prog >= itemCost(S, s, q)) continue;
+    if (q.k === 'item' && ITEMS[q.i].kind === 'ship' && output(S, s).yard < 0) continue;
     const out = output(S, s), i = queueItem(S, s, q), ship = q.k === 'item' && ITEMS[i].kind === 'ship';
     const per = ship ? (out.yard < 0 ? 0 : Math.min(out.industry, ITEMS[out.yard].slotOut!)) : out.industry;
     const turns = per > 0 ? Math.ceil((itemCost(S, s, q) - s.prog) / per) : null;

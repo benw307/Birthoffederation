@@ -151,3 +151,21 @@ test('a request refused and a gift given move sympathy', () => {
   must(S, 1, { t: 'reply', id: S.proposals[0].id, accept: false });
   assert.ok(regard(S, 1, 0) < mid);
 });
+
+test('a race affiliated and warm enough asks to join, may be refused, and waits before asking again', () => {
+  const S = newGame({ seed: 1, size: 'Small', humans: [0] });
+  const race = NE, r = relMake(S, 0, race);
+  r.s = AFFILIATION; r.gift = 1000;
+  diplomacyPhase(S);
+  const asked = S.proposals.find(p => p.from === race && p.kind === 'membership')!;
+  assert.isDefined(asked);
+  assert.isTrue(legal(S, 0, { t: 'reply', id: asked.id, accept: true }));
+  const T = structuredClone(S);
+  apply(T, 0, { t: 'reply', id: asked.id, accept: true });
+  assert.strictEqual(T.minors[0].member, 0);
+  apply(S, 0, { t: 'reply', id: asked.id, accept: false });
+  S.proposals = [];
+  S.turn++;
+  diplomacyPhase(S);
+  assert.isUndefined(S.proposals.find(p => p.kind === 'membership'));
+});

@@ -2,7 +2,7 @@ import { ITEMS, NE, R, NC, G } from './data.ts';
 import { ORDERS } from './battle.ts';
 import { INTEL_MODES, SPECIALTIES, frame } from './intel.ts';
 import { MINOR_KINDS, EMPIRE_KINDS, accept, refuse, give, declareWar, impossible, transferable, recordProposal } from './diplomacy.ts';
-import { buyCost, canQueue, canRaid, canRaidShip, armedShip, canTerraform, cheb, cell, cloakOf, fleetRange, hasRole, isEmpire, itemCost, localBonus, neighbors, rel, barred, routeValid, routeSlots, stationDesign, status, supply, fleetCount, fleetSlot, fleetsFull, maxPop, workforce, shipDesigns, shipRoom, refineries, scrapValue, subjugatedAt, sysAt, trainCap, trainingGround, wormholeAt, WAR, MEMBERSHIP, SUBJUGATED } from './state.ts';
+import { buyCost, canQueue, canRaid, canRaidShip, armedShip, canTerraform, cheb, cell, cloakOf, fleetRange, hasRole, isEmpire, itemCost, localBonus, neighbors, rel, barred, routeValid, routeSlots, stationDesign, status, supply, fleetCount, fleetSlot, fleetsFull, maxPop, workforce, shipDesigns, shipRoom, refineries, scrapValue, subjugatedAt, sysAt, trainCap, trainingGround, wormholeAt, WAR, MEMBERSHIP, SUBJUGATED, output, basePop, civOf } from './state.ts';
 import type { State, Order, Power, QItem, Fleet } from './types.ts';
 
 export const FLEET_ORDERS = ['move', 'attack', 'avoid', 'engage', 'buildOutpost', 'buildStarbase', 'colonize', 'wormhole', 'intercept', 'raid', 'terraform', 'train', 'resettle'];
@@ -48,7 +48,7 @@ export function legal(S: State, p: Power, o: Order): boolean {
       if (!here && !sup[c]) return false;
       switch (o.order) {
         case 'resettle': return hasRole(f, 'Colony') && !!sys && sys.owner === p && sys.pop > 0 && sys.pop < maxPop(S, sys);
-        case 'colonize': return hasRole(f, 'Colony') && !!sys && sys.owner < 0 && sys.pop === 0 && sys.planets.length > 0;
+        case 'colonize': return hasRole(f, 'Colony') && !!sys && sys.owner < 0 && sys.pop === 0 && basePop(civOf(S, p), sys) > 0;
         case 'buildOutpost': return hasRole(f, 'Transport') && stationDesign(S, p, 'Outpost') !== undefined && !S.outposts.some(x => x.x === o.x && x.y === o.y);
         case 'buildStarbase': return hasRole(f, 'Transport') && stationDesign(S, p, 'Starbase') !== undefined
           && S.outposts.some(x => x.owner === p && x.x === o.x && x.y === o.y && x.hull > 0 && ITEMS[x.d].type === 'Outpost');
@@ -93,7 +93,8 @@ export function legal(S: State, p: Power, o: Order): boolean {
       const s = system(o.sys);
       if (!s || !isEmpire(p) || !s.queue.length || !canQueue(S, s, s.queue[0])) return false;
       const q = s.queue[0];
-      if (q.k === 'item' && ITEMS[q.i].kind === 'ship' && !fleetSlot(S, p, s.x, s.y)) return false;
+      // a yard without power builds nothing, bought or not
+      if (q.k === 'item' && ITEMS[q.i].kind === 'ship' && (output(S, s).yard < 0 || !fleetSlot(S, p, s.x, s.y))) return false;
       // a bought ship still takes a refinery for the turn it is finished
       if (q.k === 'item' && ITEMS[q.i].dil) {
         const paid = S.systems.filter(x => x.owner === p && x !== s && x.queue[0]?.k === 'item' && ITEMS[x.queue[0].i].kind === 'ship' && x.prog >= itemCost(S, x, x.queue[0])).length;

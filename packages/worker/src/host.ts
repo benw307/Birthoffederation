@@ -6,7 +6,7 @@ import { sight } from '../../sim/src/movement.ts';
 import { apply, legal } from '../../sim/src/orders.ts';
 import { CIVS, ITEMS, NE, R, NC } from '../../sim/src/data.ts';
 import { rng } from '../../sim/src/rng.ts';
-import { barred, buyCost, cheb, civIndex, fleetRange, itemCost, raiding, status, supply, sysAt, WAR, workforce } from '../../sim/src/state.ts';
+import { barred, buyCost, cheb, civIndex, fleetRange, itemCost, raiding, status, supply, sysAt, WAR, workforce, output } from '../../sim/src/state.ts';
 import type { State, Order, System, QItem, Fleet } from '../../sim/src/types.ts';
 import { buildView, className, diffView, decisions, eventViews, holdKey, mapHash, numberForces, powerView } from './view.ts';
 import type { Numbers } from './view.ts';
@@ -272,7 +272,9 @@ export class Host {
         if (a.a === 'queueMove') { if (!queue[a.from] || !queue[a.to]) return 'No such place in the queue.'; queue.splice(a.to, 0, ...queue.splice(a.from, 1)); }
         else { if (!queue[a.at]) return 'No such place in the queue.'; queue.splice(a.at, 1); }
         const head = s.queue[0];
-        if (head && s.prog >= itemCost(S, s, head) && !sameQueue(queue[0], head)) return 'That item is paid for. It stays first until the turn ends.';
+        // a ship paid for at a yard that has since lost its power may still make way
+        const stuck = head?.k === 'item' && ITEMS[head.i].kind === 'ship' && output(S, s).yard < 0;
+        if (head && !stuck && s.prog >= itemCost(S, s, head) && !sameQueue(queue[0], head)) return 'That item is paid for. It stays first until the turn ends.';
         manual(s);
         return give({ t: 'queue', sys: s.id, queue }, 'The first item must be one that can be built now.');
       }
@@ -280,7 +282,8 @@ export class Host {
         const s = sys(a.cell);
         const cost = buyCost(S, s);
         // buying only hurries what is already chosen, so a governor stays on
-        return give({ t: 'buy', sys: s.id }, S.empires[p].credits < cost ? `You need ${cost} credits.` : 'That cannot be bought now.');
+        const unpowered = s.queue[0]?.k === 'item' && ITEMS[s.queue[0].i].kind === 'ship' && output(S, s).yard < 0;
+        return give({ t: 'buy', sys: s.id }, unpowered ? 'The shipyard has no power. Build an energy plant first.' : S.empires[p].credits < cost ? `You need ${cost} credits.` : 'That cannot be bought now.');
       }
       case 'feed': {
         const s = sys(a.cell), farm: QItem = { k: 'fac', c: 0 };

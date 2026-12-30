@@ -181,3 +181,13 @@ test('a colony ship resettles a world of its own, up to the planet limit', () =>
   assert.isFalse(legal(S, 0, order));
 });
 
+test('a shipyard without power takes no money for a ship', () => {
+  const S = newGame({ seed: 1, size: 'Small', humans: [0] }), s = home(S, 0);
+  const ship = [...available(S, 0)].find(i => ITEMS[i].role === 'Colony')!;
+  s.queue = [{ k: 'item', i: ship }]; s.prog = 0; S.empires[0].credits = 100000;
+  assert.isTrue(legal(S, 0, { t: 'buy', sys: s.id }));
+  s.work = s.work.map((n, c) => c === 2 ? 0 : n);
+  s.built = s.built.filter(i => !(ITEMS[i].bonus ?? []).some(b => b[0] === 'Energy'));
+  assert.isFalse(legal(S, 0, { t: 'buy', sys: s.id }));
+});
+

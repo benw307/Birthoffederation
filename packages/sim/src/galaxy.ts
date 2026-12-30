@@ -270,7 +270,7 @@ export function newGame(opts: NewGame = {}): State {
     const L = R.setup.levels[setup.levels[e]];
     S.empires.push({ id: e, alive: true, credits: 0, res: Array(6).fill(0), level: startLevels(setup.levels[e]), sliders: Array(6).fill(10),
       charted: Array(w * h).fill(0), known: Array(S.systems.length).fill(-2), knownPop: Array(S.systems.length).fill(0), tactics: null, deadly: [],
-      weakStreak: 0, homeLost: false, security: 100, securityLock: false, ops: [], peace: 0, broke: false,
+      homeLost: false, security: 100, securityLock: false, ops: [], peace: 0, broke: false,
       trust: R.diplomacy.startTrust, agents: Array.from({ length: NE }, () => ({ kind: 'General' as const })), seen: Array.from({ length: NE }, () => ({})), reports: [], frame: null, memo: { posture: 'expand', fronts: [] }, income: 0, trade: 0 });
     S.empires[e].credits = Math.floor((L.credits ?? eco.startCredits) * (100 + aiPct(S, e)) / 100);
   }

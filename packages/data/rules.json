@@ -27,11 +27,11 @@
   },
   "empires": [
     { "key": "FEDERATION", "mortalEnemies": ["ROMULANS", "CARDASSIANS"], "traits": { "researchPct": 15, "treatyMorale": 2, "intelPct": -15, "giftSympathyPct": 25, "minorRegard": 57, "liberateMorale": 6 } },
-    { "key": "KLINGONS", "mortalEnemies": ["CARDASSIANS", "FERENGI"], "traits": { "shipAttackPct": 15, "battleWinMorale": 3, "longPeaceTurns": 20, "trainLegendary": 1, "groundTroopsPct": 25, "industryPct": 55 },
+    { "key": "KLINGONS", "mortalEnemies": ["CARDASSIANS", "FERENGI"], "traits": { "shipAttackPct": 15, "battleWinMorale": 3, "longPeaceTurns": 20, "trainLegendary": 1, "groundTroopsPct": 25, "industryPct": 61 },
       "cloakClasses": ["K'Vort", "B'rel"], "cloakClassStrength": 4 },
-    { "key": "ROMULANS", "mortalEnemies": ["FEDERATION", "FERENGI"], "traits": { "cloakStrength": 4, "intelPct": 25, "industryPct": 36 } },
-    { "key": "CARDASSIANS", "mortalEnemies": ["FEDERATION", "KLINGONS"], "traits": { "industryPct": 8, "freeSubjugation": 1, "subjugatedPct": 25 } },
-    { "key": "FERENGI", "mortalEnemies": ["KLINGONS", "ROMULANS"], "traits": { "creditsPct": 10, "bribeCostPct": 50, "freeTrade": 1 }, "tradePopReq": 125,
+    { "key": "ROMULANS", "mortalEnemies": ["FEDERATION", "FERENGI"], "traits": { "cloakStrength": 4, "intelPct": 25, "industryPct": 37 } },
+    { "key": "CARDASSIANS", "mortalEnemies": ["FEDERATION", "KLINGONS"], "traits": { "industryPct": 9, "freeSubjugation": 1, "subjugatedPct": 25 } },
+    { "key": "FERENGI", "mortalEnemies": ["KLINGONS", "ROMULANS"], "traits": { "creditsPct": 17, "bribeCostPct": 50, "freeTrade": 1 }, "tradePopReq": 125,
       "compose": {
         "facilitiesFrom": "CARDASSIANS", "stationsFrom": "CARDASSIANS",
         "shipsFrom": "CARDASSIANS", "shipRoles": ["Scout", "Colony", "Transport"],
@@ -175,7 +175,7 @@
   "diplomacy": {
     "startRegard": 500, "startTrust": 500,
     "sympathy": [[0, "Enraged"], [112, "Hostile"], [223, "Icy"], [334, "Uncooperative"], [445, "Neutral"], [556, "Receptive"], [667, "Cordial"], [778, "Enthusiastic"], [889, "Worshipful"]],
-    "durations": { "nonAggression": 50, "friendship": 0, "affiliation": 0, "alliance": 0, "membership": 0, "ceaseFire": 25, "warPact": 50, "request": 25 },
+    "askAgainTurns": 20, "durations": { "nonAggression": 50, "friendship": 0, "affiliation": 0, "alliance": 0, "membership": 0, "ceaseFire": 25, "warPact": 50, "request": 25 },
     "durationChoices": [0, 25, 50, 100],
     "thresholds": { "nonAggression": 500, "friendship": 560, "affiliation": 650, "alliance": 780, "membership": 900, "ceaseFire": 350, "warPact": 650 },
     "attitudeStep": 25, "courtMargin": 60, "attitudeFloor": { "NONE": 0, "FURIOUS": 111, "ANNOYED": 333, "CAUTIOUS": 444, "PLEASED": 555, "FRIENDLY": 666 },
@@ -217,6 +217,6 @@
     "AntiShipDefense": "No rule lets surface weapons fire on ships. Orbital batteries do that.",
     "JammingRange": "No rule lets a building jam an enemy's scans."
   },
-  "victory": { "turnLimit": 400, "popPct": 60, "systemsPct": 60, "allyPct": 75, "score": { "popDivisor": 10, "system": 20, "level": 10, "creditDivisor": 100, "member": 50 }, "surrenderPct": 10, "surrenderTurns": 15, "surrenderPopDivisor": 2 },
+  "victory": { "turnLimit": 400, "popPct": 60, "systemsPct": 60, "allyPct": 75, "score": { "popDivisor": 10, "system": 20, "level": 10, "creditDivisor": 100, "member": 50 } },
   "ai": { "budget": 2000, "postureEvery": 10, "influenceEvery": 5, "maxFronts": 6, "maxTargets": 12, "upkeepPct": 50, "systemsPerYard": 5, "scouts": 2, "transports": 1, "systemsPerStarbase": 10, "fuelValue": 150, "spareRefineries": 3, "raidWithFleets": 2, "outpostWhenFree": 10, "colonyShips": 2, "intelSecurity": 60, "sabotagePct": 60, "intelEvery": 8, "developTurns": 12, "resettleBelow": 60, "developTurnsExpanding": 5, "reserve": 800, "attackRatioPct": 150, "winPushPct": 45, "threatPct": 45, "mortalWarRatioPct": 110, "mortalValue": 200 }
 }

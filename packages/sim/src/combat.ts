@@ -456,6 +456,7 @@ export function invasionPhase(S: State, reports?: AttackReport[]) {
       const net = Math.max(0, fire - shield);
       sys.pop = Math.max(1, sys.pop - Math.floor(net / inv.bombardPopDivisor));
       for (let k = Math.floor(net / inv.bombardFacilityDivisor); k > 0; k--) { const c = rand(NC); if (sys.fac[c] > 0) sys.fac[c]--; }
+      for (let c = 0; c < NC; c++) sys.work[c] = Math.min(sys.work[c], sys.fac[c]);
       // batteries are knocked out one at a time
       if (sys.batteries.length && net >= ITEMS[sys.batteries[0]].hull! + ITEMS[sys.batteries[0]].shield!) sys.batteries.shift();
       event(S, sys.owner, 'bombarded');

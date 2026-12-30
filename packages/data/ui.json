@@ -19,6 +19,7 @@
     "wormholeLoss": ["Battles", "Task force lost in a wormhole"],
     "colony": ["Colonies", "{system} colonized"],
     "resettled": ["Colonies", "Colonists landed at {system}"],
+    "starved": ["Colonies", "{system} has starved and is lost"],
     "outpost": ["Colonies", "Outpost finished"],
     "starbase": ["Colonies", "Starbase finished"],
     "terraformed": ["Colonies", "Planet terraformed at {system}"],
@@ -28,10 +29,8 @@
     "expired": ["Diplomacy", "A treaty expired"],
     "intel": ["Intelligence", "Intelligence report"],
     "eliminated": ["Diplomacy", "An empire has fallen"],
-    "surrender": ["Diplomacy", "An empire surrendered"],
     "raided": ["Battles", "Your trade at {system} was raided"],
     "fell": ["Diplomacy", "The {who} have fallen"],
-    "joined": ["Diplomacy", "The {who} surrendered to another power"],
     "other": ["Other", "{system}: {kind}"]
   },
   "memories": {"DeclaredWarOnUs": "You declared war on them", "AcceptedTreaty": "A treaty agreed", "RejectedTreaty": "You turned down their offer", "GaveGift": "Your gifts and payments", "AttackedUs": "You attacked their ships", "InvadedUs": "You invaded them", "BombardedUs": "You bombarded them", "SpiedOnUs": "Your spies were caught", "SabotagedUs": "They blame you for sabotage", "MadeDemand": "You made a demand", "AcceptedDemand": "They gave in to your demand", "RejectedDemand": "You refused their demand", "HiredTradeEmbargo": "You paid to turn a race against them", "RejectedWarPact": "You turned down a war pact", "AcceptedWarPact": "A war pact agreed", "BrokeTreaty": "You broke a treaty with them", "Slandered": "Rumours spread about you", "Trade": "Trade between you"},

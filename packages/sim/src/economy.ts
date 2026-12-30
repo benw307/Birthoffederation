@@ -1,6 +1,6 @@
 // Population and food, production and maintenance, trade, research.
 import { CIVS, G, ITEMS, R, TAB, FIELDS } from './data.ts';
-import { civOf, growthRate, isEmpire, isqrt, itemCost, maxPop, moraleMult, output, trait, canQueue, bestTier, raidTarget, canRaidShip, shipPower, trimWorkers, fleetSlot, localBonus, empireBonus, available, canBuildItem, slotShips, upkeep, tradePartner, routeValid, routeSlots, aiPct, blocked } from './state.ts';
+import { civOf, growthRate, isEmpire, isqrt, itemCost, maxPop, moraleMult, output, trait, canQueue, bestTier, raidTarget, canRaidShip, shipPower, trimWorkers, fleetSlot, localBonus, empireBonus, available, canBuildItem, slotShips, upkeep, tradePartner, routeValid, routeSlots, aiPct, blocked, workforce } from './state.ts';
 import { rng, mix } from './rng.ts';
 import { remember, warm } from './diplomacy.ts';
 import type { Out } from './state.ts';
@@ -22,7 +22,7 @@ export function foodPhase(S: State) {
       const max = maxPop(S, s), rate = growthRate(s.civ >= 0 ? CIVS[s.civ] : civOf(S, s.owner), s) + (out.bonus.GrowthRate ?? 0);
       if (s.pop < max) s.pop = Math.min(max, s.pop + Math.ceil(s.pop * rate * (100 + (out.bonus.PercentPopulationHealth ?? 0)) * (100 + aiPct(S, s.owner)) / 1000000));
     }
-    if (s.pop <= 0) { s.pop = 0; s.owner = -1; s.queue = []; s.built = []; s.batteries = []; s.focus = null; S.supplyVer++; continue; }
+    if (s.pop <= 0) { S.log.push({ e: s.owner, k: 'starved', at: s.id }); s.pop = 0; s.owner = -1; s.queue = []; s.built = []; s.batteries = []; s.focus = null; S.supplyVer++; continue; }
     trimWorkers(s);
   }
 }
@@ -30,7 +30,12 @@ export function foodPhase(S: State) {
 /** Finishes the queue item at `at`: the head, or a ship in one of the shipyard's further slots. */
 function complete(S: State, s: System, at = 0) {
   const q = s.queue.splice(at, 1)[0];
-  if (q.k === 'fac') { if (!s.fac[q.c]) s.tier[q.c] = bestTier(S, s.owner, q.c); s.fac[q.c]++; }
+  if (q.k === 'fac') {
+    if (!s.fac[q.c]) s.tier[q.c] = bestTier(S, s.owner, q.c);
+    s.fac[q.c]++;
+    // someone with nothing to do takes up a new farm where food is short
+    if (q.c === 0 && s.work.reduce((a, b) => a + b, 0) < workforce(s) && output(S, s).food < Math.ceil(s.pop * R.economy.foodPer10Pop / 10)) s.work[0]++;
+  }
   // upgrades climb one tier at a time: each tier needs the one before it
   else if (q.k === 'up') s.tier[q.c] = Math.min(bestTier(S, s.owner, q.c), s.tier[q.c] + 1);
   else {

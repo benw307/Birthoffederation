@@ -49,7 +49,7 @@ function applyEffect(S: State, t: Target, x: Effect, rand: Rand, strength: numbe
       break;
     // the store as a share of ten turns of eating
     case 'food': if (s) s.food = Math.floor(Math.ceil(s.pop * R.economy.foodPer10Pop / 10) * R.economy.foodStoreTurns * x.pct! / 100); break;
-    case 'facility': if (s) s.fac[x.cat!] = Math.max(0, s.fac[x.cat!] + x.amount!); break;
+    case 'facility': if (s) { s.fac[x.cat!] = Math.max(0, s.fac[x.cat!] + x.amount!); s.work[x.cat!] = Math.min(s.work[x.cat!], s.fac[x.cat!]); } break;
     // a wrecked habitat may leave less room than there were people
     case 'structures':
       if (s) {

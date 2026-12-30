@@ -304,7 +304,7 @@ Each group gets one order a turn. Orders persist until changed. The names and ra
 - **Screen:** Active, Propose, Event and Race Info; Send, **Change Tone** (changes the accompanying message only) and Cancel.
 - Breaking a treaty lowers sympathy, may cause war, and lowers others' trust.
 - **AI acceptance:** the AI accepts when sympathy ≥ the treaty's threshold, adjusted by its leader attitude (BotF2 `LeaderTables` AttitudeModifiers and AttitudeThresholds) and its current aims. It always gives a reason for a refusal, and its aims are visible to the player.
-- **Minor races:** raise sympathy with gifts and treaties; at high sympathy plus an Affiliation they accept Membership. They can also be conquered (Subjugated). That costs morale for most empires, but not the Cardassians. A rival's Request lowers sympathy toward you; the Ferengi pay less for bribes.
+- **Minor races:** raise sympathy with gifts and treaties; at high sympathy plus an Affiliation they accept Membership, and ask a human player to take them in. A player may refuse; they ask again no sooner than 20 turns later. They can also be conquered (Subjugated). That costs morale for most empires, but not the Cardassians. A rival's Request lowers sympathy toward you; the Ferengi pay less for bribes.
 
 ## 10. Intelligence
 
@@ -357,7 +357,7 @@ The victory condition is chosen at setup.
 - **Team Play** (multiplayer only): teams start allied, and a team needs 75%. Not built while the game is single player.
 - Eliminating all other empires also wins. Alliance partners may share a victory. After winning you may continue playing.
 - **Turn limit** (optional, off by default): with a limit set (default 400 *(tune)*), the highest score wins at the limit. The score is population, systems, research levels, credits and members.
-- **Surrender** (ours): an AI empire below 10% of the leader's strength (strength = population / 2 + fleet attack, *(tune)*) for 15 turns asks to join its most trusted neighbor.
+- **No surrender** (owner's decision): neither an empire nor a minor race ever surrenders. A minor race may ask to join (section 9).
 
 The spec's Endgame check (90% of AI-only games end by turn 240, and no victory path above 45% of wins) applies to games with the turn limit on.
 

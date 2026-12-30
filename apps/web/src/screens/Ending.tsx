@@ -7,7 +7,7 @@ import type { HallEntry } from '../hall.ts';
 import type { EndingView } from '../../../../packages/worker/src/protocol.ts';
 
 const HOW: Record<string, string> = {
-  conquest: 'by eliminating every other empire', domination: 'by Domination', vendetta: 'by Vendetta',
+  conquest: 'as the only empire left', domination: 'by Domination', vendetta: 'by Vendetta',
   alliance: 'as allies', score: 'on score at the turn limit'
 };
 const DASHES = ['', '9 4', '2 4', '14 4 2 4', '5 3 2 3 2 3'];
@@ -32,6 +32,7 @@ export function EndScreen({ rev, onClose }: { rev: number; onClose: () => void }
       <div className="rows">
         <div className="panel" data-testid="end-summary">
           <p>{said}</p>
+          {v.winner?.how === 'conquest' ? <p className="note">Every other major empire has lost all its systems and colony ships. Minor races do not count.</p> : null}
           <div className="kv"><span>Your score</span><b data-testid="score">{v.score.toLocaleString('en-US')}</b></div>
           <div className="kv"><span>Turn</span><b>{v.turn}{v.turnLimit ? ` of ${v.turnLimit}` : ''}</b></div>
           <p className="note" data-testid="hall-note">{v.practice ? 'A practice game does not go into the Hall of Fame.'

@@ -173,7 +173,7 @@ describe('a game saved in Phase 3', () => {
     // one turn on from the save. With the Phase 3 code it was c31d4ac4; governors that keep people fed choose
     // differently in that turn, and the ship lines and then the empire balance changed, so the value was taken again
     const done = of(host.handle({ type: 'endTurn' }), 'turnDone');
-    expect(done!.stateHash).toBe('bae4e107');
+    expect(done!.stateHash).toBe('6c9785e4');
     expect(host.problems()).toEqual([]);
   });
 });

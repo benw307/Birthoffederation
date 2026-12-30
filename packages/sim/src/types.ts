@@ -21,7 +21,7 @@ export type Empire = {
   id: number; alive: boolean; credits: number; res: number[]; level: number[]; sliders: number[];
   charted: number[]; known: number[]; knownPop: number[]; tactics: string | null;
   deadly: number[]; // wormhole links this empire has lost ships in
-  weakStreak: number; homeLost: boolean; security: number; securityLock: boolean; ops: IntelOp[]; peace: number; broke: boolean;
+  homeLost: boolean; security: number; securityLock: boolean; ops: IntelOp[]; peace: number; broke: boolean;
   /** How far others trust this empire's promises, 0 to 1,000. */
   trust: number;
   agents: Agent[]; // one per empire, by id
@@ -39,7 +39,7 @@ export type Agent = { kind: Specialty; next?: Specialty; ready?: number };
 export type Status = { economic: number; science: number; military: number; minors: number; systems: { total: number; fuel: number }; morale: { average: number; unrest: number } };
 /** `source` is who the report came from (-1 unknown), `target` who it is about, `at` a system or -1. */
 export type Report = { turn: number; source: Power; dept: Specialty; target: Power; at: number; k: string; v?: number };
-export type Minor = { civ: number; sys: number; member: number; subjugated: boolean };
+export type Minor = { civ: number; sys: number; member: number; subjugated: boolean; asked?: number };
 export type Memory = { a: Power; b: Power; k: string; w: number; on?: number };
 /** A per-turn payment: it stops at `until` (0 never) or when the treaty falls below `min`, or with its war pact. */
 export type Payment = { from: Power; amount: number; until: number; min: number; pact?: true };

@@ -96,3 +96,4 @@ The owner attached the 1999 manual; notes are in `docs/manual-notes.md`.
 - **The last farmer (owner's decision):** any system with people and a farm can put one worker on it, however few they are, and only on the farm.
 - **Resettle (owner's decision):** a colony ship ordered to one of its owner's systems with room unloads its colonists there (as many as it founds a colony with) and is used up. Computer empires send a spare colony ship to a world under 60 million.
 - **Conquered and liberated systems staff their farms at once** (a bug fix): food is eaten before a governor next gives orders, so a system left with 10 million and no one farming fell below one worker and could never recover.
+- **No surrender (owner's decision):** empires no longer surrender to a stronger one. A minor race affiliated with a human player and sympathetic enough asks to join, which the player may accept or refuse.

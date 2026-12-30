@@ -7,8 +7,7 @@ import { sight, stepsTo } from '../../sim/src/movement.ts';
 import { rankOf } from '../../sim/src/battle.ts';
 import {
   aiPct, bestTier, buyCost, canQueue, canRaidShip, canTerraform, cell, civIndex, civOf, cloakOf, fleetRange, fleetSpeed, fleetCount, growthRate, hasRole,
-  itemCost, maxPop, moraleLabel, output, planetMax, rating, stationDesign, sysAt, trait, unitOut, armedShip, wormholeAt, status, WAR, workforce, available, shipDesigns, shipRoom
-} from '../../sim/src/state.ts';
+  itemCost, maxPop, moraleLabel, output, planetMax, rating, stationDesign, sysAt, trait, unitOut, armedShip, wormholeAt, status, WAR, workforce, available, shipDesigns, shipRoom, refineries } from '../../sim/src/state.ts';
 import type { State, System, Fleet, QItem, Order } from '../../sim/src/types.ts';
 import { className, forceName, isHeld, picture, placeName } from './view.ts';
 import type { Holds, Numbers } from './view.ts';
@@ -50,6 +49,8 @@ const keyOf = (q: QItem): QueueKey => q.k === 'item' ? { k: 'item', i: q.i } : {
 /** Turns to finish from `done`, or null when nothing is being put into it. Ships take no more than one slot builds. */
 export function turnsFor(S: State, s: System, q: QItem, done: number, out: ReturnType<typeof output>): number | null {
   let per = out.industry;
+  // with no refinery at all, a ship that needs dilithium waits
+  if (q.k === 'item' && ITEMS[q.i].kind === 'ship' && ITEMS[q.i].dil && !refineries(S, s.owner)) return null;
   if (q.k === 'item' && ITEMS[q.i].kind === 'ship') per = out.yard < 0 ? 0 : Math.min(per, Math.floor(ITEMS[out.yard].slotOut! * (100 + (out.bonus.PercentShipBuilding ?? 0)) / 100));
   return per > 0 ? Math.max(1, Math.ceil((itemCost(S, s, q) - done) / per)) : null;
 }
