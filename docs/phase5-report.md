@@ -93,3 +93,8 @@ Not fixed: the same credits can be promised in two offers; a member race whose w
 - The new screens in the Safari engine (its check covers the map, saves and battle).
 - Playwright's own WebKit build.
 - A long game played through by hand to a natural ending.
+
+## Later changes: no surrender, last farmer, Resettle
+
+These replace the balance figures above. Surrender is gone, a minor race asks to join, any people with a farm keep a farmer and colony ships can resettle. Retuned traits: Klingon industry +61%, Romulan +37%, Cardassian +9%, Ferengi credits +17%.
+Canon map, 1,000 games (seeds 501 to 1500), limit 400: Federation 26.2%, Klingons 19.0%, Romulans 26.0%, Cardassians 14.6%, Ferengi 14.2%. Score decides 87% of games and about 0.1% end by turn 240. The random map was not re-measured.
