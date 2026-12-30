@@ -178,6 +178,29 @@ export class Host {
     this.pending = this.pending.filter(o => apply(this.preview!, this.player, o));
   }
 
+  /**
+   * Takes one order back. Offers and new task forces draw their numbers from one counter, so later orders
+   * that name a task force made this turn are pointed at the number it now gets.
+   */
+  private drop(at: number) {
+    const made = (S: State, o: Order) => { const from = S.nextId; return apply(S, this.player, o) ? [from, S.nextId] as const : null; };
+    const trial = structuredClone(this.game());
+    const before = this.pending.map(o => made(trial, o));
+    const now = new Map<number, number>(), kept: Order[] = [];
+    this.preview = structuredClone(this.game());
+    this.pending.forEach((old, i) => {
+      if (i === at) return;
+      const o: Order = { ...old };
+      if ('fleet' in o) o.fleet = now.get(o.fleet) ?? o.fleet;
+      if ('into' in o) o.into = now.get(o.into) ?? o.into;
+      const got = made(this.preview!, o), was = before[i];
+      if (!got) return;
+      if (was) for (let k = 0; k < Math.min(was[1] - was[0], got[1] - got[0]); k++) now.set(was[0] + k, got[0] + k);
+      kept.push(o);
+    });
+    this.pending = kept;
+  }
+
   /** Takes an order if it is legal now. Returns false if it is not. */
   private take(o: Order): boolean {
     if (!legal(this.now(), this.player, o)) return false;
@@ -294,8 +317,7 @@ export class Host {
       case 'withdraw': {
         const at = this.pending.findLastIndex(o => (o.t === a.kind || (o.t === 'propose' && o.kind === a.kind)) && 'to' in o && o.to === a.to);
         if (at < 0) return 'There is nothing to take back.';
-        this.pending.splice(at, 1);
-        this.replay();
+        this.drop(at);
         return;
       }
       case 'intel': return give({ t: 'intel', security: a.security, securityLock: a.securityLock, ops: a.ops }, 'Those shares are not allowed.');

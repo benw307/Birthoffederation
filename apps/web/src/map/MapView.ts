@@ -61,6 +61,8 @@ export class MapView {
   private destroyed = false;
   /** Frames drawn so far, for the frame-rate check. */
   frames = 0;
+  /** Set while something covers the whole map, which then is not redrawn. */
+  covered = false;
 
   constructor(host: HTMLElement, onSelect: (cell: number) => void) {
     this.host = host;
@@ -92,6 +94,7 @@ export class MapView {
       if (this.drewAtRest) this.late = now - this.lastFrame > 25 ? this.late + 1 : Math.max(0, this.late - 1);
       this.drewAtRest = false;
       this.lastFrame = now;
+      if (this.covered) return;
       // While the map is being moved it is drawn at one canvas pixel per point, which is a quarter of the pixels on a
       // phone or tablet, and sharp again as soon as it rests. Without this the largest map cannot keep 60 frames.
       const resolution = now - this.movedAt < 150 ? 1 : this.sharp;

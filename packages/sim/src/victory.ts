@@ -43,6 +43,19 @@ function victor(S: State, alive: number[]): { empire: number; how: string; allie
   return null;
 }
 
+/** Those who had met an empire that is gone hear of it, and stop spending intelligence on it. */
+function gone(S: State, dead: number, k: 'fell' | 'joined') {
+  for (const E of S.empires) {
+    if (!E.alive || E.id === dead) continue;
+    if (status(S, E.id, dead)) S.log.push({ e: E.id, k, at: -1, who: dead });
+    // the share goes back to internal security
+    const freed = E.ops.reduce((a, o) => a + (o.to === dead ? o.weight : 0), 0);
+    if (!freed) continue;
+    E.ops = E.ops.filter(o => o.to !== dead);
+    E.security += freed;
+  }
+}
+
 export function victoryPhase(S: State) {
   const v = R.victory;
   for (const E of S.empires) {
@@ -54,6 +67,7 @@ export function victoryPhase(S: State) {
       S.proposals = S.proposals.filter(p => p.from !== E.id && p.to !== E.id);
       S.supplyVer++;
       S.log.push({ e: E.id, k: 'eliminated', at: -1 });
+      gone(S, E.id, 'fell');
     }
   }
   const alive = S.empires.filter(e => e.alive);
@@ -72,6 +86,7 @@ export function victoryPhase(S: State) {
     for (const o of S.outposts) if (o.owner === E.id) o.owner = host.id;
     E.alive = false; S.supplyVer++;
     S.log.push({ e: E.id, k: 'surrender', at: -1 });
+    gone(S, E.id, 'joined');
   });
   // a game played on past its end keeps its first winner
   if (S.winner) return;

@@ -175,7 +175,7 @@ function raids(S: State, gains: Gains): Map<number, Power> {
     if (goods) { victim!.credits -= goods; g!.total -= goods; }
     S.empires[f.owner].credits += loot + goods;
     remember(S, sys.owner, f.owner, 'AttackedUs');
-    S.log.push({ e: f.owner, k: 'raid', at: sys.id });
+    S.log.push({ e: f.owner, k: 'raid', at: sys.id }, { e: sys.owner, k: 'raided', at: sys.id });
   }
   return out;
 }

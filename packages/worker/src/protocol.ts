@@ -241,6 +241,8 @@ export type Ending = {
   winner: { name: string; how: string; turn: number; allies: string[] } | null;
   won: boolean; dead: boolean; turn: number; turnLimit: number; score: number; victory: string;
   size: string; seed: number; empire: number; name: string; difficulty: string;
+  /** Already chose to play on after the win. */
+  playOn: boolean;
 };
 export type EndingView = Ending & {
   retired: boolean; cheated: boolean; practice: boolean;

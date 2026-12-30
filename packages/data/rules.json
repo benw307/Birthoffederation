@@ -26,12 +26,12 @@
     "homeQuadrants": ["Alpha", "Beta"], "homeQuadrantWeight": 4, "wormholePairs": 2, "unstablePct": 35
   },
   "empires": [
-    { "key": "FEDERATION", "mortalEnemies": ["ROMULANS", "CARDASSIANS"], "traits": { "researchPct": 15, "treatyMorale": 2, "intelPct": -15, "giftSympathyPct": 25, "minorRegard": 100, "liberateMorale": 6 } },
-    { "key": "KLINGONS", "mortalEnemies": ["CARDASSIANS", "FERENGI"], "traits": { "shipAttackPct": 15, "battleWinMorale": 3, "longPeaceTurns": 20, "trainLegendary": 1, "groundTroopsPct": 25 },
+    { "key": "FEDERATION", "mortalEnemies": ["ROMULANS", "CARDASSIANS"], "traits": { "researchPct": 15, "treatyMorale": 2, "intelPct": -15, "giftSympathyPct": 25, "minorRegard": 57, "liberateMorale": 6 } },
+    { "key": "KLINGONS", "mortalEnemies": ["CARDASSIANS", "FERENGI"], "traits": { "shipAttackPct": 15, "battleWinMorale": 3, "longPeaceTurns": 20, "trainLegendary": 1, "groundTroopsPct": 25, "industryPct": 55 },
       "cloakClasses": ["K'Vort", "B'rel"], "cloakClassStrength": 4 },
-    { "key": "ROMULANS", "mortalEnemies": ["FEDERATION", "FERENGI"], "traits": { "cloakStrength": 4, "intelPct": 25 } },
-    { "key": "CARDASSIANS", "mortalEnemies": ["FEDERATION", "KLINGONS"], "traits": { "industryPct": 15, "freeSubjugation": 1, "subjugatedPct": 25 } },
-    { "key": "FERENGI", "mortalEnemies": ["KLINGONS", "ROMULANS"], "traits": { "creditsPct": 25, "tradeRoutes": 1, "bribeCostPct": 50, "freeTrade": 1 }, "tradePopReq": 125,
+    { "key": "ROMULANS", "mortalEnemies": ["FEDERATION", "FERENGI"], "traits": { "cloakStrength": 4, "intelPct": 25, "industryPct": 36 } },
+    { "key": "CARDASSIANS", "mortalEnemies": ["FEDERATION", "KLINGONS"], "traits": { "industryPct": 8, "freeSubjugation": 1, "subjugatedPct": 25 } },
+    { "key": "FERENGI", "mortalEnemies": ["KLINGONS", "ROMULANS"], "traits": { "creditsPct": 10, "bribeCostPct": 50, "freeTrade": 1 }, "tradePopReq": 125,
       "compose": {
         "facilitiesFrom": "CARDASSIANS", "stationsFrom": "CARDASSIANS",
         "shipsFrom": "CARDASSIANS", "shipRoles": ["Scout", "Colony", "Transport"],
@@ -186,7 +186,7 @@
     "sweetenerPer500": 40, "maxSweetener": 200, "perTurnValueTurns": 25, "systemValue": 1000,
     "requestRatioPct": 200, "requestWarPct": 25, "requestCredits": 500,
     "memoryDecayPct": 3, "maxProposals": 2,
-    "bribeCost": 1000, "bribeSympathy": 100, "giftCredits": 500, "giftRegard": 25, "maxGiftRegard": 500, "warRatioPct": 150, "peaceRatioPct": 60, "firstWarTurn": 95
+    "bribeCost": 1000, "bribeSympathy": 100, "giftCredits": 500, "maxGiftScale": 10, "giftRegard": 25, "maxGiftRegard": 500, "warRatioPct": 150, "peaceRatioPct": 60, "firstWarTurn": 95
   },
   "intel": {
     "levelField": "Computers", "maxAttempts": 4, "basePct": 40, "perLevelPct": 8, "minPct": 10, "maxPct": 85, "tracePct": 30,

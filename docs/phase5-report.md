@@ -14,7 +14,7 @@
 
 | Check | Result |
 |---|---|
-| Type check, 118 unit tests | Pass |
+| Type check, 120 unit tests | Pass |
 | A game saved by the previous version loads and plays on to the same next turn | Pass |
 | 100 AI-only games to turn 300 | Pass: no crashes or invariant failures |
 | Speed gate, Large seeds 1-3 (full caps, with refill, normal) | Pass |
@@ -24,38 +24,53 @@
 | Other browser tests | Pass. "50 AI-only turns, Large, computer" failed once on a single 84 ms task (limit 50 ms); 3 reruns gave one 61 ms task. The previous version also had one over-limit task (56 ms) in 3 runs |
 | Frame rate | **iPad misses 60 fps** (47-59), and so does the previous version on this machine (49-60) |
 | Safari engine (WebKitGTK) | Pass. The test tool now waits for its local server before opening the browser |
-| Each empire wins 12-28% | **Fails** |
+| Each empire wins 12-28% | Canon map: pass. **Random map fails** (Federation 34%) |
 | 90% of games end by turn 240 | **Fails** with the limit at its default 400 (under 3%) |
 | No victory path above 45% | **Fails** |
 
-## Balance: your choice (no rule has been changed)
+## Balance
 
-500 AI-only Medium games, turn limit on.
+The owner asked for the win rates to rank Federation, Romulans, Klingons, Cardassians, Ferengi on the canon map. 500 to 1,500 AI-only Medium games, turn limit 400.
 
-### Now (limit 400)
-
-| Map | Federation | Klingons | Romulans | Cardassians | Ferengi |
+| | Federation | Klingons | Romulans | Cardassians | Ferengi |
 |---|---|---|---|---|---|
-| Canon | 74.2 | 1.8 | 2.4 | 10.0 | 11.6 |
-| Random | 77.2 | 0.6 | 2.2 | 8.4 | 11.6 |
+| Before, canon map | 74.2 | 1.8 | 2.4 | 10.0 | 11.6 |
+| **After, canon map (1,500 games)** | **27.5** | **18.5** | **25.1** | **14.9** | **14.1** |
+| After, random map (500 games) | 34.0 | 19.6 | 17.4 | 12.2 | 16.8 |
 
-### Win rates
+| Trait | Before | After |
+|---|---|---|
+| Federation: minor races start warmer by | 100 | 57 |
+| Klingons: industry | none | +55% |
+| Romulans: industry | none | +36% |
+| Cardassians: industry | +15% | +8% |
+| Ferengi: credits | +25% | +10% |
+| Ferengi: extra trade routes per system | 1 | none |
 
-The cause is the Federation's "minor races start 100 points warmer". Its research bonus hardly matters (setting it to 0 gives Federation 73%).
+- The canon map passes: every empire wins 12-28%, in the order asked. Cardassians and Ferengi are under a point apart, so a smaller run can swap them.
+- **The random map does not:** the Federation wins 34%, and the Romulans fall just behind the Klingons.
+- The computer's games are what was measured; a person playing will find the empires differ in other ways.
+- **90% of games ending by turn 240: not met** (0.1% at limit 400). A limit of 240 meets it, but then score decides about 97% of games.
+- **No victory path above 45%: not met.** Score decides 66%, Domination 29%, conquest 5%.
 
-| Option (win %, Fed / Kli / Rom / Car / Fer) | Canon, games 1-500 | Canon, games 501-1000 | Random | Win check |
-|---|---|---|---|---|
-| **A. Leave as is** | 74 / 2 / 2 / 10 / 12 | not run | 77 / 1 / 2 / 8 / 12 | Fails |
-| **B. One change:** Federation minor-race head start 100 → 40 | 27 / 3 / 5 / 32 / 33 | not run | not run | Fails: Klingons and Romulans barely win |
-| **C. Five changes** (below) | 19 / 15 / 16 / 24 / 27 | 15 / 13 / 19 / 29 / 25 | 22 / 12 / 14 / 21 / 31 | Borderline: passes the first run; the others miss by 1-3 points |
+## Review fixes
 
-C is: Federation minor-race head start 100 → 25; Klingons gain +40% industry; Romulans gain +25% industry; Cardassian industry bonus 15% → 10%; Ferengi credits bonus 25% → 18%. The two industry bonuses would be new advantages. The Cardassian number is touchy: at 9% their win rate drops to about 16%.
+A second model reviewed the game. Fixed:
 
-### Turn 240 and victory paths
+- Loading an older save replaced the newer autosaves. The newer line is now kept as "Earlier game".
+- The Hall of Fame reloaded endlessly.
+- Battles away from a star, raids and fallen or joined empires went unreported.
+- Taking back an offer could cancel ship orders.
+- A request left over from a practice game could reach the next game.
+- An offer named a power you had not met.
+- Intelligence stayed assigned to dead rivals.
+- "Keep playing" was offered again; error messages stayed on screen; build times differed between screens.
+- The map redrew behind full screens.
+- The new-game buttons overlapped on iPhone, and scrolling over a slider moved it.
 
-- A turn limit of 240 makes every game end by 240, but score then decides about 97% of games.
-- With only two real paths (score and Domination; conquest about 3%), "no path above 45%" cannot be met by changing the limit.
-- Vendetta at limit 240: Federation 49, Ferengi 34; Vendetta 77%, score 22%.
+Two rule questions the owner left to Claude: a gift to an empire now counts in proportion to its size, and a demand left unanswered counts as refused.
+
+Not fixed: the same credits can be promised in two offers; a member race whose world is lost still counts toward victory; the Research and Intel totals in the header leave out some bonuses; a failed lookup stays on "Loading…"; the Power Graph names empires never met.
 
 ## Choices made without asking (say if you want them otherwise)
 

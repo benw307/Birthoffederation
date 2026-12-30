@@ -66,7 +66,7 @@ function Fields({ rev }: { rev: number }) {
           <div className="row slider">
             <button className="btn round" aria-label={`Less ${f.name}`} disabled={f.locked} onClick={() => commit(redistribute(real, locks, i, f.share - 5))}>&minus;</button>
             <input type="range" min={0} max={100} value={shares[i]} disabled={f.locked} aria-label={`${f.name} share`} style={{ accentColor: COLORS[i] }}
-              onChange={e => setDraft(redistribute(real, locks, i, Number(e.target.value)))} onPointerUp={() => draft && commit(draft)} onTouchEnd={() => draft && commit(draft)} onKeyUp={() => draft && commit(draft)} />
+              onChange={e => setDraft(redistribute(real, locks, i, Number(e.target.value)))} onPointerUp={() => draft && commit(draft)} onTouchEnd={() => draft && commit(draft)} onPointerCancel={() => setDraft(null)} onKeyUp={() => draft && commit(draft)} />
             <b className="count">{shares[i]}%</b>
             <button className="btn round" aria-label={`More ${f.name}`} disabled={f.locked} onClick={() => commit(redistribute(real, locks, i, f.share + 5))}>+</button>
           </div>

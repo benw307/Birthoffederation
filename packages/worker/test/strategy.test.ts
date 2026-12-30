@@ -100,3 +100,21 @@ describe('the end of a game', () => {
     expect(ask<EndingView>(other, { q: 'ending' }).cheated).toBe(true);
   });
 });
+
+describe('taking an offer back', () => {
+  it('leaves the orders given to a task force made afterwards', () => {
+    const host = practice('diplomacy');
+    const who = contacts(host).find(c => !c.empire)!.id;
+    act(host, { a: 'gift', to: who, amount: 250 });
+    act(host, { a: 'propose', kind: 'nonAggression', to: who } as unknown as Action);
+    const orders = () => (host as unknown as { pending: { t: string; fleet?: number }[] }).pending;
+    const S = host.state!, force = S.fleets.find(f => f.owner === 0 && f.ships.length > 1)!;
+    host.handle({ type: 'orders', list: [{ t: 'split', fleet: force.id, ships: [force.ships[0].id] }] });
+    const made = (host as unknown as { preview: { nextId: number } }).preview.nextId - 1;
+    host.handle({ type: 'orders', list: [{ t: 'cloak', fleet: made, on: false }, { t: 'halt', fleet: made }] });
+    const given = orders().filter(o => o.t === 'halt').length;
+    act(host, { a: 'withdraw', to: who, kind: 'nonAggression' });
+    expect(orders().filter(o => o.t === 'halt')).toHaveLength(given);
+    expect(orders().find(o => o.t === 'halt')!.fleet).toBe((host as unknown as { preview: { nextId: number } }).preview.nextId - 1);
+  });
+});

@@ -1,4 +1,5 @@
 // What one empire may see of a game, and the difference between two such views. Reads the state, never changes it.
+import { turnsFor } from './screens.ts';
 import ui from '../../data/ui.json' with { type: 'json' };
 import { CIVS, ITEMS, NE, R, G, FIELDS } from '../../sim/src/data.ts';
 import { tradeRoutes, hash } from '../../sim/src/index.ts';
@@ -59,7 +60,7 @@ function ownSystem(S: State, s: System): NonNullable<SystemView['mine']> {
   const planet = s.planets.find(p => !['Uninhabitable', 'Hostile'].includes(rating(civ, p.type))) ?? s.planets[0];
   return {
     capital: s.home === s.owner, max: maxPop(S, s), morale: moraleLabel(s.morale), food: out.food - s.pop,
-    building: queueName(S, s, q), turns: q && out.industry > 0 ? Math.max(1, Math.ceil((cost - s.prog) / out.industry)) : null,
+    building: queueName(S, s, q), turns: q ? turnsFor(S, s, q, s.prog, out) : null,
     progress: cost ? Math.min(100, Math.floor(s.prog * 100 / cost)) : 0,
     batteries: s.batteries.length, shields: s.built.some(i => (ITEMS[i].bonus ?? []).some(b => b[0] === 'PercentPlanetaryShielding')),
     yard: out.yard >= 0, planets: s.planets.length, planet: (planet?.type ?? 'Barren').toLowerCase()
@@ -141,7 +142,7 @@ function empireView(S: State, player: number): EmpireView {
     research += out.research;
     for (const k of slotShips(S, s, out)) { const q = s.queue[k]; if (q.k === 'item' && ITEMS[q.i].dil) used++; }
     const q = s.queue[0];
-    if (q && (!build || s.home === player)) build = { system: s.name, item: queueName(S, s, q), turns: out.industry > 0 ? Math.max(1, Math.ceil((itemCost(S, s, q) - s.prog) / out.industry)) : null };
+    if (q && (!build || s.home === player)) build = { system: s.name, item: queueName(S, s, q), turns: turnsFor(S, s, q, s.prog, out) };
   }
   return {
     turn: S.turn, credits: E.credits,
@@ -163,15 +164,15 @@ export function eventViews(S: State, player: number): EventView[] {
   return S.log.filter(l => l.e === player).map(l => {
     const kind = l.k.split(':')[0];
     const sys = kind === 'research' ? undefined : S.systems[l.at];
-    const at = sys ? cell(S, sys.x, sys.y) : null;
+    const at = sys ? cell(S, sys.x, sys.y) : l.cell ?? null;
     // a system the empire has never seen is not named
-    const name = sys && S.empires[player].known[sys.id] !== -2 ? sys.name : 'an unknown system';
+    const name = sys && S.empires[player].known[sys.id] !== -2 ? sys.name : l.cell !== undefined ? 'open space' : 'an unknown system';
     const ev = l.ev ? (G.events as { key: string; name: string }[]).find(e => e.key === l.ev) : undefined;
     if (kind === 'event' && ev) return { cat: 'Events', title: sys ? `${ev.name}: ${name}` : ev.name, cell: at };
     const [cat, title] = text[kind] ?? text.other;
     return {
       cat, cell: at,
-      title: fill(title, { system: name, field: FIELDS[l.at] ?? '', level: S.empires[player].level[l.at] ?? '', kind: words(kind) })
+      title: fill(title, { system: name, field: FIELDS[l.at] ?? '', level: S.empires[player].level[l.at] ?? '', kind: words(kind), who: l.who === undefined ? '' : CIVS[civIndex(S, l.who)].short })
     };
   });
 }
@@ -205,7 +206,7 @@ export function decisions(S: State, player: number, holds: Holds = new Map(), nu
   }
   for (const p of S.proposals) if (p.to === player) {
     const who = CIVS[civIndex(S, p.from)].short;
-    const terms = [p.turns ? `${p.turns} turns` : '', p.credits ? `${p.credits} credits${p.perTurn ? ' a turn' : ''}` : '', p.third !== undefined ? `against the ${CIVS[civIndex(S, p.third)].short}` : '', p.system !== undefined ? `the system ${S.systems[p.system].name}` : ''].filter(Boolean).join(', ');
+    const terms = [p.turns ? `${p.turns} turns` : '', p.credits ? `${p.credits} credits${p.perTurn ? ' a turn' : ''}` : '', p.third !== undefined ? status(S, player, p.third) ? `against the ${CIVS[civIndex(S, p.third)].short}` : 'against an unknown power' : '', p.system !== undefined ? `the system ${S.systems[p.system].name}` : ''].filter(Boolean).join(', ');
     list.push({ kind: 'proposal', id: p.id, cell: null, title: p.kind === 'request' ? `The ${who} demand something of you` : `The ${who} offer ${KIND_WORDS[p.kind] ?? p.kind}`, sub: [terms, MEANS[p.kind]].filter(Boolean).join('. '), insignia: insignia(p.from) });
   }
   for (const f of mine) if (!f.order && !isHeld(S, f, holds)) {

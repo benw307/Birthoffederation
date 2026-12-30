@@ -329,7 +329,7 @@ export function ending(S: State, viewer: number): Ending {
   return {
     winner: w && { name: nameFor(S, viewer, w.empire), how: w.how, turn: w.turn, allies: (w.allies ?? []).map(a => nameFor(S, viewer, a)) },
     won: winners.includes(viewer), dead: !E.alive, turn: S.turn, turnLimit: S.turnLimit,
-    score: score(S, viewer), victory: S.setup.victory, size: S.size, seed: S.seed, empire: viewer,
+    playOn: S.playOn, score: score(S, viewer), victory: S.setup.victory, size: S.size, seed: S.seed, empire: viewer,
     name: CIVS[viewer].name, difficulty: S.setup.difficulty
   };
 }

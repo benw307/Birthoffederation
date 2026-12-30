@@ -166,7 +166,7 @@ test('a won game stands still until a player plays on', () => {
 
 test('Federation gifts and treaty payments count for more, and minor races start warmer', () => {
   const S = small();
-  assert.strictEqual(regard(S, NE, 0) - regard(S, NE, 1), 100);
+  assert.strictEqual(regard(S, NE, 0) - regard(S, NE, 1), 57);
   for (const e of [0, 1]) { relMake(S, e, NE); relMake(S, e, 4); give(S, e, NE, 200); give(S, e, 4, 200); }
   assert.deepStrictEqual([S.rel[`0:${NE}`].gift, S.rel[`1:${NE}`].gift], [12, 10]);
   assert.strictEqual(regard(S, 4, 0) - R.diplomacy.startRegard, Math.floor((regard(S, 4, 1) - R.diplomacy.startRegard) * 125 / 100));
@@ -245,3 +245,17 @@ test('the canon map puts the empires and the best-known races in the same places
   assert.notStrictEqual(layout(newGame({ seed: 1, map: 'Random' })).join(), layout(early).join());
   assert.strictEqual(newGame({ seed: 1, size: 'Small' }).setup.map, 'Random');
 });
+
+test('a gift to an empire counts by its size, and an ignored demand is a refusal', () => {
+  const weight = (amount: number) => { const S = small(); relMake(S, 1, 2); give(S, 1, 2, amount); return S.memories.find(m => m.a === 2 && m.b === 1 && m.k === 'GaveGift')!.w; };
+  const one = weight(R.diplomacy.giftCredits);
+  assert.strictEqual(weight(R.diplomacy.giftCredits * 4), one * 4);
+  assert.strictEqual(weight(R.diplomacy.giftCredits * 100), one * R.diplomacy.maxGiftScale);
+  const S = newGame({ seed: 3, size: 'Small', humans: [0] });
+  relMake(S, 0, 1);
+  S.proposals.push({ id: S.nextId++, from: 1, to: 0, kind: 'request', turn: S.turn - 2, credits: 500 });
+  resolveTurn(S, []);
+  assert.strictEqual(S.proposals.length, 0);
+  assert.ok(S.memories.some(m => m.a === 1 && m.b === 0 && m.k === 'RejectedDemand'));
+});
+

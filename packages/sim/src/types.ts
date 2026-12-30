@@ -66,7 +66,7 @@ export type State = {
   cells: number[]; links: number[][]; unstable: number[]; // links that destroy every ship entering
   systems: System[]; empires: Empire[]; minors: Minor[]; fleets: Fleet[]; outposts: Outpost[];
   rel: Record<string, Rel>; memories: Memory[]; proposals: Proposal[]; humans: number[];
-  log: { e: Power; k: string; at: number; ev?: string }[]; stats: { battles: number; rejected: number };
+  log: { e: Power; k: string; at: number; ev?: string; cell?: number; who?: Power }[]; stats: { battles: number; rejected: number };
   /** `allies` share the win. */
   winner: { empire: number; how: string; turn: number; allies?: number[] } | null;
   /** Set once a player chooses to play on after a win. */

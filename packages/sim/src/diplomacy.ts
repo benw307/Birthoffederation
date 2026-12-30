@@ -374,7 +374,10 @@ export function give(S: State, from: Power, to: Power, amount: number, system?: 
   if (system !== undefined) handOver(S, system, to);
   if (isEmpire(to)) S.empires[to].credits += amount;
   else sweetenMinor(S, relMake(S, from, to), from, amount);
-  remember(S, to, from, 'GaveGift', generosity(S, from));
+  // an empire is as pleased as the gift is large (a system counts at its bargaining value); a minor race already
+  // counts the credits through its goodwill
+  const size = isEmpire(to) ? Math.min(D.maxGiftScale, (amount + (system !== undefined ? D.systemValue : 0)) / D.giftCredits) : 1;
+  remember(S, to, from, 'GaveGift', Math.round((100 + generosity(S, from)) * size) - 100);
   record(S, { k: 'gift', from, to, terms: { ...(amount ? { credits: amount } : {}), ...(system !== undefined ? { system } : {}) } });
 }
 
@@ -382,7 +385,12 @@ export function diplomacyPhase(S: State) {
   // AI and minor races answer at once; humans have until the proposal is two turns old
   const waiting: Proposal[] = [];
   for (const p of S.proposals) {
-    if (S.humans.includes(p.to)) { if (S.turn - p.turn < 2) waiting.push(p); else recordProposal(S, p, 'lapsed'); continue; }
+    if (S.humans.includes(p.to)) {
+      if (S.turn - p.turn < 2) waiting.push(p);
+      // a demand left unanswered is a demand refused
+      else { recordProposal(S, p, 'lapsed'); if (p.kind === 'request') refuse(S, p); }
+      continue;
+    }
     const answer = judge(S, p);
     if (answer.ok && accept(S, p)) recordProposal(S, p, 'accepted');
     else {

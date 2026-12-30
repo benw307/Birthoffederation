@@ -497,3 +497,8 @@ textarea{width:100%;margin-top:8px;font:inherit;font-size:16px;color:var(--text)
 .veil .panel.ask .rows{gap:8px}
 /* six screens on a phone: two rows of three */
 .phone nav.switch,.phone nav.goto,.rail nav.switch{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+
+.top{flex-wrap:wrap;row-gap:6px}
+[data-testid=end-summary]>.btn{margin:6px 8px 0 0}
+/* a swipe that starts on a slider still scrolls the page */
+input[type=range]{touch-action:pan-y}

@@ -37,12 +37,12 @@ export function EndScreen({ rev, onClose }: { rev: number; onClose: () => void }
           <p className="note" data-testid="hall-note">{v.practice ? 'A practice game does not go into the Hall of Fame.'
             : v.cheated ? 'The cheat menu was used, so this game does not go into the Hall of Fame.'
               : place === null ? '' : place ? `Number ${place} in your Hall of Fame.` : 'Not among your ten best games.'}</p>
-          {v.winner && !v.retired && !v.dead ? <button className="btn pri big" data-testid="keep-playing" onClick={() => { void client.keepPlaying(); onClose(); }}>Keep playing</button> : null}
+          {v.winner && !v.playOn && !v.retired && !v.dead ? <button className="btn pri big" data-testid="keep-playing" onClick={() => { void client.keepPlaying(); onClose(); }}>Keep playing</button> : null}
           <button className="btn" data-testid="end-new" onClick={client.quit}>{v.practice ? 'Leave practice' : 'New game'}</button>
           <button className="btn" onClick={onClose}>Look at the map</button>
         </div>
         {v.graph ? <PowerGraph graph={v.graph} /> : null}
-        <HallList />
+        <HallList refresh={place} />
       </div>
     </Screen>
   );
@@ -86,9 +86,9 @@ function PowerGraph({ graph }: { graph: NonNullable<EndingView['graph']> }) {
   );
 }
 
-export function HallList() {
+export function HallList({ refresh }: { refresh?: number | null }) {
   const [list, setList] = useState<HallEntry[] | null>(null);
-  useEffect(() => { let live = true; void hall().then(l => { if (live) setList(l); }); return () => { live = false; }; });
+  useEffect(() => { let live = true; void hall().then(l => { if (live) setList(l); }); return () => { live = false; }; }, [refresh]);
   return (
     <div className="panel" data-testid="hall">
       <h2>Hall of Fame <em>your ten best</em></h2>

@@ -253,7 +253,7 @@ function battle(S: State, p: Power, q: Power, x: number, y: number, played: Play
   const res = resolve(S, bt, played);
   S.stats.battles++;
   const sys = sysAt(S, x, y), outpostsBefore = S.outposts.length;
-  S.log.push({ e: p, k: 'battle', at: sys ? sys.id : -1 });
+  for (const e of [p, q]) S.log.push({ e, k: 'battle', at: sys ? sys.id : -1, ...!sys && { cell: cell(S, x, y) } });
   [p, q].forEach((side, s) => {
     const left = new Map<number, BShip>();
     for (const ship of res.ships[s]) left.set(ship.ref, ship);

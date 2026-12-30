@@ -91,12 +91,12 @@ describe('a game saved before Diplomacy and Intelligence had screens', () => {
     const save = await decode(new Uint8Array(readFileSync(new URL('./fixtures/save-v3-phase4.gz', import.meta.url))));
     const host = new Host();
     host.load(save);
-    // the hash the version that wrote it got after loading, and after one more turn
+    // after loading, the hash the version that wrote it got; the turn after follows the present empire balance
     expect(hash(host.state!)).toBe('ec9ec77b');
     for (const q of ['diplomacy', 'intel', 'summary', 'ending', 'newContacts'] as const)
       expect((host.handle({ type: 'query', id: 1, query: { q } })[0] as { type: string }).type).toBe('reply');
     host.handle({ type: 'endTurn' });
-    expect(hash(host.state!)).toBe('ea7e7a57');
+    expect(hash(host.state!)).toBe('a98c9fcd');
     expect(host.problems()).toEqual([]);
   });
 });

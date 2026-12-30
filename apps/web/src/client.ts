@@ -90,7 +90,7 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
       if (m.save) {
         try {
           if (m.save.practice) await write(PRACTICE_SLOT, 'Practice battle', m.save.info, m.save.bytes);
-          else { await autosave(m.save.info, m.save.bytes); set({ savedTurn: m.save.info.turn }); void backUp(m.save.info, m.save.bytes); }
+          else await keep(m.save.info, m.save.bytes);
         } catch { set({ error: 'The battle could not be saved.' }); }
       }
       const old = snap.battle && m.info && snap.battle.info.key === m.info.key ? snap.battle.frames.slice(0, m.from) : [];
@@ -127,6 +127,14 @@ export async function saveBytes(): Promise<{ bytes: Uint8Array; info: SaveInfo }
   const r = await request<Uint8Array | null>(id => ({ type: 'save', id }));
   return r.data && r.info ? { bytes: r.data, info: r.info } : null;
 }
+/** Writes an autosave to the device and copies it to the cloud. */
+async function keep(info: SaveInfo, bytes: Uint8Array) {
+  const newer = await autosave(info, bytes);
+  set({ savedTurn: info.turn });
+  // the cloud has one autosave per game: the turns left behind by loading an older save get an entry of their own
+  if (newer) await backUp(newer, newer.bytes, { key: `earlier-${newer.seed}-${newer.empire}-${newer.size}`, name: 'Earlier game' }, newer.when);
+  void backUp(info, bytes);
+}
 // autosaves are written in the order they were asked for
 let saving = Promise.resolve();
 let soon: ReturnType<typeof setTimeout> | undefined;
@@ -137,7 +145,7 @@ function saveNow() {
   const taken = saveBytes();
   return saving = saving.then(async () => {
     const s = await taken;
-    if (s) { await autosave(s.info, s.bytes); set({ savedTurn: s.info.turn }); void backUp(s.info, s.bytes); }
+    if (s) await keep(s.info, s.bytes);
   }).catch(() => set({ error: 'The autosave could not be written.' }));
 }
 const saveSoon = () => { clearTimeout(soon); soon = setTimeout(() => void saveNow(), 250); };
@@ -158,7 +166,11 @@ export const client = {
   act: (action: Action) => ask({ type: 'act', action }, false).then(e => { if (!e) saveSoon(); return e; }),
   query: <T>(query: Query) => request<T>(id => ({ type: 'query', id, query })).then(r => r.data),
   keepPlaying: () => ask({ type: 'orders', list: [{ t: 'continue' }] }, false).then(() => saveSoon()),
+  clearError: () => set({ error: '' }),
   quit: () => {
+    // a game left in the middle of a battle never answers its End Turn: the next game's answers must not go to it
+    for (const done of waiting.splice(0)) done();
+    for (const done of fighting.splice(0)) done();
     void saveNow().then(() => Promise.all([latestAuto(), read(PRACTICE_SLOT)])).then(([r, p]) => set({ resume: r ?? null, practiceSave: p ?? null }));
     set({ game: null, events: [], summary: null, decisions: [], battle: null, attacks: [], practice: null });
   },

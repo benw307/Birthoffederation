@@ -171,9 +171,9 @@ describe('a game saved in Phase 3', () => {
     // the ship lines changed the game data, so the player is told
     expect(of(host.load(save), 'loaded')!.warning).toMatch('different game data');
     // one turn on from the save. With the Phase 3 code it was c31d4ac4; governors that keep people fed choose
-    // differently in that turn, and the ship lines changed what can be built, so the value was taken again each time
+    // differently in that turn, and the ship lines and then the empire balance changed, so the value was taken again
     const done = of(host.handle({ type: 'endTurn' }), 'turnDone');
-    expect(done!.stateHash).toBe('77a7df49');
+    expect(done!.stateHash).toBe('bae4e107');
     expect(host.problems()).toEqual([]);
   });
 });

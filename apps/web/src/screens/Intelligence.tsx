@@ -43,7 +43,7 @@ function Operations({ data }: { data: IntelView }) {
       <div className="row slider">
         <button className="btn round" aria-label={`Less ${name}`} disabled={locks[i]} onClick={() => commit(move(i, base[i] - 5))}>&minus;</button>
         <input type="range" min={0} max={100} value={shares[i]} disabled={locks[i]} aria-label={`${name} share`} onChange={e => setDraft(move(i, Number(e.target.value)))}
-          onPointerUp={() => draft && commit(draft)} onTouchEnd={() => draft && commit(draft)} onKeyUp={() => draft && commit(draft)} />
+          onPointerUp={() => draft && commit(draft)} onTouchEnd={() => draft && commit(draft)} onPointerCancel={() => setDraft(null)} onKeyUp={() => draft && commit(draft)} />
         <button className="btn round" aria-label={`More ${name}`} disabled={locks[i]} onClick={() => commit(move(i, base[i] + 5))}>+</button>
         <button className={`btn round ${locks[i] ? 'on' : ''}`} aria-pressed={locks[i]} aria-label={`Lock ${name}`} onClick={() => commit(base, locks.map((l, k) => k === i ? !l : l))}>{locks[i] ? '🔒' : '🔓'}</button>
       </div>

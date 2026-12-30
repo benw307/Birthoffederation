@@ -48,7 +48,7 @@ const queueLabel = (S: State, s: System, q: QItem) => {
 const keyOf = (q: QItem): QueueKey => q.k === 'item' ? { k: 'item', i: q.i } : { k: q.k, c: q.c };
 
 /** Turns to finish from `done`, or null when nothing is being put into it. Ships take no more than one slot builds. */
-function turnsFor(S: State, s: System, q: QItem, done: number, out: ReturnType<typeof output>): number | null {
+export function turnsFor(S: State, s: System, q: QItem, done: number, out: ReturnType<typeof output>): number | null {
   let per = out.industry;
   if (q.k === 'item' && ITEMS[q.i].kind === 'ship') per = out.yard < 0 ? 0 : Math.min(per, Math.floor(ITEMS[out.yard].slotOut! * (100 + (out.bonus.PercentShipBuilding ?? 0)) / 100));
   return per > 0 ? Math.max(1, Math.ceil((itemCost(S, s, q) - done) / per)) : null;

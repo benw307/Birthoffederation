@@ -55,22 +55,26 @@ const sameGame = (a: SaveInfo, b: SaveInfo) => a.seed === b.seed && a.empire ===
 /** Before another game takes over the autosaves, the newest of the old one is put aside. */
 async function keepGame(r: Record_) {
   const kept = await list(PREV_SLOTS);
-  let at = kept.findIndex(k => k && sameGame(k, r));
+  // the same game's place is reused, but never for an earlier turn than it already holds
+  let at = kept.findIndex(k => k && sameGame(k, r) && k.turn <= r.turn);
   if (at < 0) at = kept.findIndex(k => !k);
   if (at < 0) at = kept.reduce((best, k, i) => k!.when < kept[best]!.when ? i : best, 0);
   await write(PREV_SLOTS[at], 'Earlier game', r, r.bytes, r.seq);
 }
 /** Each turn takes the oldest of the three slots; saving again within a turn rewrites that turn's slot. */
-export async function autosave(info: SaveInfo, bytes: Uint8Array) {
+export async function autosave(info: SaveInfo, bytes: Uint8Array): Promise<Record_ | undefined> {
   const all = await list(AUTO_SLOTS);
   const seq = 1 + Math.max(0, ...all.map(r => r?.seq ?? 0));
   const latest = all.reduce((best, r) => r && (!best || r.seq > best.seq) ? r : best, undefined as Record_ | undefined);
-  // turn 1 after a later turn is the same settings and seed started afresh
-  if (latest && (!sameGame(latest, info) || (info.turn === 1 && latest.turn > 1))) await keepGame(latest);
+  // an earlier turn of the same game is an older save loaded, or the same settings and seed started afresh
+  const dropped = !!latest && (!sameGame(latest, info) || info.turn < latest.turn);
+  if (dropped) await keepGame(latest!);
   let at = all.findIndex(r => r && r.seed === info.seed && r.turn === info.turn && r.empire === info.empire && r.size === info.size);
   if (at < 0) at = all.findIndex(r => !r);
   if (at < 0) at = all.reduce((best, r, i) => r!.seq < all[best]!.seq ? i : best, 0);
   await write(AUTO_SLOTS[at], 'Autosave', info, bytes, seq);
+  // the newer turns of this same game, which the caller keeps a copy of elsewhere too
+  return dropped && sameGame(latest!, info) ? latest : undefined;
 }
 export async function latestAuto(): Promise<Record_ | undefined> {
   return (await list(AUTO_SLOTS)).filter((r): r is Record_ => !!r).sort((a, b) => b.seq - a.seq)[0];

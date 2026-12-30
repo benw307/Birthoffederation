@@ -1,6 +1,6 @@
 import { expect, test, devices } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { closeContacts, closeReport, start } from './helpers.ts';
+import { closeContacts, closeReport, endTurn, start } from './helpers.ts';
 
 const bare = (d: (typeof devices)[string]) => { const { defaultBrowserType: _, ...rest } = d; return rest; };
 
@@ -266,5 +266,26 @@ test.describe('a real game', () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Retire' }).tap();
     await expect(end.getByTestId('hall-note')).toContainText('cheat');
     await expect(end.getByTestId('hall').locator('.kv')).toHaveCount(1);
+  });
+});
+
+test.describe('loading an older save', () => {
+  test.use(bare(devices['iPhone 13']));
+  test('keeps the turns played after it', async ({ page }) => {
+    await start(page, { seed: 9 });
+    const saves = async () => {
+      await page.getByRole('button', { name: 'Menu' }).tap();
+      await page.getByRole('button', { name: 'Save, load and export' }).tap();
+    };
+    for (let i = 0; i < 4; i++) await endTurn(page);
+    await expect.poll(() => game(page).getAttribute('data-saved-turn')).toBe('5');
+    await saves();
+    await page.getByTestId('autosaves').locator('.kv').filter({ hasText: 'Turn 3' }).getByRole('button', { name: 'Load' }).tap();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Load' }).tap();
+    await expect(game(page)).toHaveAttribute('data-turn', '3');
+    for (let i = 0; i < 3; i++) await endTurn(page);
+    await expect.poll(() => game(page).getAttribute('data-saved-turn')).toBe('6');
+    await saves();
+    await expect(page.getByTestId('earlier')).toContainText('turn 5');
   });
 });

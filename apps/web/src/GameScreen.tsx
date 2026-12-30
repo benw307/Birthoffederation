@@ -155,6 +155,9 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
 
   // the browser's Back gesture closes what is open instead of leaving the game
   const open = screen !== null || system !== null || force !== null || sheet !== 'none' || report || deciding || steps !== null;
+  // the full screens hide the map entirely, so it need not be redrawn under them
+  const mapHidden = system !== null || !!snap.battle || snap.attacks.length > 0 || (screen !== null && screen !== 'standing' && screen !== 'treasury' && screen !== 'cheats');
+  useEffect(() => { const m = map.current; if (m) { m.covered = mapHidden; if (!mapHidden) m.invalidate(); } }, [mapHidden]);
   const pushed = useRef(false);
   const back = useRef(() => {});
   back.current = () => {
@@ -281,7 +284,7 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
             <button className="btn step" aria-label="Zoom out" onClick={() => map.current?.zoomBy(1 / 1.3)}>&minus;</button>
             <button className="btn" aria-label="Home system" onClick={() => map.current?.home()}>&#8962;</button>
           </div>
-          {toast || snap.error ? <p className="toast bad" role="alert" onClick={() => setToast('')}>{toast || snap.error}</p> : null}
+          {toast || snap.error ? <p className="toast bad" role="alert" onClick={() => { setToast(''); client.clearError(); }}>{toast || snap.error}</p> : null}
           {!snap.practice && (backup || snap.storage === 'memory') ? (
             <div className="alert backup" data-testid="backup">
               <span className="grow">{snap.storage === 'memory' ? STORAGE_NOTE.memory : `${BACKUP_EVERY} turns since your last backup. Keep a copy outside this device.`}</span>
