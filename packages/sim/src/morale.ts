@@ -1,5 +1,5 @@
-import { ITEMS, R, TAB, NC } from './data.ts';
-import { bestTier, canQueue, cheb, civIndex, civOf, isEmpire, moraleBase, moraleLabel, output, setOwner, trimWorkers } from './state.ts';
+import { ITEMS, R, TAB, NC, NE } from './data.ts';
+import { bestTier, canQueue, cheb, civIndex, civOf, isEmpire, moraleBase, moraleLabel, output, setOwner, trimWorkers, raceAt, severTies } from './state.ts';
 import { rng, mix } from './rng.ts';
 import type { Rand } from './rng.ts';
 import type { Gains } from './economy.ts';
@@ -48,8 +48,12 @@ export function moralePhase(S: State, targets: Map<number, number>, wide: number
     if (moraleLabel(s.morale) === 'Rebellious') {
       if (++s.unrest >= R.morale.revoltTurns && isEmpire(p)) {
         // RULES-GAP: a revolted system keeps its people and becomes unowned; it can be invaded back
-        setOwner(S, s, -1);
-        s.morale = civ.moraleBase; s.focus = null;
+        // a member or conquered race takes its world back; anyone else's is left to no one
+        const race = raceAt(S, s), m = S.minors[race];
+        const back = !!m && (m.member === p || m.subjugated);
+        setOwner(S, s, back ? NE + race : -1);
+        if (back) { m.member = -1; m.subjugated = false; severTies(S, race); }
+        s.morale = civ.moraleBase; s.focus = back ? 'defense' : null;
         S.log.push({ e: p, k: 'rebellion', at: s.id });
         revolt(S, s, p);
         if (s.home === civIndex(S, p)) loseCapital(S, p);

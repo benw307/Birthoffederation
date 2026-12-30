@@ -32,7 +32,7 @@ export function meta(): Meta {
     shapes: Object.keys(SETUP.shapes),
     minorRaces: Object.entries(SETUP.minorRaces as Record<string, number>).map(([key, count]) => ({ key, count })),
     difficulties: Object.entries(SETUP.difficulty as Record<string, { aiPct: number }>).map(([key, d]) => ({ key, aiPct: d.aiPct })),
-    levels: Object.entries(SETUP.levels as Record<string, { tech: number }>).map(([key, l]) => ({ key, tech: l.tech })),
+    levels: Object.entries(SETUP.levels as Record<string, { tech: number; systems: number; races?: number }>).map(([key, l]) => ({ key, tech: l.tech, systems: l.systems, races: l.races ?? 0 })),
     combat: SETUP.combat,
     victory: SETUP.victory,
     empires: Array.from({ length: NE }, (_, e) => ({ ...powerView(null, e), name: CIVS[e].name })),

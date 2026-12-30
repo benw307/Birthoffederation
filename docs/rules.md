@@ -396,13 +396,15 @@ The AI follows the same rules and visibility as the player. Any difficulty bonus
 | Victory Conditions | Domination, Vendetta (Team Play in multiplayer) | Domination |
 | Turn limit (ours) | Off, or a number of turns | Off |
 
-| Civilization Level | Tech level, all fields | Start |
+| Civilization Level | Tech level, all fields | Start (owner's decision) |
 |---|---|---|
-| Beginning | 1 | one system |
-| Early | 2 | one system, homeworld fully developed |
-| Developed | 3 | one system |
-| Expanded | 5 | two systems, many credits |
-| Advanced | 8 | three systems, an extra starship (an escort), many credits |
+| Beginning | 1 | one world |
+| Early | 2 | one world, homeworld fully developed |
+| Developed | 3 | two worlds and one race |
+| Expanded | 5 | four worlds and two races, many credits |
+| Advanced | 8 | six worlds and three races, two outposts, an escort and three more warships, many credits |
+
+From Early on the homeworld is fully developed. A "race" is a minor race nearer this empire's home than any other's and within 6 sectors, a member from the start; the Cardassians hold the Bajorans conquered instead. Where there are not enough such races, the empire has a further world in place of each.
 
 Every empire starts with two scouts, a colony ship and a warship of its level's row in the ship lines (section 6).
 

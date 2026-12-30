@@ -3,7 +3,7 @@ import { ITEMS, NE, R, NC, FIELDS } from './data.ts';
 import { stream, mix } from './rng.ts';
 import { makeShip, autoPolicy, fixedPolicy, makeMelee, choose, round, result, fortune, allowed, present, targetable, isCommand, isStation, groupOf, hasScout, attackOf } from './battle.ts';
 import type { Side, BOrder, BShip, Choice, BattleOrders, Melee, BEvent } from './battle.ts';
-import { cell, empireBonus, startLevels, civOf, civIndex, cloakOf, fighting, raiding, hostile, isEmpire, neighbors, output, setOwner, supply, sysAt, trait, isWarship, status, WAR, SUBJUGATED, relMake, rel, armedShip, fleetRange, willing, barred, subjugatedAt, moraleBase, trimWorkers, NEUTRAL, workforce } from './state.ts';
+import { cell, empireBonus, startLevels, civOf, civIndex, cloakOf, fighting, raiding, hostile, isEmpire, neighbors, output, setOwner, supply, sysAt, trait, isWarship, status, WAR, SUBJUGATED, relMake, rel, armedShip, fleetRange, willing, barred, subjugatedAt, moraleBase, trimWorkers, NEUTRAL, workforce, raceAt, severTies } from './state.ts';
 import { event, loseCapital, shift } from './morale.ts';
 import { remember } from './diplomacy.ts';
 import type { State, Fleet, Power, System } from './types.ts';
@@ -333,6 +333,8 @@ export function liberate(S: State, sys: System, p: Power) {
   const race = subjugatedAt(S, sys), holder = sys.owner, m = S.minors[race - NE];
   setOwner(S, sys, race);
   m.subjugated = false;
+  m.member = -1;
+  severTies(S, race - NE);
   sys.batteries = [];
   sys.pop = Math.max(10, Math.floor(sys.pop * (100 - R.invasion.popLossPct) / 100));
   sys.morale = moraleBase(S, race); sys.focus = 'defense';
@@ -364,20 +366,22 @@ export function conquer(S: State, sys: System, p: Power) {
   if (old >= 0) {
     if (wasHome) loseCapital(S, old); else event(S, old, 'loseSystem');
     remember(S, old, p, 'InvadedUs');
-    if (!isEmpire(old)) {
-      const m = S.minors[old - NE];
-      m.subjugated = true;
-      m.member = -1;
-      // there is no diplomacy with a subjugated race, so its other ties end
-      for (let e = 0; e < NE; e++) if (e !== p) {
-        const r = rel(S, e, old);
-        if (r && r.s !== WAR) { r.s = NEUTRAL; r.gift = 0; delete r.pay; }
-      }
-      relMake(S, p, old).s = SUBJUGATED;
-      S.supplyVer++;
-      if (!trait(S, p, 'freeSubjugation')) event(S, p, 'subjugate');
-    }
   }
+  // taking a race's world, from the race or from whoever had it, leaves the race held down by the taker
+  const race = raceAt(S, sys), theirs = NE + race;
+  if (race < 0 || p === theirs || !isEmpire(p)) return;
+  const m = S.minors[race];
+  m.subjugated = true;
+  m.member = -1;
+  severTies(S, race, p);
+  // there is no diplomacy with a subjugated race, so its other ties end
+  for (let e = 0; e < NE; e++) if (e !== p) {
+    const r = rel(S, e, theirs);
+    if (r && r.s !== WAR) { r.s = NEUTRAL; r.gift = 0; delete r.pay; }
+  }
+  relMake(S, p, theirs).s = SUBJUGATED;
+  S.supplyVer++;
+  if (!trait(S, p, 'freeSubjugation')) event(S, p, 'subjugate');
 }
 
 /** What an Attack System order faces as things stand. */

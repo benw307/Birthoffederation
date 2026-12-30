@@ -5,10 +5,10 @@ import { apply } from '../src/orders.ts';
 import { foodPhase, productionPhase, tradePhase } from '../src/economy.ts';
 import type { Gains } from '../src/economy.ts';
 import { movementPhase } from '../src/movement.ts';
-import { conquer } from '../src/combat.ts';
+import { conquer, liberate } from '../src/combat.ts';
 import { unrestPhase } from '../src/morale.ts';
 import { CIVS, ITEMS, NE, R, TAB } from '../src/data.ts';
-import { available, buyCost, canBuildItem, itemCost, maxPop, moraleLabel, output, refineries, relMake, setOwner, trimWorkers, upkeep, NEUTRAL } from '../src/state.ts';
+import { available, buyCost, canBuildItem, itemCost, maxPop, moraleLabel, output, refineries, relMake, setOwner, trimWorkers, upkeep, NEUTRAL, MEMBERSHIP, SUBJUGATED, rel } from '../src/state.ts';
 
 const REFINERY = ITEMS.findIndex(it => it.key === R.homeRefinery), GUARD = ITEMS.findIndex(it => it.key === R.countermeasures);
 const home = (S: State, e: number) => S.systems.find(s => s.owner === e)!;
@@ -189,5 +189,24 @@ test('a shipyard without power takes no money for a ship', () => {
   s.work = s.work.map((n, c) => c === 2 ? 0 : n);
   s.built = s.built.filter(i => !(ITEMS[i].bonus ?? []).some(b => b[0] === 'Energy'));
   assert.isFalse(legal(S, 0, { t: 'buy', sys: s.id }));
+});
+
+test('a member world taken by force is conquered, and one that is freed leaves no old ties', () => {
+  const S = newGame({ seed: 1, size: 'Medium' });
+  const s = S.systems[S.minors[0].sys], race = NE;
+  S.minors[0].member = 0; relMake(S, 0, race).s = MEMBERSHIP; setOwner(S, s, 0); s.pop = 100;
+  conquer(S, s, 1);
+  assert.deepStrictEqual([S.minors[0].member, S.minors[0].subjugated, rel(S, 1, race)!.s, rel(S, 0, race)!.s], [-1, true, SUBJUGATED, NEUTRAL]);
+  liberate(S, s, 2);
+  assert.strictEqual(s.owner, race);
+  assert.strictEqual(rel(S, 1, race)!.s, NEUTRAL);
+});
+
+test('a system with a first shipyard can still climb to the best at high tech', () => {
+  const S = newGame({ seed: 1, size: 'Small' }), s = home(S, 0);
+  S.empires[0].level = S.empires[0].level.map(() => 10);
+  const yards = CIVS[0].tree.yards, first = yards.find(i => !ITEMS[i].pre)!;
+  s.built = s.built.filter(i => ITEMS[i].kind !== 'yard'); s.built.push(first);
+  assert.isTrue(yards.some(i => i !== first && canBuildItem(S, s, i)));
 });
 

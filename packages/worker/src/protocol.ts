@@ -102,7 +102,7 @@ export type Meta = {
   shapes: string[];
   minorRaces: { key: string; count: number }[];
   difficulties: { key: string; aiPct: number }[];
-  levels: { key: string; tech: number }[];
+  levels: { key: string; tech: number; systems: number; races: number }[];
   combat: string[];
   victory: string[];
   empires: PowerView[];

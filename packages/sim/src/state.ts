@@ -205,6 +205,9 @@ export function upkeep(S: State, p: Power): number {
 }
 export const freeSupport = (pop: number): number => Math.floor(pop / R.economy.freeSupportPop);
 
+/** A deposit, or a race's own homeworld. A power that holds neither may put a refinery anywhere. */
+const refinerySite = (S: State, p: Power, sys: System) => sys.bonuses.includes(FUEL) || sys.home === civIndex(S, p);
+
 function restrictionOk(S: State, sys: System, i: number): boolean {
   const it = ITEMS[i], p = sys.owner;
   for (const r of it.restrict ?? []) {
@@ -215,7 +218,7 @@ function restrictionOk(S: State, sys: System, i: number): boolean {
     else if (r === 'MemberSystem' && !S.minors.some(m => m.sys === sys.id && m.member === p)) return false;
     else if (r === `${FUEL}Bonus` && !sys.bonuses.includes(FUEL)) return false;
     // a deposit, or a race's own homeworld, so that no race is locked out of building ships
-    else if (r === 'RefinerySite' && !sys.bonuses.includes(FUEL) && sys.home !== civIndex(S, p)) return false;
+    else if (r === 'RefinerySite' && !refinerySite(S, p, sys) && S.systems.some(o => o.owner === p && refinerySite(S, p, o))) return false;
     else if (r === 'RawMaterialsBonus' && !sys.bonuses.includes('RawMaterials')) return false;
     else if (r === 'Moons' && !sys.planets.some(pl => pl.moons > 0)) return false;
     else if (r === 'Asteroids' && !sys.planets.some(pl => pl.type === 'Asteroids')) return false;
@@ -233,7 +236,11 @@ export function canBuildItem(S: State, sys: System, i: number): boolean {
   // a system with no shipyard can always start with a first-class one, so later ones have something to build on
   const starter = it.kind === 'yard' && !it.pre && civOf(S, p).tree.yards.includes(i)
     && it.tech.every((v, f) => (isEmpire(p) ? S.empires[p].level : startLevels())[f] >= v);
-  if (!native && !starter && !available(S, p).has(i)) return false;
+  // a newer yard retires an older one, but a system still climbs through it: each is built on the one before
+  const step = it.kind === 'yard' && !!it.pre && civOf(S, p).tree.yards.includes(i)
+    && it.tech.every((v, f) => (isEmpire(p) ? S.empires[p].level : startLevels())[f] >= v)
+    && it.pre.some(g => g.some(want => sys.built.some(b => covers(b, want))));
+  if (!native && !starter && !step && !available(S, p).has(i)) return false;
   if (it.kind === 'building' && (sys.built.includes(i) || !restrictionOk(S, sys, i))) return false;
   if (it.kind === 'yard') {
     if (sys.built.some(b => ITEMS[b].kind === 'yard' && (b === i || ITEMS[b].tech[0] >= it.tech[0]))) return false;
@@ -459,6 +466,15 @@ export function trimWorkers(sys: System) {
   if (sys.pop < R.economy.popPerWorker) { sys.work = sys.work.map((_, c) => c ? 0 : workforce(sys)); return; }
   let spare = sys.work.reduce((a, b) => a + b, 0) - workforce(sys);
   for (let c = NC - 1; c >= 0 && spare > 0; c--) { const t = Math.min(spare, sys.work[c]); sys.work[c] -= t; spare -= t; }
+}
+/** The minor race whose home world this is, as an index into `S.minors`, or -1. */
+export const raceAt = (S: State, sys: System): number => S.minors.findIndex(m => m.sys === sys.id);
+/** A race's world has changed hands, so whoever had it as a member or held it down no longer does. */
+export function severTies(S: State, race: number, keep = -1) {
+  for (let e = 0; e < NE; e++) {
+    const r = e === keep ? undefined : rel(S, e, NE + race);
+    if (r && (r.s === MEMBERSHIP || r.s === SUBJUGATED)) { r.s = NEUTRAL; r.until = 0; r.gift = 0; delete r.pay; }
+  }
 }
 export function setOwner(S: State, sys: System, p: Power) {
   sys.owner = p; sys.queue = []; sys.prog = 0; sys.unrest = 0; sys.off = [];

@@ -20,7 +20,7 @@
         ["VULCANS", 58, 58], ["ANDORIANS", 42, 62], ["TELLARITES", 60, 42], ["BAJORANS", 27, 56], ["BETAZOIDS", 36, 45],
         ["TRILL", 44, 32], ["BOLIANS", 58, 28], ["GORN", 72, 90], ["ORIONS", 66, 70], ["BREEN", 8, 86]
       ]
-    }, "fairPct": 10, "fairRadius": 4, "fairTries": 8,
+    }, "raceRadius": 6, "conqueredAtStart": { "CARDASSIANS": ["BAJORANS"] }, "outpostFromHome": [4, 7], "fairPct": 10, "fairRadius": 4, "fairTries": 8,
     "specialWorth": { "Dilithium": 50, "RawMaterials": 20 },
     "fuelPct": 12, "rawMaterialsPct": 25, "nebulaNamed": true,
     "homeQuadrants": ["Alpha", "Beta"], "homeQuadrantWeight": 4, "wormholePairs": 2, "unstablePct": 35
@@ -49,9 +49,9 @@
     "levels": {
       "Beginning": { "tech": 1, "systems": 1 },
       "Early": { "tech": 2, "systems": 1, "developed": true },
-      "Developed": { "tech": 3, "systems": 1 },
-      "Expanded": { "tech": 5, "systems": 2, "credits": 5000 },
-      "Advanced": { "tech": 8, "systems": 3, "credits": 5000, "extraShip": true }
+      "Developed": { "tech": 3, "systems": 2, "races": 1, "developed": true },
+      "Expanded": { "tech": 5, "systems": 4, "races": 2, "developed": true, "credits": 5000 },
+      "Advanced": { "tech": 8, "systems": 6, "races": 3, "developed": true, "credits": 5000, "extraShip": true, "moreShips": [3, 3, 4], "outposts": 2 }
     },
     "difficulty": {
       "Simple": { "aiPct": -30, "eventPct": 10, "strengthPct": 50 },

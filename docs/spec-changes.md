@@ -97,3 +97,8 @@ The owner attached the 1999 manual; notes are in `docs/manual-notes.md`.
 - **Resettle (owner's decision):** a colony ship ordered to one of its owner's systems with room unloads its colonists there (as many as it founds a colony with) and is used up. Computer empires send a spare colony ship to a world under 60 million.
 - **Conquered and liberated systems staff their farms at once** (a bug fix): food is eaten before a governor next gives orders, so a system left with 10 million and no one farming fell below one worker and could never recover.
 - **No surrender (owner's decision):** empires no longer surrender to a stronger one. A minor race affiliated with a human player and sympathetic enough asks to join, which the player may accept or refuse.
+- **Development periods (owner's decision):** later Civilization Levels start with more worlds, nearby minor races as members (Bajor conquered by the Cardassians), and at Advanced two outposts and more ships. Developed and later have a developed homeworld, so none starts behind Early.
+- **A race's world changing hands:** taking it (from the race, from the empire it joined or from another conqueror) leaves the race conquered by the taker. A member or conquered race that revolts takes its world back and is independent.
+- **Shipyards:** a retired yard can still be built where the one before it stands, so upgrading stays possible late in a game.
+- **Refineries:** a power with no deposit and not its homeworld may build one anywhere.
+- **Starving a capital** to nothing costs the same morale as losing it in battle.

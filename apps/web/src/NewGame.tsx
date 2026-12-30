@@ -58,7 +58,8 @@ export function NewGame({ meta, busy }: { meta: Meta; busy: boolean }) {
   const chosen = meta.empires[empire];
   const shown = levelFor === 'all' ? empire : Number(levelFor);
   const level = levelFor === 'all' && !levels.every(l => l === levels[0]) ? '' : levels[shown];
-  const tech = meta.levels.find(l => l.key === levels[shown])!.tech;
+  const { tech, systems, races } = meta.levels.find(l => l.key === levels[shown])!;
+  const starts = `${systems} ${systems === 1 ? 'world' : 'worlds'}${races ? ` and ${races} ${races === 1 ? 'race' : 'races'} already yours` : ''}`;
   const bonus = meta.difficulties.find(x => x.key === difficulty)!.aiPct;
   const note = bonus === 0 ? `${difficulty}: AI gets no bonuses.`
     : `${difficulty}: AI ${bonus > 0 ? 'gets' : 'loses'} ${Math.abs(bonus)}% credits, population and morale.`;
@@ -104,6 +105,7 @@ export function NewGame({ meta, busy }: { meta: Meta; busy: boolean }) {
               <h2>Civilization Level <em>{meta.empires[shown].short} &middot; tech {tech}</em></h2>
               <Pick label="Civilization Level" choices={same(meta.levels.map(l => l.key))} value={level}
                 onPick={v => setLevels(levels.map((old, i) => levelFor === 'all' || i === Number(levelFor) ? v : old))} />
+              <p className="note" data-testid="level-starts">Starts with {starts}.</p>
               <label className="field">Set for
                 <select value={levelFor} onChange={e => setLevelFor(e.target.value)}>
                   <option value="all">All empires</option>

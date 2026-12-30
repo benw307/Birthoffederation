@@ -1,8 +1,8 @@
-import { CIVS, G, NE, R, TAB, NC } from './data.ts';
+import { CIVS, G, NE, R, TAB, NC, ITEMS } from './data.ts';
 import type { Planet } from './data.ts';
 import { rng, mix } from './rng.ts';
 import type { Rand } from './rng.ts';
-import { cheb, planetMax, basePop, relMake, startLevels, bestTier, moraleBase, aiPct, NEUTRAL } from './state.ts';
+import { cheb, planetMax, basePop, relMake, startLevels, bestTier, moraleBase, aiPct, NEUTRAL, stationDesign, MEMBERSHIP, SUBJUGATED } from './state.ts';
 import type { State, System, Setup } from './types.ts';
 
 function weighted(r: Rand, names: string[], weights: number[]): string {
@@ -194,6 +194,29 @@ function even(g: Galaxy, r: Rand) {
   }
 }
 
+/** The outposts a late start already has: in its own part of space, where the most systems are in reach. */
+function outposts(S: State, closest: (s: { x: number; y: number }, e: number) => boolean, near: (s: { x: number; y: number }, e: number) => number) {
+  const [least, most] = R.galaxy.outpostFromHome;
+  for (let e = 0; e < NE; e++) {
+    const want = R.setup.levels[S.setup.levels[e]].outposts ?? 0, d = want ? stationDesign(S, e, 'Outpost') : undefined;
+    if (d === undefined) continue;
+    const sites: { x: number; y: number; worth: number }[] = [];
+    for (let y = 0; y < S.h; y++) for (let x = 0; x < S.w; x++) {
+      const p = { x, y };
+      if (S.cells[y * S.w + x] < 0 && near(p, e) >= least && near(p, e) <= most && closest(p, e))
+        sites.push({ x, y, worth: S.systems.filter(s => s.owner < 0 && cheb(s.x, s.y, x, y) <= least).length });
+    }
+    sites.sort((a, b) => b.worth - a.worth || a.y - b.y || a.x - b.x);
+    const taken: { x: number; y: number }[] = [];
+    for (const p of sites) {
+      if (taken.length >= want) break;
+      if (taken.some(t => cheb(t.x, t.y, p.x, p.y) < least)) continue;
+      taken.push(p);
+      S.outposts.push({ id: S.nextId++, owner: e, x: p.x, y: p.y, d, hull: ITEMS[d].hull! });
+    }
+  }
+}
+
 export type NewGame = {
   seed?: number; size?: string; map?: string; shape?: string; minorRaces?: string; difficulty?: string; events?: boolean; combat?: string; victory?: string;
   /** Civilization Level: one for every empire, or one each. */
@@ -280,19 +303,39 @@ export function newGame(opts: NewGame = {}): State {
     populate(s, e, e, R.setup.levels[setup.levels[e]].developed ? 100 : eco.startPopPct, R.setup.levels[setup.levels[e]].developed);
     s.focus = 'industry';
   }
+  const near = (s: { x: number; y: number }, k: number) => cheb(s.x, s.y, S.systems[g.homes[k]].x, S.systems[g.homes[k]].y);
+  const closest = (s: { x: number; y: number }, e: number) => g.homes.every((_, k) => k === e || near(s, k) > near(s, e));
+  // later periods start with races already in the fold: the nearest of an empire's own neighbours, taken in turns
+  const claimed = new Map<number, number>(), got: number[] = Array(NE).fill(0);
+  for (let turn = 0; turn < Math.max(...setup.levels.map(l => R.setup.levels[l].races ?? 0)); turn++) for (let e = 0; e < NE; e++) {
+    if (turn >= (R.setup.levels[setup.levels[e]].races ?? 0)) continue;
+    const i = S.minors.map((m, k) => ({ k, s: S.systems[m.sys] })).filter(x => !claimed.has(x.k) && near(x.s, e) <= R.galaxy.raceRadius && closest(x.s, e))
+      .sort((a, b) => near(a.s, e) - near(b.s, e) || a.k - b.k)[0]?.k;
+    if (i === undefined) continue;
+    claimed.set(i, e); got[e]++;
+    const m = S.minors[i], s = S.systems[m.sys], subjugated = !!R.galaxy.conqueredAtStart[CIVS[e].key]?.includes(CIVS[m.civ].key);
+    populate(s, e, m.civ, eco.minorPopPct); s.focus = 'industry';
+    if (subjugated) m.subjugated = true; else m.member = e;
+    relMake(S, e, NE + i).s = subjugated ? SUBJUGATED : MEMBERSHIP;
+  }
+  // further worlds are handed out in turns, the nearest good ones first; an empire whose own part of space is full looks further
+  const free = (s: System) => s.civ < 0 && s.owner < 0 && s.star !== 'Wormhole';
+  const wanted = setup.levels.map((l, e) => R.setup.levels[l].systems - 1 + (R.setup.levels[l].races ?? 0) - got[e]);
+  const prefer = (e: number) => [...g.extras[e].map(id => S.systems[id]), ...S.systems.filter(s => !g.extras.some(x => x.includes(s.id)))
+    .sort((a, b) => Number(!closest(a, e)) - Number(!closest(b, e)) || Number(!basePop(CIVS[e], a)) - Number(!basePop(CIVS[e], b)) || near(a, e) - near(b, e) || basePop(CIVS[e], b) - basePop(CIVS[e], a) || a.id - b.id)];
+  const order = g.homes.map((_, e) => prefer(e));
+  for (let turn = 0; turn < Math.max(...wanted); turn++) for (let e = 0; e < NE; e++) {
+    if (turn >= wanted[e]) continue;
+    const s = order[e].find(free);
+    if (s) { populate(s, e, e, eco.startPopPct); s.focus = 'industry'; }
+  }
   for (let e = 0; e < NE; e++) {
     const L = R.setup.levels[setup.levels[e]], home = S.systems[g.homes[e]];
-    // further systems: the nearest good ones that are closer to this home than to any other
-    const near = (s: System, k: number) => cheb(s.x, s.y, S.systems[g.homes[k]].x, S.systems[g.homes[k]].y);
-    const more = S.systems.filter(s => s.civ < 0 && s.owner < 0 && s.star !== 'Wormhole' && g.homes.every((_, k) => k === e || near(s, k) > near(s, e)))
-      .sort((a, b) => Number(!basePop(CIVS[e], a)) - Number(!basePop(CIVS[e], b)) || near(a, e) - near(b, e) || basePop(CIVS[e], b) - basePop(CIVS[e], a) || a.id - b.id);
-    // on the canon map an empire's further systems are its own named ones
-    const further = g.extras[e].length ? g.extras[e].map(id => S.systems[id]) : more;
-    for (const s of further.slice(0, L.systems - 1)) { populate(s, e, e, eco.startPopPct); s.focus = 'industry'; }
     const starting = CIVS[e].start![setup.levels[e]];
-    for (const d of starting) S.fleets.push({ id: S.nextId++, owner: e, x: home.x, y: home.y, ships: [{ id: S.nextId++, d, hull: G.items[d].hull, xp: 0 }], order: null, cloak: false });
+    for (const d of [...starting, ...(L.moreShips ?? []).map((k: number) => starting[k])]) S.fleets.push({ id: S.nextId++, owner: e, x: home.x, y: home.y, ships: [{ id: S.nextId++, d, hull: G.items[d].hull, xp: 0 }], order: null, cloak: false });
   }
-  S.minors.forEach((m, i) => { populate(S.systems[m.sys], NE + i, m.civ, eco.minorPopPct); S.systems[m.sys].focus = 'defense'; });
+  outposts(S, closest, near);
+  S.minors.forEach((m, i) => { if (claimed.has(i)) return; populate(S.systems[m.sys], NE + i, m.civ, eco.minorPopPct); S.systems[m.sys].focus = 'defense'; });
   for (let a = 0; a < NE; a++) relMake(S, a, a).s = NEUTRAL;
   return S;
 }

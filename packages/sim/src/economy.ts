@@ -1,6 +1,7 @@
+import { loseCapital } from './morale.ts';
 // Population and food, production and maintenance, trade, research.
 import { CIVS, G, ITEMS, R, TAB, FIELDS } from './data.ts';
-import { civOf, growthRate, isEmpire, isqrt, itemCost, maxPop, moraleMult, output, trait, canQueue, bestTier, raidTarget, canRaidShip, shipPower, trimWorkers, fleetSlot, localBonus, empireBonus, available, canBuildItem, slotShips, upkeep, tradePartner, routeValid, routeSlots, aiPct, blocked, workforce } from './state.ts';
+import { civOf, growthRate, isEmpire, isqrt, itemCost, maxPop, moraleMult, output, trait, canQueue, bestTier, raidTarget, canRaidShip, shipPower, trimWorkers, fleetSlot, localBonus, empireBonus, available, canBuildItem, slotShips, upkeep, tradePartner, routeValid, routeSlots, aiPct, blocked, workforce, raceAt, severTies, civIndex } from './state.ts';
 import { rng, mix } from './rng.ts';
 import { remember, warm } from './diplomacy.ts';
 import type { Out } from './state.ts';
@@ -22,7 +23,11 @@ export function foodPhase(S: State) {
       const max = maxPop(S, s), rate = growthRate(s.civ >= 0 ? CIVS[s.civ] : civOf(S, s.owner), s) + (out.bonus.GrowthRate ?? 0);
       if (s.pop < max) s.pop = Math.min(max, s.pop + Math.ceil(s.pop * rate * (100 + (out.bonus.PercentPopulationHealth ?? 0)) * (100 + aiPct(S, s.owner)) / 1000000));
     }
-    if (s.pop <= 0) { S.log.push({ e: s.owner, k: 'starved', at: s.id }); s.pop = 0; s.owner = -1; s.queue = []; s.built = []; s.batteries = []; s.focus = null; S.supplyVer++; continue; }
+    if (s.pop <= 0) { S.log.push({ e: s.owner, k: 'starved', at: s.id });
+      if (s.home === civIndex(S, s.owner)) loseCapital(S, s.owner);
+      const race = raceAt(S, s);
+      if (race >= 0) { S.minors[race].member = -1; S.minors[race].subjugated = false; severTies(S, race); }
+      s.pop = 0; s.owner = -1; s.queue = []; s.built = []; s.batteries = []; s.focus = null; S.supplyVer++; continue; }
     trimWorkers(s);
   }
 }

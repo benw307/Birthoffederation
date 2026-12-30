@@ -45,12 +45,12 @@ const startWorth = (S: State) => worthOf(S.systems, S.empires.map(E => S.systems
 test('each civilization level gives its tech level and start', () => {
   const S = small({ level: ['Beginning', 'Early', 'Developed', 'Expanded', 'Advanced'] });
   assert.deepStrictEqual(S.empires.map(E => E.level[0]), [1, 2, 3, 5, 8]);
-  assert.deepStrictEqual(S.empires.map(E => owned(S, E.id).length), [1, 1, 1, 2, 3]);
+  assert.deepStrictEqual(S.empires.map(E => owned(S, E.id).length), [1, 1, 3, 6, 9]);
   assert.deepStrictEqual(S.empires.map(E => E.credits), [1000, 1000, 1000, 5000, 5000]);
-  assert.deepStrictEqual(S.empires.map(E => S.fleets.filter(f => f.owner === E.id).length), [4, 4, 4, 4, 5]);
-  const homeOf = (e: number) => owned(S, e)[0], developed = homeOf(1), plain = homeOf(2);
+  assert.deepStrictEqual(S.empires.map(E => S.fleets.filter(f => f.owner === E.id).length), [4, 4, 4, 4, 8]);
+  const homeOf = (e: number) => owned(S, e).find(s => s.home === e)!, developed = homeOf(1), plain = homeOf(0);
   assert.ok(developed.fac.reduce((a, b) => a + b, 0) >= Math.floor(developed.pop / R.economy.popPerWorker));
-  assert.ok(developed.pop * 100 / basePop(CIVS[1], developed) > plain.pop * 100 / basePop(CIVS[2], plain));
+  assert.ok(developed.pop * 100 / basePop(CIVS[1], developed) > plain.pop * 100 / basePop(CIVS[0], plain));
   assert.deepStrictEqual(check(S), []);
 });
 
@@ -59,7 +59,7 @@ test('each era has its own ships, and every start flies them', () => {
   const S = small({ level: ['Beginning', 'Early', 'Developed', 'Expanded', 'Advanced'] });
   assert.deepStrictEqual(names(S, 0), ['Hermes', 'Hermes', 'Conestoga', 'NX']);
   assert.deepStrictEqual(names(S, 1), ["R'Kuf", "R'Kuf", "Qo'taj", 'D7']);
-  assert.deepStrictEqual(names(S, 4), ['Gint', 'Gint', 'Marab', "D'Kora", 'Tokorn']);
+  assert.deepStrictEqual(names(S, 4).slice(0, 5), ['Gint', 'Gint', 'Marab', "D'Kora", 'Tokorn']);
   for (const E of S.empires) {
     const built = [...available(S, E.id)].filter(i => ITEMS[i].kind === 'ship');
     // whatever a power starts with, it can also build
@@ -235,7 +235,7 @@ test('the canon map puts the empires and the best-known races in the same places
   const layout = (S: State) => S.systems.filter(s => s.civ >= 0 || s.owner >= 0).slice(0, 25).map(s => `${s.name} ${s.x},${s.y} ${s.planets.length}`);
   const [a, b] = [1, 2].map(seed => newGame({ seed, level: 'Advanced' }));
   assert.deepStrictEqual(layout(a).slice(0, 20), layout(b).slice(0, 20));
-  assert.deepStrictEqual(owned(a, 0).map(s => s.name), ['Sol', 'Alpha Centauri', 'Vega']);
+  assert.deepStrictEqual(owned(a, 0).filter(s => ['Sol', 'Alpha Centauri', 'Vega'].includes(s.name)).map(s => s.name), ['Sol', 'Alpha Centauri', 'Vega']);
   for (const name of ['Vulcan', 'Andoria', 'Bajor', 'Breen']) assert.ok(a.systems.some(s => s.name === name), name);
   assert.strictEqual(new Set(a.systems.map(s => s.name)).size, a.systems.length, 'no name twice');
   // an early start owns only its home, with the named neighbours there to claim
@@ -257,5 +257,18 @@ test('a gift to an empire counts by its size, and an ignored demand is a refusal
   resolveTurn(S, []);
   assert.strictEqual(S.proposals.length, 0);
   assert.ok(S.memories.some(m => m.a === 1 && m.b === 0 && m.k === 'RejectedDemand'));
+});
+
+test('later periods start with more worlds, races of their own and, at the last, outposts', () => {
+  const count = (level: string) => {
+    const S = newGame({ seed: 1, size: 'Medium', level });
+    assert.deepStrictEqual(check(S), []);
+    return [S.systems.filter(s => s.owner === 0 && s.civ === 0).length + S.systems.filter(s => s.owner === 0 && s.civ < 0).length, S.minors.filter(m => m.member === 0).length, S.outposts.filter(o => o.owner === 0).length];
+  };
+  assert.deepStrictEqual(count('Early'), [1, 0, 0]);
+  assert.deepStrictEqual(count('Developed'), [2, 1, 0]);
+  assert.deepStrictEqual(count('Expanded'), [4, 2, 0]);
+  assert.deepStrictEqual(count('Advanced'), [6, 3, 2]);
+  for (const level of ['Developed', 'Advanced']) for (const map of ['Canon', 'Random']) for (const seed of [2, 3]) assert.deepStrictEqual(check(newGame({ seed, size: 'Medium', map, level, minorRaces: 'None' })), []);
 });
 
