@@ -260,6 +260,7 @@ export type Action =
   | { a: 'queueMove'; cell: number; from: number; to: number }
   | { a: 'queueRemove'; cell: number; at: number }
   | { a: 'buy'; cell: number }
+  | { a: 'reserve'; amount: number | null }
   /** A farm ahead of everything else, bought if asked. A governor stays on. */
   | { a: 'feed'; cell: number; buy: boolean }
   | { a: 'goal'; key: string | null }

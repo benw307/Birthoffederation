@@ -90,8 +90,27 @@ export function StepsSheet({ rev, welcome, onAct, onClose }: { rev: number; welc
   );
 }
 
+const RESERVES = [0, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000], FIRST_RESERVE = 1000;
+
+/** Lets governors put idle credits to work, keeping back what the player chooses. */
+function GovernorSpending({ reserve, governed, set }: { reserve: number | null; governed: number; set: (amount: number | null) => void }) {
+  return (
+    <div className="panel" data-testid="governor-spending">
+      <h2>Governor spending</h2>
+      <label className="check"><input type="checkbox" checked={reserve !== null} onChange={() => set(reserve === null ? FIRST_RESERVE : null)} />Let governors finish builds with spare credits</label>
+      {reserve !== null ? <label className="field"><span>Always keep</span>
+        <select value={reserve} onChange={e => set(Number(e.target.value))} aria-label="Credits to keep">
+          {[...new Set([...RESERVES, reserve])].sort((a, b) => a - b).map(n => <option key={n} value={n}>{n.toLocaleString('en-US')} credits</option>)}
+        </select></label> : null}
+      <p className="note">{reserve === null ? 'Off: only you spend credits.' : governed
+        ? `When a turn ends, governors finish what they can with credits above this, cheapest first. ${governed} system${governed === 1 ? ' has' : 's have'} a governor.`
+        : 'No system has a governor yet, so nothing will be bought. Turn one on in a system.'}</p>
+    </div>
+  );
+}
+
 export function Treasury({ rev, onClose, onOpen }: { rev: number; onClose: () => void; onOpen: (cell: number) => void }) {
-  const t = useQuery<{ credits: number; spends: Spend[] }>({ q: 'treasury' }, rev);
+  const t = useQuery<{ credits: number; spends: Spend[]; reserve: number | null; governed: number }>({ q: 'treasury' }, rev);
   const [ask, setAsk] = useState<Spend | null>(null);
   const [error, setError] = useState('');
   return (
@@ -99,6 +118,7 @@ export function Treasury({ rev, onClose, onOpen }: { rev: number; onClose: () =>
       {error ? <p className="alert bad" role="alert">{error}</p> : null}
       <p className="note">The most useful first. Buying finishes something when the turn ends, and leaves a governor on.</p>
       <div className="rows">
+        {t ? <GovernorSpending reserve={t.reserve} governed={t.governed} set={amount => { setError(''); void client.act({ a: 'reserve', amount }).then(e => setError(e ?? '')); }} /> : null}
         {t?.spends.map(s => (
           <div className="panel spend" key={`${s.cell}${s.title}`} data-testid="spend">
             <div className="grow"><b className="block">{s.title}</b><span className="note block">{s.detail}</span></div>

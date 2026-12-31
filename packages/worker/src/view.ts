@@ -172,7 +172,7 @@ export function eventViews(S: State, player: number): EventView[] {
     const [cat, title] = text[kind] ?? text.other;
     return {
       cat, cell: at,
-      title: fill(title, { system: name, field: FIELDS[l.at] ?? '', level: S.empires[player].level[l.at] ?? '', kind: words(kind), who: l.who === undefined ? '' : CIVS[civIndex(S, l.who)].short })
+      title: fill(title, { system: name, field: FIELDS[l.at] ?? '', level: S.empires[player].level[l.at] ?? '', kind: words(kind), cost: Number(l.ev ?? 0).toLocaleString('en-US'), who: l.who === undefined ? '' : CIVS[civIndex(S, l.who)].short })
     };
   });
 }

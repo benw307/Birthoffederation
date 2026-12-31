@@ -318,7 +318,7 @@ export function colonies(S: State, player: number, f: Fleet, moved: Set<number> 
 
 // ---- spending credits
 
-export function treasury(S: State, player: number): { credits: number; spends: Spend[] } {
+export function treasury(S: State, player: number): { credits: number; spends: Spend[]; reserve: number | null; governed: number } {
   const E = S.empires[player], spends: (Spend & { rank: number })[] = [];
   for (const s of own(S, player)) {
     const c = at(S, s), h = hunger(S, s);
@@ -343,7 +343,7 @@ export function treasury(S: State, player: number): { credits: number; spends: S
     });
   }
   spends.sort((a, b) => Number(b.can) - Number(a.can) || b.rank - a.rank);
-  return { credits: E.credits, spends: spends.map(({ rank: _, ...x }) => x) };
+  return { credits: E.credits, spends: spends.map(({ rank: _, ...x }) => x), reserve: E.reserve ?? null, governed: own(S, player).filter(s => s.focus).length };
 }
 
 // ---- research as goals

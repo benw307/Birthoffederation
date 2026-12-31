@@ -108,3 +108,7 @@ The owner attached the 1999 manual; notes are in `docs/manual-notes.md`.
 - **A broken rival is finished off (computer behaviour):** after turn 100, an empire down to 2% or less and four times weaker is offered no peace, and may be declared on even with another war in hand. Without this it could be left alone for good.
 - **Early level balance (owner's ranking):** after the changes above the default level needed its own adjustment (`edge` on Early in packages/data/rules.json): Federation minor-race head start a further -25, Klingon industry -11, Romulan -2, Cardassian -3, Ferengi credits +30.
 - **New look (owner approved the mock-ups):** the system screen is built around the world (`Globe`), the map draws territory as smooth regions with empire names and floating controls, diplomacy takes on the other side's colours, and battle opens face to face.
+
+## Governor spending (approved)
+
+Each empire has an optional credit reserve, off by default, set on the Treasury screen. While it is set, after the turn's orders and the governors' own, governed systems have the first item of their queue bought with any credits above the reserve, cheapest first. An item that industry finishes that turn anyway is left alone, and the normal buying rules apply (price, refineries, shipyard power). The turn report lists what was spent. Computer empires are unchanged: they already buy.

@@ -1,6 +1,6 @@
 // Colony automation. It only ever produces orders a player could give.
 import { CIVS, ITEMS, NE, R, NC } from './data.ts';
-import { available, canQueue, civOf, hasYard, pickYard, itemCost, output, unitOut, canBuildItem, isWarship, moraleLabel, maxPop, refineries, workforce } from './state.ts';
+import { available, canQueue, civOf, hasYard, pickYard, itemCost, output, unitOut, canBuildItem, isWarship, moraleLabel, maxPop, refineries, workforce, buyCost } from './state.ts';
 import type { Out } from './state.ts';
 import type { State, System, Order, QItem } from './types.ts';
 
@@ -135,4 +135,17 @@ export function governorOrders(S: State, s: System): Order[] {
   const work = workerPlan(S, queued && !s.queue.length ? { ...s, queue: [{ k: 'fac', c: 0 }] } : s, out);
   if (work.some((n, i) => n !== s.work[i])) orders.push({ t: 'workers', sys: s.id, workers: work });
   return orders;
+}
+
+/**
+ * The governed systems whose first build credits could finish this turn, cheapest first, so the money finishes as
+ * many as it can. One that industry finishes this turn anyway is left alone.
+ */
+export function toBuy(S: State, e: number): System[] {
+  return S.systems.filter(s => {
+    if (s.owner !== e || !s.focus || !s.queue.length) return false;
+    const q = s.queue[0], out = output(S, s);
+    const made = q.k === 'item' && ITEMS[q.i].kind === 'ship' ? (out.yard < 0 ? 0 : Math.min(out.industry, ITEMS[out.yard].slotOut!)) : out.industry;
+    return itemCost(S, s, q) - s.prog > made;
+  }).sort((a, b) => buyCost(S, a) - buyCost(S, b) || a.id - b.id);
 }

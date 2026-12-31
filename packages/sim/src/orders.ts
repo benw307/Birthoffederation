@@ -113,6 +113,7 @@ export function legal(S: State, p: Power, o: Order): boolean {
         && (s.pop >= R.economy.popPerWorker || o.workers.every((n, c) => !c || !n));
     }
     case 'governor': return !!system(o.sys) && (o.focus === null || FOCUS.includes(o.focus));
+    case 'reserve': return isEmpire(p) && (o.amount === null || int(o.amount) && o.amount >= 0 && o.amount <= 1e9);
     case 'switch': { const s = system(o.sys); return !!s && s.built.includes(o.item); }
     case 'sliders': return isEmpire(p) && o.sliders.length === 6 && o.sliders.every(n => int(n) && n >= 0 && n <= 100) && o.sliders.some(n => n > 0);
     case 'tactics': return isEmpire(p) && (o.order === null || (ORDERS as readonly string[]).includes(o.order));
@@ -264,6 +265,7 @@ export function apply(S: State, p: Power, o: Order): boolean {
     }
     case 'workers': S.systems[o.sys].work = o.workers.slice(); break;
     case 'governor': S.systems[o.sys].focus = o.focus; break;
+    case 'reserve': if (o.amount === null) delete S.empires[p].reserve; else S.empires[p].reserve = o.amount; break;
     case 'switch': { const s = S.systems[o.sys]; s.off = s.off.filter(i => i !== o.item); if (!o.on) s.off.push(o.item); break; }
     case 'sliders': S.empires[p].sliders = o.sliders.slice(); break;
     case 'tactics': S.empires[p].tactics = o.order; break;

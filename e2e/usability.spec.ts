@@ -150,6 +150,16 @@ test.describe('what the game tells and offers', () => {
     await spend.getByRole('button', { name: /^Buy/ }).tap();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Buy' }).tap();
     await expect(page.getByTestId('spend')).toHaveCount(0);
+
+    // letting the governors spend is off until asked for, and keeps a reserve
+    const spending = page.getByTestId('governor-spending');
+    await expect(spending).toContainText('Off: only you spend credits.');
+    await spending.getByText('Let governors finish builds with spare credits').tap();
+    await expect(spending.getByLabel('Credits to keep')).toHaveValue('1000');
+    await spending.getByLabel('Credits to keep').selectOption('5000');
+    await expect(spending.getByLabel('Credits to keep')).toHaveValue('5000');
+    expect(await targets(page)).toEqual([]);
+    await shot(page, 'governor-spending');
   });
 
   test('the briefing after a turn leads with what needs the player', async ({ page }) => {

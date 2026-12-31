@@ -24,6 +24,8 @@ export type Empire = {
   homeLost: boolean; security: number; securityLock: boolean; ops: IntelOp[]; peace: number; broke: boolean;
   /** How far others trust this empire's promises, 0 to 1,000. */
   trust: number;
+  /** Governors finish builds with any credits above this at the end of a turn. Absent: they spend nothing. */
+  reserve?: number;
   agents: Agent[]; // one per empire, by id
   seen: Partial<Status>[]; // what espionage has learned about each empire, by id
   reports: Report[];
@@ -90,6 +92,7 @@ export type Order =
   | { t: 'demolish'; sys: number; fac?: number; item?: number }
   | { t: 'workers'; sys: number; workers: number[] }
   | { t: 'governor'; sys: number; focus: string | null }
+  | { t: 'reserve'; amount: number | null }
   | { t: 'switch'; sys: number; item: number; on: boolean }
   | { t: 'sliders'; sliders: number[] }
   /** For testing only: a human player's cheat menu. No computer player gives it. */

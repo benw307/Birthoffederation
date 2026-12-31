@@ -213,7 +213,7 @@ export class Host {
       const kept = this.pending.filter((p, i) => i < bought || !same(p));
       if (kept.length < this.pending.length) { this.pending = [...kept, o]; this.replay(); return true; }
     }
-    if (o.t === 'sliders' || o.t === 'intel' || o.t === 'frame') { this.pending = this.pending.filter(p => p.t !== o.t); this.pending.push(o); this.replay(); return true; }
+    if (o.t === 'sliders' || o.t === 'intel' || o.t === 'frame' || o.t === 'reserve') { this.pending = this.pending.filter(p => p.t !== o.t); this.pending.push(o); this.replay(); return true; }
     this.preview ??= structuredClone(this.game());
     apply(this.preview, this.player, o);
     this.pending.push(o);
@@ -369,6 +369,7 @@ export class Host {
         if (!this.take({ t: 'split', fleet: f.id, ships: a.ships })) return full;
         return give({ t: 'merge', fleet: id, into: to.id }, full);
       }
+      case 'reserve': return give({ t: 'reserve', amount: a.amount }, 'That amount is not allowed.');
       case 'sliders': {
         this.locks = a.locks.slice(0, 6);
         this.goal = null;

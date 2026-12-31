@@ -1,7 +1,7 @@
 // resolveTurn is the only way a game advances (rules section 11).
 import { NE } from './data.ts';
 import { apply, legal } from './orders.ts';
-import { governorOrders } from './governor.ts';
+import { governorOrders, toBuy } from './governor.ts';
 import { movementPhase, look } from './movement.ts';
 import { battlePhase, invasionPhase, playerBattles } from './combat.ts';
 import type { PlayedBattle, AttackReport } from './combat.ts';
@@ -13,7 +13,7 @@ import { intelligencePhase } from './intel.ts';
 import { eventsPhase } from './events.ts';
 import { aiOrders } from './ai.ts';
 import type { Gains } from './economy.ts';
-import { status, WAR } from './state.ts';
+import { status, WAR, buyCost } from './state.ts';
 import type { Out } from './state.ts';
 import type { State, Order } from './types.ts';
 
@@ -33,6 +33,13 @@ function openTurn(S: State, ordersByEmpire: (Order[] | undefined)[]) {
     if (!((o.t === 'war' || o.t === 'gift' || o.t === 'propose') && status(S, e, o.to) === WAR)) S.stats.rejected++;
   }
   for (const s of S.systems) if (s.focus && s.owner >= 0) for (const o of governorOrders(S, s)) if (!apply(S, s.owner, o)) S.stats.rejected++;
+  // governors allowed to spend finish builds with what lies above the reserve
+  for (const E of S.empires) if (E.alive && E.reserve !== undefined) for (const s of toBuy(S, E.id)) {
+    const cost = buyCost(S, s);
+    // what cannot be bought now (no refinery, no power at the yard, not enough above the reserve) is simply left
+    if (cost <= 0 || E.credits - cost < E.reserve || !apply(S, E.id, { t: 'buy', sys: s.id })) continue;
+    S.log.push({ e: E.id, k: 'spent', at: s.id, ev: String(cost) });
+  }
   // 2. movement
   movementPhase(S);
   look(S);
