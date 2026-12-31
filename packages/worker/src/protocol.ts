@@ -212,7 +212,7 @@ export type ContactView = {
   warWhy: string | null; warNote: string[];
   /** What the player has sent this turn and can still take back. */
   pending: { kind: string; label: string; terms: string }[];
-  incoming: { id: number; label: string; terms: string; means: string; can: boolean }[];
+  incoming: { id: number; kind: string; label: string; terms: string; means: string; can: boolean }[];
   /** A war or a gift ordered this turn, which can still be taken back. */
   warPending?: boolean; giftPending?: boolean;
 };

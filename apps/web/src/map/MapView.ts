@@ -5,6 +5,8 @@ import { Builder, Layer, rgba } from './geometry.ts';
 // PixiJS without eval, which strict content security policies forbid
 import 'pixi.js/unsafe-eval';
 import { Textures } from './textures.ts';
+import { heart, regions } from './territory.ts';
+import type { Region } from './territory.ts';
 import { anchor, project, unproject } from './projection.ts';
 import type { Camera } from './projection.ts';
 import type { Game } from '../client.ts';
@@ -19,7 +21,11 @@ export type Show = {
   /** The range bit of the open task force: its area is filled and the others fade. */
   reach?: number;
 };
-type Node = { u: number; v: number; key: object | null; extra: string; node: Container; label?: Container; badge?: Container; ship?: Container };
+type Node = {
+  u: number; v: number; key: object | null; extra: string; node: Container; label?: Container; badge?: Container; ship?: Container;
+  /** A label's size, and which names give way to which. */
+  lw?: number; lh?: number; rank?: number;
+};
 
 const RANGE_STYLE = [{ bit: 1, color: '#7fe8ae', dash: [] as number[] }, { bit: 2, color: '#ffd45e', dash: [10, 6] }, { bit: 4, color: '#ff8a80', dash: [2, 6] }];
 const MIN_SIZE = 7, MAX_SIZE = 140;
@@ -30,6 +36,14 @@ export class MapView {
   private onSelect: (cell: number) => void;
   private ground = new Layer();
   private lines = new Layer();
+  private atlas = new Container();
+  private empires: { u: number; v: number; text: Text }[] = [];
+  private traced = '';
+  private areas: Region[] = [];
+  /** Labels placed so far in a pass of decluttering: left, top, right, bottom. */
+  private boxes: number[] = [];
+  private ranked: Node[] = [];
+  private declutteredAt = 0;
   private stars = new Container();
   private stationsLayer = new Container();
   private fleetsLayer = new Container();
@@ -79,7 +93,7 @@ export class MapView {
     // the canvas has no parts of its own to announce, and Pixi's hidden screen-reader button is too small to tap
     (this.app.renderer as { accessibility?: { destroy(): void } }).accessibility?.destroy();
     this.host.appendChild(this.app.canvas);
-    this.app.stage.addChild(this.ground.mesh, this.lines.mesh, this.stars, this.stationsLayer, this.fleetsLayer, this.marksLayer);
+    this.app.stage.addChild(this.ground.mesh, this.lines.mesh, this.atlas, this.stars, this.stationsLayer, this.fleetsLayer, this.marksLayer);
     this.ready = true;
     const resize = new ResizeObserver(() => this.resize());
     resize.observe(this.host);
@@ -126,7 +140,18 @@ export class MapView {
     const w = this.host.clientWidth || 1, h = this.host.clientHeight || 1;
     this.width = w; this.height = h;
     this.app.renderer.resize(w, h);
-    this.cam.cx = w / 2; this.cam.cy = h * 0.44; this.cam.h = h;
+    this.cam.cx = (w - this.covering) / 2; this.cam.cy = h * 0.44; this.cam.h = h;
+    this.invalidate();
+  }
+
+  /** How much of the right edge a panel floats over, so what is centred is centred in what can be seen. */
+  private covering = 0;
+  inset(right: number) {
+    if (right === this.covering) return;
+    const [u, v] = this.ready ? [this.cam.u, this.cam.v] : [0, 0];
+    this.covering = right;
+    this.cam.cx = (this.width - right) / 2;
+    if (this.ready) { this.cam.u = u; this.cam.v = v; }
     this.invalidate();
   }
 
@@ -228,6 +253,7 @@ export class MapView {
     this.buildGround(g, show);
     this.buildLines(g, show);
     this.buildSystems(g, show);
+    this.buildAtlas(g, show);
     this.buildFleets(g);
     this.buildStations(g);
     this.buildMarks(g, show);
@@ -267,36 +293,36 @@ export class MapView {
       }
     }
     if (show.layers.has('sensors')) for (let c = 0; c < g.cells.length; c++) if (g.cells[c] === 2) b.rect(c % g.w, Math.floor(c / g.w), 1, 1, [0.5, 0.75, 1, 0.07]);
-    const grid = rgba('#8fb8ff', 0.17);
-    // the grid runs past the galaxy's edge, faintly, and each sector edge is its own line so the tilt stays true
-    for (let x = 0; x <= g.w; x++) b.line(x, 0, x, g.h, 1, grid);
-    for (let y = 0; y <= g.h; y++) b.line(0, y, g.w, y, 1, grid);
+    // a small cross where sectors meet keeps the grid readable without ruling lines over everything
+    const tick = rgba('#a9c4ff', 0.34), arm = 0.06;
+    for (let y = 0; y <= g.h; y++) for (let x = 0; x <= g.w; x++) { b.line(x - arm, y, x + arm, y, 1.2, tick); b.line(x, y - arm, x, y + arm, 1.2, tick); }
 
     if (show.layers.has('territory')) {
       const { owner, other } = this.territory(g);
       const power = (p: number) => g.powers.get(p)!;
-      const inset = 0.025;
-      for (let c = 0; c < owner.length; c++) {
-        const p = owner[c];
-        if (p < 0) continue;
-        const x = c % g.w, y = Math.floor(c / g.w), mine = power(p);
-        if (other[c] >= 0) {
-          // disputed: half each
-          const theirs = rgba(power(other[c]).color, 0.17), first = rgba(mine.color, 0.17);
-          b.quad([[x, y], [x + 1, y], [x, y + 1], [x, y + 1]], first);
-          b.quad([[x + 1, y], [x + 1, y + 1], [x, y + 1], [x, y + 1]], theirs);
-        } else b.rect(x, y, 1, 1, rgba(mine.color, 0.15));
-        const edges: [number, number, number, number, number, number][] = [
-          [-1, 0, x + inset, y, x + inset, y + 1], [1, 0, x + 1 - inset, y, x + 1 - inset, y + 1],
-          [0, -1, x, y + inset, x + 1, y + inset], [0, 1, x, y + 1 - inset, x + 1, y + 1 - inset]
-        ];
-        for (const [dx, dy, u1, v1, u2, v2] of edges) {
-          const i = x + dx, j = y + dy;
-          if (i >= 0 && j >= 0 && i < g.w && j < g.h && owner[j * g.w + i] === p) continue;
-          b.line(u1, v1, u2, v2, 16, rgba(mine.color, 0.7), { soft: true });
-          b.line(u1, v1, u2, v2, 3, rgba(mine.color), { dash: mine.dash });
-          if (!this.reduced.matches) b.line(u1, v1, u2, v2, 2.4, [1, 1, 1, 0.8], { dash: [20, 100], speed: 40 });
+      const traced = `${g.w}:${owner.join()}`;
+      if (traced !== this.traced) { this.traced = traced; this.areas = regions(g.w, g.h, owner); }
+      // minor races first and quietly, so the empires stand over them
+      for (const region of [...this.areas].sort((x, y) => Number(power(x.owner).empire) - Number(power(y.owner).empire))) {
+        const who = power(region.owner), major = who.empire;
+        const fill = rgba(who.color, major ? 0.17 : 0.06);
+        for (let i = 0; i < region.rects.length; i += 4) b.rect(region.rects[i], region.rects[i + 1], region.rects[i + 2], region.rects[i + 3], fill);
+        for (const poly of region.polys) b.fan(poly, fill);
+        for (const loop of region.loops) {
+          let from = 0;
+          for (let i = 0; i + 1 < loop.length; i++) {
+            const [u1, v1] = loop[i], [u2, v2] = loop[i + 1];
+            if (major) b.line(u1, v1, u2, v2, 18, rgba(who.color, 0.34), { soft: true });
+            b.line(u1, v1, u2, v2, major ? 2.8 : 1.2, rgba(who.color, major ? 1 : 0.38), { dash: who.dash, from });
+            if (major && !this.reduced.matches) b.line(u1, v1, u2, v2, 2, [1, 1, 1, 0.7], { dash: [18, 130], speed: 36, from });
+            from += Math.hypot(u2 - u1, v2 - v1);
+          }
         }
+      }
+      // sectors an empire shares a claim to are striped with the other's colour
+      for (let c = 0; c < owner.length; c++) if (other[c] >= 0 && owner[c] >= 0 && power(owner[c]).empire && power(other[c]).empire) {
+        const x = c % g.w, y = Math.floor(c / g.w), stripe = rgba(power(other[c]).color, 0.17);
+        for (const t of [0.4, 1, 1.6]) b.line(x + Math.min(1, t), y + Math.max(0, t - 1), x + Math.max(0, t - 1), y + Math.min(1, t), 3, stripe);
       }
     }
     this.ground.fill(b);
@@ -373,11 +399,12 @@ export class MapView {
     n.node.addChild(s);
     return s;
   }
-  private text(parent: Container, text: string, size: number, color: string, x: number, y: number) {
+  private text(parent: Container, text: string, size: number, color: string, x: number, y: number): number {
     // one picture a label: in software drawing this costs much less than a quad for every letter
     const t = new Text({ text, resolution: this.sharp, style: { fontFamily: 'system-ui, sans-serif', fontSize: size, fontWeight: '700', fill: color, stroke: { color: '#02050d', width: 4 } } });
     t.anchor.set(0.5, 0); t.position.set(x, y);
     parent.addChild(t);
+    return t.width;
   }
 
   private buildSystems(g: Game, show: Show) {
@@ -400,10 +427,57 @@ export class MapView {
         if (show.layers.has('build') && s.mine) lines.push([s.mine.building, '#f4c96b']);
         if (show.layers.has('defence') && s.mine && (s.mine.batteries || s.mine.shields)) lines.push([[s.mine.batteries ? `OB ${s.mine.batteries}` : '', s.mine.shields ? 'SH' : ''].filter(Boolean).join(' '), '#eef4ff']);
         if (show.layers.has('bonus') && s.bonuses?.length) lines.push([s.bonuses.map(x => x.replace(/([a-z])([A-Z])/g, '$1 $2')).join(', '), '#8fe8ff']);
-        lines.forEach(([text, color], i) => this.text(label, text, (i ? 11 : 13) * scale, color, 0, 12 + i * 15 * scale));
+        let wide = 0;
+        lines.forEach(([text, color], i) => { wide = Math.max(wide, this.text(label, text, (i ? 11 : s.mine ? 14 : 12.5) * scale, color, 0, 12 + i * 15 * scale)); });
+        n.lw = wide; n.lh = lines.length * 15 * scale;
+        n.rank = s.mine?.capital ? 4 : s.mine ? 3 : power?.empire ? 2 : power ? 1 : 0;
       });
     }
     this.drop(this.systems, g.systems);
+    this.ranked = [...this.systems.values()].sort((a, b) => (b.rank ?? 0) - (a.rank ?? 0));
+    this.declutteredAt = 0;
+  }
+
+  /** Each empire's name written across its space. */
+  private buildAtlas(g: Game, show: Show) {
+    for (const e of this.empires) e.text.destroy();
+    this.empires = [];
+    if (!show.layers.has('territory') || !show.layers.has('names')) return;
+    const { owner } = this.territory(g);
+    for (const p of g.powers.values()) {
+      const at = p.empire ? heart(g.w, owner, p.id) : null;
+      if (!at) continue;
+      const text = new Text({ text: p.short.toUpperCase(), resolution: this.sharp, style: { fontFamily: 'system-ui, sans-serif', fontSize: 17, fontWeight: '800', letterSpacing: 8, fill: p.color } });
+      text.anchor.set(0.5); text.alpha = 0.42;
+      this.atlas.addChild(text);
+      this.empires.push({ u: at[0], v: at[1], text });
+    }
+  }
+
+  /**
+   * Keeps names from lying over each other: the more important are placed first, under their star, else over it,
+   * else left out. Only needed when the zoom changes, as a pan moves them all alike.
+   */
+  private declutter() {
+    const c = this.cam, boxes = this.boxes;
+    boxes.length = 0;
+    for (const n of this.ranked) {
+      if (!n.label || !n.lw) continue;
+      const [x, y, p] = project(c, n.u, n.v), k = Math.max(0.34, Math.min(1.5, c.size * p / 60));
+      const w = n.lw * k, h = n.lh! * k, left = x - w / 2;
+      let top = -1, placed = false;
+      for (const offset of [12, -12 - n.lh!]) {
+        top = y + offset * k;
+        let free = true;
+        for (let i = 0; i < boxes.length; i += 4) if (left < boxes[i + 2] && left + w > boxes[i] && top < boxes[i + 3] && top + h > boxes[i + 1]) { free = false; break; }
+        if (!free) continue;
+        boxes.push(left, top, left + w, top + h);
+        n.label.y = offset - 12;
+        placed = true;
+        break;
+      }
+      n.label.alpha = placed || (n.rank ?? 0) >= 3 ? 1 : 0;
+    }
   }
 
   private buildFleets(g: Game) {
@@ -470,6 +544,13 @@ export class MapView {
       if (n.badge) n.badge.visible = this.warm || badges;
       if (n.ship) n.ship.visible = this.warm || ships;
     };
+    if (names && Math.abs(c.size - this.declutteredAt) > this.declutteredAt * 0.04) { this.declutteredAt = c.size; this.declutter(); }
+    for (const e of this.empires) {
+      const [x, y, p] = project(c, e.u, e.v);
+      e.text.visible = c.size >= 26;
+      e.text.position.set(x, y);
+      e.text.scale.set(Math.max(0.6, Math.min(1.6, c.size * p / 60)));
+    }
     for (const n of this.systems.values()) place(n);
     for (const n of this.fleets.values()) place(n);
     for (const n of this.stations.values()) place(n);

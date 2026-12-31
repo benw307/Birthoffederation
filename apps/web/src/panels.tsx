@@ -1,5 +1,6 @@
 // The panels beside or below the map: the selected sector, the empire, task forces and the turn's changes.
-import { insigniaUrl, planetUrl, shipUrl } from './art.ts';
+import { insigniaUrl, shipUrl, worldArt } from './art.ts';
+import { Globe } from './Globe.tsx';
 import { ORDERS } from './screens/TaskForces.tsx';
 import type { Game } from './client.ts';
 import type { EventView, FleetView } from '../../../packages/worker/src/protocol.ts';
@@ -17,9 +18,9 @@ export function SectorPanel({ game, cell, onSystem, onForce, onTalk }: { game: G
     <div className="panel" data-testid="sector-panel">
       <h2>{s ? 'Selected system' : 'Selected sector'} <em>{vis === 2 ? 'observed' : vis === 1 ? 'charted, last known' : 'unknown'}</em></h2>
       <div className="row hero">
-        {mine ? <span className="orb" style={{ backgroundImage: `url("${planetUrl(mine.planet)}")` }} /> : owner ? <img className="ins" src={insigniaUrl(owner.insignia)} alt="" width={44} height={44} /> : null}
+        {mine && s!.name ? <Globe url={worldArt(s!.name, s!.name === 'Sol' ? Array(10).fill({ type: mine.planet }) : [{ type: mine.planet }], s!.name === 'Sol' ? 2 : 0, cell).url} r={38} clouds={.4} cities atmosphere="#7fb8ff" rotation={.72} /> : owner ? <img className="ins" src={insigniaUrl(owner.insignia)} alt="" width={44} height={44} /> : null}
         <div>
-          <h3>{s && s.vis === 0 ? 'Unexplored star' : sectorName(game, cell)}</h3>
+          <h3 className="world-name">{s && s.vis === 0 ? 'Unexplored star' : sectorName(game, cell)}</h3>
           <div className="small dim">
             {s && s.vis ? <>{mine?.capital ? 'Capital · ' : ''}{(s.star ?? '').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()} star{mine ? <><br />{mine.planets} planets</> : null}</> : s ? 'Nothing is known about it.' : 'No star.'}
           </div>

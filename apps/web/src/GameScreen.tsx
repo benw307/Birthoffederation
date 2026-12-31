@@ -6,6 +6,7 @@ import { MapView } from './map/MapView.ts';
 import type { LayerName } from './map/MapView.ts';
 import { EmpirePanel, FleetsPanel, Replay, Report, SectorPanel, sectorName } from './panels.tsx';
 import { InstallHint } from './InstallHint.tsx';
+import { IdleTiles, SectorCard } from './MapDock.tsx';
 import { usePwa, STORAGE_TEXT } from './pwa.ts';
 import { SystemScreen } from './screens/SystemScreen.tsx';
 import { Overview } from './screens/Overview.tsx';
@@ -64,8 +65,6 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
   const host = useRef<HTMLDivElement | null>(null);
   const map = useRef<MapView | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
-  /** The strip about a sector waits until the player has pointed at one. */
-  const [pointed, setPointed] = useState(false);
   const [mode, setMode] = useState<Mode>('Map');
   const [overlays, setOverlays] = useState(() => new Set<LayerName>(['names', 'territory']));
   const [sheet, setSheet] = useState<'none' | 'sector' | 'menu' | 'view'>('none');
@@ -106,7 +105,6 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
     setPlaying(false);
     setToast('');
     const f = force === null ? undefined : game.fleets.get(force);
-    setPointed(true);
     if (!f) { setSelected(cell); return; }
     if (aim === 'terraform') { setTerraformAt(cell); return; }
     // a task force with its orders keeps them until a new destination is asked for
@@ -118,7 +116,9 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
     map.current = view;
     (window as unknown as { __map?: MapView }).__map = view;
     void view.init();
-    return () => view.destroy();
+    const rail = () => { const el = document.querySelector('.game:not(.phone) .rail'); view.inset(el ? el.getBoundingClientRect().width + 10 : 0); };
+    rail(); addEventListener('resize', rail);
+    return () => { removeEventListener('resize', rail); view.destroy(); };
   }, []);
 
   // a new turn starts its replay from the first change; a new game looks at the new capital
@@ -165,7 +165,7 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
   const openSystem = (cell: number) => { setSystem(cell); setSheet('none'); setSelected(cell); };
   const openScreen = (s: ScreenName) => { closeAll(); setTalkTo(undefined); setScreen(s); };
   const talk = (id?: number) => { closeAll(); setTalkTo(id); setScreen('diplomacy'); };
-  const show = (cell: number) => { closeAll(); setPointed(true); setSelected(cell); map.current?.center(cell); };
+  const show = (cell: number) => { closeAll(); setSelected(cell); map.current?.center(cell); };
   /** The game is over for this player: won, lost or left. */
   const finished = !!ending && (ending.dead || ending.retired || !!ending.winner && ending.winner.turn >= game.empire.turn - 1);
 
@@ -174,6 +174,7 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
   // the full screens hide the map entirely, so it need not be redrawn under them
   const mapHidden = system !== null || !!snap.battle || snap.attacks.length > 0 || (screen !== null && screen !== 'standing' && screen !== 'treasury' && screen !== 'cheats' && !(screen === 'forces' && !phone));
   useEffect(() => { const m = map.current; if (m) { m.covered = mapHidden; if (!mapHidden) m.invalidate(); } }, [mapHidden]);
+  useEffect(() => { const el = document.querySelector('.game:not(.phone) .rail'); map.current?.inset(el ? el.getBoundingClientRect().width + 10 : 0); }, [layout]);
   const pushed = useRef(false);
   const back = useRef(() => {});
   back.current = () => {
@@ -247,7 +248,7 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
     && (screen === null || screen === 'overview' || screen === 'forces' || screen === 'technology' || screen === 'diplomacy' || screen === 'intelligence' || screen === 'summary');
   const here = sheet === 'menu' || screen === 'intelligence' || screen === 'summary' ? 'menu' : screen === 'overview' || screen === 'forces' ? 'empire' : screen ?? 'map';
   const bar = (key: string) => {
-    if (key === 'map') { closeAll(); setPointed(false); }
+    if (key === 'map') { closeAll(); }
     else if (key === 'menu') { const open = sheet === 'menu'; closeAll(); setSheet(open ? 'none' : 'menu'); }
     else openScreen(key === 'empire' ? 'overview' : key as ScreenName);
   };
@@ -262,7 +263,7 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
   const saveNote = snap.storage !== 'memory' || snap.practice || cloud.state === 'looking' ? null
     : cloud.error ? 'Not saved' : e.turn > 1 ? null : inCloud ? 'Saved to claude.ai' : 'Not saved';
   const stat = (label: string, value: unknown) => <div className="stat">{label}<b>{value}</b></div>;
-  const endButton = <button className="btn pri big end" disabled={snap.busy} onClick={endTurn} data-testid="end-turn">{snap.busy ? 'Resolving…' : n ? `End turn · ${n} to decide` : 'End turn'}</button>;
+  const endButton = <button className="btn pri big end" disabled={snap.busy} onClick={endTurn} data-testid="end-turn">{snap.busy ? 'Resolving…' : upright ? <><b>End turn</b>{n ? <small>{n} to decide</small> : null}</> : n ? `End turn · ${n} to decide` : 'End turn'}</button>;
   const replay = hidden ? null : <Replay game={game} events={events} at={at} playing={playing} canPlay={!reduced} wide={!phone} onHide={phone ? () => { setPlaying(false); setHidden(true); } : undefined} onAt={goTo} onPlay={() => { if (!playing) goTo(at >= events.length - 1 ? 0 : at); setPlaying(!playing); }} />;
   const selectedSystem = selected === null ? undefined : game.systems.get(selected);
   const switcher = (short: boolean) => (
@@ -290,15 +291,20 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
     : mode === 'Economic' || mode === 'Map' && !phone && game.routes.length ? <div className="legend"><span className="chip"><i className="key short" />Route from your space</span><span className="chip"><i className="key medium" />From another&apos;s</span></div> : null;
 
   return (
-    <div className={`app game ${layout} skin-${me.skin} ${force !== null ? 'forcing' : ''} ${barShown ? 'barred' : ''}`} data-testid="game" data-turn={e.turn} data-fleets={game.fleets.size} data-map-hash={snap.mapHash} data-state-hash={snap.stateHash} data-saved-turn={snap.savedTurn} data-busy={snap.busy ? 'yes' : 'no'} data-decisions={n} data-seed={snap.seed}>
+    <div className={`app game ${layout} ${upright ? 'float' : ''} skin-${me.skin} ${force !== null ? 'forcing' : ''} ${barShown ? 'barred' : ''}`} data-testid="game" data-turn={e.turn} data-fleets={game.fleets.size} data-map-hash={snap.mapHash} data-state-hash={snap.stateHash} data-saved-turn={snap.savedTurn} data-busy={snap.busy ? 'yes' : 'no'} data-decisions={n} data-seed={snap.seed}>
       <header className="top">
         <img className="ins" src={insigniaUrl(me.insignia)} alt={me.name} width={phone ? 36 : 44} height={phone ? 36 : 44} />
-        {phone ? stat('Turn', e.turn) : <div className="brand"><h1>{me.short}</h1><span className="note">Turn {e.turn}</span></div>}
+        {upright ? <div className="brand"><h1>Turn {e.turn}</h1><span className="note">{me.short}</span></div> : phone ? stat('Turn', e.turn) : <div className="brand"><h1>{me.short}</h1><span className="note">Turn {e.turn}</span></div>}
+        {upright ? <span className="grow" /> : null}
         <button className="stat money" aria-label={`Treasury: ${e.credits} credits`} onClick={() => { closeAll(); setScreen('treasury'); }}>Credits<b>{e.credits.toLocaleString('en-US')} <small className={e.perTurn < 0 ? 'bad' : 'ok'}>{e.perTurn >= 0 ? '+' : ''}{e.perTurn}</small></b></button>
         {stat('Research', <>{e.research}<small>/turn</small></>)}
-        <span className="grow" />
-        {upright && goal ? <button className="stat victory" data-testid="goal" aria-label={standing.headline} onClick={() => { closeAll(); setScreen('standing'); }}>
-          {won.length ? <>People · systems<b>{won.map(b => `${b.now}%`).join(' · ')}</b></> : <>Enemies<b>{standing.headline.replace(/^.*?: /, '')}</b></>}</button> : null}
+        {upright ? null : <span className="grow" />}
+        {upright && goal ? <button className="victory" data-testid="goal" aria-label={standing.headline} onClick={() => { closeAll(); setScreen('standing'); }}>
+          {won.length ? <>
+            <span>Victory</span>
+            <span className="track" aria-hidden="true"><i style={{ width: `${Math.min(100, won[0].now)}%` }} /><u style={{ left: `${won[0].goal}%` }} /></span>
+            <span>{won.map(b => `${b.now}%`).join(' · ')} of {won[0].goal}%</span>
+          </> : <span>{standing.headline}</span>}</button> : null}
         {layout === 'desk' ? <nav aria-label="Screens"><button className="btn on" aria-current="page">Map</button>{switcher(false)}</nav> : null}
         {upright ? null : <button className="btn" aria-label="Menu" aria-expanded={sheet === 'menu'} onClick={() => setSheet(sheet === 'menu' ? 'none' : 'menu')}>&#9776;</button>}
       </header>
@@ -334,10 +340,16 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
           {pwa.update ? <button className="btn toast" onClick={pwa.update}>A new version is ready: reload</button> : null}
           <div className="dock">
             {force === null ? replay : null}
-            {phone && force === null ? <>
-              {!upright || pointed ? <button className="btn peek" onClick={() => setSheet(sheet === 'sector' ? 'none' : 'sector')} aria-expanded={sheet === 'sector'}>
+            {phone && force === null ? upright ? <>
+              {replay && events.length ? null : <IdleTiles game={game} onPick={openForce} />}
+              <div className="dock-row">
+                <SectorCard game={game} cell={selected} open={sheet === 'sector'} onToggle={() => setSheet(sheet === 'sector' ? 'none' : 'sector')} />
+                {endButton}
+              </div>
+            </> : <>
+              <button className="btn peek" onClick={() => setSheet(sheet === 'sector' ? 'none' : 'sector')} aria-expanded={sheet === 'sector'}>
                 <span className="grow">{selected === null ? 'Empire and task forces' : selectedSystem?.vis === 0 ? 'Unexplored star' : sectorName(game, selected)}{selectedSystem?.mine ? ` · pop ${selectedSystem.pop}/${selectedSystem.mine.max} · ${selectedSystem.mine.morale}` : ''}</span><span aria-hidden="true">{sheet === 'sector' ? '▼' : '▲'}</span>
-              </button> : null}
+              </button>
               {endButton}
             </> : null}
           </div>

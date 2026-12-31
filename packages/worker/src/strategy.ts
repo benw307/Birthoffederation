@@ -238,7 +238,7 @@ export function contactView(S: State, viewer: number, p: Power): ContactView | n
     warWhy: !legal(S, viewer, { t: 'war', to: p }) ? (s === WAR ? 'You are already at war.' : s === MEMBERSHIP ? 'They are your member.' : 'There is no one to declare war on.') : null,
     warNote: warNote(S, viewer, p),
     pending: S.proposals.filter(q => q.from === viewer && q.to === p).map(q => ({ kind: q.kind, label: kindLabel(q.kind), terms: termsText(S, viewer, { terms: q }) })),
-    incoming: S.proposals.filter(q => q.to === viewer && q.from === p).map(q => ({ id: q.id, label: q.kind === 'request' ? 'They demand something of you' : q.kind === 'membership' && q.from >= NE ? 'They ask to join you' : `They offer ${kindLabel(q.kind).toLowerCase()}`, terms: termsText(S, viewer, { terms: q }), means: KINDS[q.kind]?.means ?? '', can: impossible(S, q) === null }))
+    incoming: S.proposals.filter(q => q.to === viewer && q.from === p).map(q => ({ id: q.id, kind: q.kind, label: q.kind === 'request' ? 'They demand something of you' : q.kind === 'membership' && q.from >= NE ? 'They ask to join you' : `They offer ${kindLabel(q.kind).toLowerCase()}`, terms: termsText(S, viewer, { terms: q }), means: KINDS[q.kind]?.means ?? '', can: impossible(S, q) === null }))
   };
 }
 

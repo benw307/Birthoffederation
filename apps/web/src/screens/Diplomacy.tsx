@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { client, useQuery } from '../client.ts';
 import { insigniaUrl } from '../art.ts';
+import { Portrait, useSkin } from './Portrait.tsx';
 import { Screen, Confirm, signed } from './common.tsx';
 import ui from '../../../../packages/data/ui.json' with { type: 'json' };
 import type { Action, Contact, ContactView, DiploView, LogLine, OfferKind } from '../../../../packages/worker/src/protocol.ts';
@@ -90,27 +91,25 @@ function Detail({ id, rev, onBack, onClose, onShow, beside }: { beside?: boolean
   const [error, setError] = useState('');
   const act = (a: Action) => client.act(a).then(e => { setError(e ?? ''); return e; });
   const c = v?.contact;
+  const skin = useSkin(id), theirs = skin ? `skin-${skin}` : '';
   const body = <>
       {!v || !c ? <p className="dim">Loading…</p> : <div className="rows">
-        {beside ? <div><h2>{c.name}</h2><span className="note">{c.relation}</span></div> : null}
         {error ? <p className="alert bad" role="alert">{error}</p> : null}
-        <div className="panel">
-          <div className="row"><img className="ins" src={insigniaUrl(c.insignia)} alt="" width={48} height={48} />
-            <div className="grow">{c.alive ? <Sympathy value={c.sympathy} word={c.word} label="What they think of you" /> : <b>{c.relation}</b>}</div></div>
-          {v.warPending ? <p className="alert bad">War is declared. It takes effect when you end the turn.</p> : null}
-          {v.warPending
-            ? <button className="btn" data-testid="war-undo" onClick={() => void act({ a: 'withdraw', to: id, kind: 'war' })}>Take back the declaration</button>
-            : v.warWhy ? <p className="note">{v.warWhy}</p>
-              : <button className="btn warbtn" data-testid="declare-war" onClick={() => setWar(true)}>&#9876; Declare war</button>}
-        </div>
+        <Portrait v={v} id={id} />
+        {tab === 'Active' && v.incoming.length ? <Incoming v={v} act={act} /> : null}
+        {v.warPending ? <p className="alert bad">War is declared. It takes effect when you end the turn.</p> : null}
+        {v.warPending
+          ? <button className="btn" data-testid="war-undo" onClick={() => void act({ a: 'withdraw', to: id, kind: 'war' })}>Take back the declaration</button>
+          : v.warWhy ? <p className="note">{v.warWhy}</p>
+            : <button className="btn warbtn" data-testid="declare-war" onClick={() => setWar(true)}>&#9876; Declare war</button>}
         <div className="tabs" role="tablist">{TABS.map(t => <button key={t} role="tab" aria-selected={t === tab} className={`btn ${t === tab ? 'on' : ''}`} onClick={() => setTab(t)}>{t}</button>)}</div>
         {tab === 'Active' ? <Active v={v} act={act} /> : tab === 'Propose' ? <Propose key={id} v={v} act={act} /> : tab === 'Event' ? <Events list={v.events} /> : <RaceDetail v={v} onShow={onShow} />}
       </div>}
       {war && v ? <Confirm text={`Declare war on the ${v.contact.name}? ${v.warNote.join(' ')}`} yes="Declare war" onNo={() => setWar(false)} onYes={() => { setWar(false); void act({ a: 'war', to: id }); }} /> : null}
   </>;
-  if (beside) return <div className="detail" data-testid="diplo-detail">{body}</div>;
+  if (beside) return <div className={`detail onscreen ${theirs}`} data-testid="diplo-detail">{body}</div>;
   return (
-    <Screen id="diplomacy" title={c?.name ?? 'Diplomacy'} sub={c?.relation} onClose={onClose}
+    <Screen id="diplomacy" title={c?.name ?? 'Diplomacy'} sub={c?.relation} onClose={onClose} className={`onscreen ${theirs}`}
       tools={<button className="btn" data-testid="diplo-back" onClick={onBack}>All powers</button>}>
       {body}
     </Screen>
@@ -119,17 +118,25 @@ function Detail({ id, rev, onBack, onClose, onShow, beside }: { beside?: boolean
 
 type Act = (a: Action) => Promise<string | undefined>;
 
-function Active({ v, act }: { v: ContactView; act: Act }) {
-  const id = v.contact.id;
+/** What they have asked of you, answered in their own colours. */
+function Incoming({ v, act }: { v: ContactView; act: Act }) {
   return (
     <>
-      {v.incoming.map(q => <div className="panel" key={q.id} data-testid="incoming">
+      {v.incoming.map(q => <div className="answers" key={q.id} data-testid="incoming">
         <h3>{q.label}</h3>
         <p className="small">{[q.terms, q.means].filter(Boolean).join('. ')}</p>
         {v.warPending ? <p className="note">You are declaring war on them, so this cannot be accepted.</p> : null}
         <div className="two"><button className="btn pri" disabled={!q.can || v.warPending} onClick={() => void act({ a: 'reply', id: q.id, accept: true })}>Accept</button>
           <button className="btn" onClick={() => void act({ a: 'reply', id: q.id, accept: false })}>Refuse</button></div>
       </div>)}
+    </>
+  );
+}
+
+function Active({ v, act }: { v: ContactView; act: Act }) {
+  const id = v.contact.id;
+  return (
+    <>
       {v.pending.length || v.giftPending ? <div className="panel">
         <h2>Sent this turn</h2>
         <p className="note">They answer when you end the turn.</p>

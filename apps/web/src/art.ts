@@ -43,3 +43,14 @@ export function worldArt(system: string, list: { type: string }[], k: number, se
 }
 export const shipyardUrl = (art: string) => shipyards.get(art) ?? shipyards.get(`${art}_i`);
 export const starUrl = (name: string) => stars.get(name) ?? stars.get('star4')!;
+
+/** The ship and homeworld that stand for an empire when it is spoken to, by its skin. */
+const COURT: Record<string, [ship: string, system: string, types: string[], k: number]> = {
+  fed: ['fed_command_ship_iii', 'Sol', Array(10).fill('terran'), 2], kli: ['kling_command_ship_iii', "Qo'noS", ['jungle'], 0],
+  rom: ['rom_command_ship_iii', 'Romulus', ['terran'], 0], car: ['card_command_ship_iii', 'Cardassia', ['desert'], 0],
+  fer: ['ferengi_marauder_ii', 'Ferenginar', ['oceanic'], 0]
+};
+export const court = (skin: string) => {
+  const [ship, system, types, k] = COURT[skin] ?? COURT.fed;
+  return { ship: shipUrl(ship), world: worldArt(system, types.map(type => ({ type })), k).url };
+};

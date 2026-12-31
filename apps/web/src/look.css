@@ -93,3 +93,99 @@
 .screen.world .screen-body{padding-top:calc(78px + env(safe-area-inset-top));scroll-padding-top:calc(70px + env(safe-area-inset-top))}
 .screen.world .hero-world>.globe.big{top:-64px}
 .screen.world .btn.close{background:color-mix(in srgb,var(--bg) 70%,transparent)}
+
+/* ---------- the map: floating controls ---------- */
+.game.float{position:relative}
+.game.float .top{position:absolute;left:0;right:0;top:0;z-index:5;flex-wrap:wrap;gap:4px 14px;min-height:0;border:0;background:linear-gradient(var(--bg) 35%,color-mix(in srgb,var(--bg) 70%,transparent) 75%,transparent);text-shadow:0 1px 6px #000;pointer-events:none;padding-bottom:14px}
+.game.float .top:after{display:none}
+.game.float .top>*{pointer-events:auto}
+.game.float .top .brand h1{font-size:1.25rem}
+.game.float .top .stat{text-align:right;align-items:flex-end}
+.victory{flex-basis:100%;display:flex;align-items:center;gap:8px;min-height:44px;margin:-6px 0 -10px;padding:0;background:none;border:0;color:var(--dim);font:inherit;font-size:.75rem;cursor:pointer}
+.victory .track{flex:1;height:3px;border-radius:2px;background:#ffffff26;position:relative}
+.victory .track i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--accent);box-shadow:0 0 8px var(--accent)}
+.victory .track u{position:absolute;top:-4px;height:11px;width:2px;background:var(--pri)}
+.game.float .tools{top:calc(env(safe-area-inset-top) + 100px)}
+.game.float .zoom{top:calc(env(safe-area-inset-top) + 100px)}
+.game.float .backup{top:calc(env(safe-area-inset-top) + 154px)}
+.game.float .stage:after{display:none}
+.zoom .btn{border-radius:50%;width:44px;padding:0;background:color-mix(in srgb,var(--bg) 70%,transparent)}
+.game.float .dock{background:linear-gradient(transparent,color-mix(in srgb,var(--bg) 85%,transparent) 45%);gap:6px}
+.tiles-row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.tiles-row::-webkit-scrollbar{display:none}
+.tf{flex:1 0 46%;max-width:100%;min-width:0;display:flex;align-items:center;gap:6px;min-height:54px;padding:2px 12px 2px 4px;text-align:left;font:inherit;color:inherit;border:1px solid #ffffff24;border-radius:14px;background:color-mix(in srgb,var(--solid) 88%,transparent)}
+.tf img{width:52px;height:44px;object-fit:contain;flex:none;filter:drop-shadow(0 4px 8px #000)}
+.tf span{min-width:0}
+.tf b{display:block;font-size:.8125rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tf small{font-size:.75rem;color:#ffbe73;white-space:nowrap}
+.dock-row{display:flex;gap:6px;align-items:stretch}
+.card-world{position:relative;overflow:hidden;flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:88px;padding:8px 10px;text-align:left;font:inherit;color:inherit;border:1px solid color-mix(in srgb,var(--accent) 24%,transparent);border-radius:26px 8px 8px 26px;background:linear-gradient(100deg,color-mix(in srgb,var(--solid) 55%,transparent),var(--solid) 40%);box-shadow:0 10px 30px #000a;font-size:.8125rem}
+.card-world .grow{position:relative;display:flex;flex-direction:column;gap:2px}
+.card-world .world-name{font-size:1.375rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card-world em{font-style:normal}.card-world em.ok{color:#7fe8ae}.card-world em.bad{color:#ff9d94}
+.card-world .globe.edge{margin:-12px 0 -12px -58px}
+.card-world .edge-ins{width:52px;height:52px;object-fit:contain;flex:none}
+.game.float .dock .btn.end{flex:none;width:112px;min-height:88px;flex-direction:column;gap:2px;border-radius:8px 26px 26px 8px;padding:4px 8px}
+.btn.end small{font-size:.75rem;font-weight:650}
+.game.float .bottombar .btn{background:none;border:0;box-shadow:none;clip-path:none;color:var(--dim);position:relative}
+.game.float .bottombar .btn.on{color:var(--text)}
+.game.float .bottombar .btn.on:before{content:"";position:absolute;top:0;left:50%;margin-left:-17px;width:34px;height:3px;border-radius:0 0 3px 3px;background:var(--pri);box-shadow:0 0 14px 2px color-mix(in srgb,var(--pri) 55%,transparent)}
+
+/* a tablet or a computer: the side panel floats over the map */
+.game:not(.phone) .mm{position:relative}
+.game:not(.phone) .rail{position:absolute;right:10px;top:10px;bottom:10px;z-index:5;border:1px solid color-mix(in srgb,var(--accent) 22%,transparent);border-radius:30px 12px 12px 12px;background:color-mix(in srgb,var(--bg) 80%,transparent);box-shadow:0 20px 60px #000a;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.game:not(.phone) .zoom{right:calc(clamp(300px,30vw,390px) + 22px)}
+.game:not(.phone) .tools{right:calc(clamp(300px,30vw,390px) + 76px)}
+.game:not(.phone) .backup{right:calc(clamp(300px,30vw,390px) + 76px)}
+.game:not(.phone) .dock{right:calc(clamp(300px,30vw,390px) + 10px)}
+.game:not(.phone) .toast{left:calc(50% - clamp(150px,15vw,195px))}
+.game:not(.phone) .legend{margin-top:0}
+
+/* ---------- on screen: the other side takes over the look ---------- */
+.screen.onscreen{background:var(--sky,var(--bg));color:var(--text)}
+.screen.onscreen .screen-head{background:none;border:0}
+.screen.onscreen .screen-head h1,.screen.onscreen .screen-head .note{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.screen.onscreen .screen-head{position:absolute;left:0;right:0;top:0;z-index:3;justify-content:space-between;pointer-events:none}
+.screen.onscreen .screen-head>*{pointer-events:auto;margin-left:auto}
+.screen.onscreen .screen-body{padding-top:env(safe-area-inset-top)}
+.detail.onscreen{color:var(--text);border-radius:22px;background:var(--sky,var(--bg));padding:0 14px 14px}
+.portrait{position:relative;flex:none;isolation:isolate;text-align:left;padding-top:14px}
+.portrait .sky{position:absolute;z-index:-1;inset:0 -14px;overflow:hidden;-webkit-mask:linear-gradient(#000 45%,transparent 88%);mask:linear-gradient(#000 45%,transparent 88%)}
+.portrait .horizon{position:absolute;left:calc(50% - 250px);top:112px}
+.portrait.minor .horizon{left:calc(50% - 40px);top:70px}
+.portrait .flagship{position:absolute;right:-12px;top:100px;width:min(230px,58%);height:110px;object-fit:contain;filter:drop-shadow(0 18px 22px #000b)}
+.portrait .emblem{display:block;margin:0 auto;width:118px;height:118px;object-fit:contain;filter:drop-shadow(0 0 26px color-mix(in srgb,var(--accent) 60%,transparent))}
+.portrait.minor .emblem{width:92px;height:92px}
+.screen.onscreen .portrait h2.who,.portrait h2.who{display:block;margin:96px 0 0;font-size:1.9rem;line-height:1.1;color:var(--text);text-transform:none;letter-spacing:0;text-shadow:0 2px 12px #000}
+.portrait h2.who:after,.portrait h2.who:before{display:none}
+.portrait.minor h2.who{margin-top:60px}
+.skin-rom .portrait h2.who{font-weight:300;letter-spacing:.2em;text-transform:uppercase;font-size:1.6rem}
+.skin-kli .portrait h2.who{font-weight:900;text-transform:uppercase;transform:skewX(-9deg);transform-origin:left bottom}
+.skin-fed .portrait h2.who{font-weight:750;letter-spacing:.08em;text-transform:uppercase;font-size:1.7rem}
+.skin-fer .portrait h2.who{font-family:Caladea,Georgia,serif}
+.skin-car .portrait h2.who{font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:1.6rem}
+.portrait .standing{margin:3px 0 0;color:var(--dim);font-size:.8125rem;text-shadow:0 1px 8px #000}
+.portrait q{display:block;margin:12px 0 22px;font-size:1.3rem;font-weight:550;line-height:1.28;text-wrap:balance;text-shadow:0 2px 12px #000}
+.portrait .mood{position:relative;height:4px;border-radius:2px;background:linear-gradient(90deg,#e2473a,#8c5a4a 28%,#6a7a72 50%,#4a9c80 75%,#7ff5c4)}
+.portrait .mood i{position:absolute;top:-7px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--text);box-shadow:0 0 0 4px var(--bg),0 0 18px var(--accent)}
+.portrait .scale{display:flex;justify-content:space-between;gap:8px;margin-top:11px;font-size:.75rem;color:var(--dim)}
+.portrait .scale b{color:var(--text);font-size:.8125rem}
+.answers{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:4px 20px 4px 20px;background:color-mix(in srgb,var(--accent) 12%,color-mix(in srgb,var(--bg) 85%,transparent));border:1px solid color-mix(in srgb,var(--accent) 40%,transparent)}
+.answers h3{margin:0;font-size:1.05rem}.answers p{margin:0}
+.skin-kli .answers{border-radius:0}
+.onscreen .btn.warbtn{align-self:stretch}
+.screen.onscreen .screen-head .sub,.screen.onscreen .screen-head p,.screen.onscreen .screen-head>div{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.screen.onscreen .screen-head [data-testid=diplo-back]{order:-1;margin:0 auto 0 0;background:color-mix(in srgb,var(--bg) 65%,transparent)}
+.screen.onscreen .btn.close{background:color-mix(in srgb,var(--bg) 65%,transparent)}
+.screen.onscreen .portrait{padding-top:58px}
+.screen.onscreen .portrait h2.who{margin-top:74px}
+.screen.onscreen .portrait .horizon{top:150px}.screen.onscreen .portrait .flagship{top:138px}
+/* a phone on its side: the emblem sits beside the words */
+@media (max-height:500px){
+  .screen.onscreen .portrait{padding-top:8px}
+  .screen.onscreen .portrait .emblem{position:absolute;right:64px;top:64px;width:84px;height:84px}
+  .screen.onscreen .portrait .flagship{display:none}
+  .screen.onscreen .portrait .horizon{top:40px;left:45%}
+  .screen.onscreen .portrait h2.who{margin-top:52px}
+  .screen.onscreen .portrait q{margin:8px 0 14px;font-size:1.1rem}
+}

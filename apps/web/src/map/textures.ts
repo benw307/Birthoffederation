@@ -29,25 +29,25 @@ export class Textures {
     return t;
   }
 
-  /** 96 pixels square: the star in the middle third, its glow around it. */
+  /** 96 pixels square: a bright point with four rays in a glow of its colour; the odd ones keep their own picture. */
   star(type: string): Texture {
     const color = SUNS[type];
-    return this.make(`star:${type}`, 96, 96, starUrl(color ? 'star4' : type.toLowerCase()), (g, image) => {
+    return this.make(`star:${type}`, 96, 96, color ? undefined : starUrl(type.toLowerCase()), (g, image) => {
       const glow = g.createRadialGradient(48, 48, 0, 48, 48, 48), c = color ?? '#8fb4ff';
-      glow.addColorStop(0, c + 'aa'); glow.addColorStop(0.35, c + '44'); glow.addColorStop(1, c + '00');
+      glow.addColorStop(0, c + 'dd'); glow.addColorStop(0.2, c + '77'); glow.addColorStop(0.55, c + '1c'); glow.addColorStop(1, c + '00');
       g.fillStyle = glow; g.fillRect(0, 0, 96, 96);
-      if (!image) return;
-      if (!color) { g.drawImage(image, 24, 24, 48, 48); return; }
-      g.save();
-      g.beginPath(); g.arc(48, 48, 19, 0, 7); g.clip();
-      g.drawImage(image, 24, 24, 48, 48);
-      g.globalCompositeOperation = 'multiply';
-      g.fillStyle = color; g.fillRect(24, 24, 48, 48);
+      if (!color) { if (image) g.drawImage(image, 24, 24, 48, 48); return; }
+      g.globalCompositeOperation = 'lighter';
+      for (const flat of [true, false]) {
+        const ray = g.createLinearGradient(flat ? 8 : 48, flat ? 48 : 8, flat ? 88 : 48, flat ? 48 : 88);
+        ray.addColorStop(0, c + '00'); ray.addColorStop(0.5, '#ffffff'); ray.addColorStop(1, c + '00');
+        g.fillStyle = ray;
+        g.fillRect(flat ? 8 : 46.5, flat ? 46.5 : 8, flat ? 80 : 3, flat ? 3 : 80);
+      }
+      const core = g.createRadialGradient(48, 48, 0, 48, 48, 15);
+      core.addColorStop(0, '#ffffff'); core.addColorStop(0.45, '#ffffffee'); core.addColorStop(0.7, c + 'aa'); core.addColorStop(1, c + '00');
+      g.fillStyle = core; g.fillRect(28, 28, 40, 40);
       g.globalCompositeOperation = 'source-over';
-      const shine = g.createRadialGradient(42, 42, 0, 42, 42, 14);
-      shine.addColorStop(0, '#ffffffaa'); shine.addColorStop(1, '#ffffff00');
-      g.fillStyle = shine; g.fillRect(24, 24, 48, 48);
-      g.restore();
     });
   }
   badge(insignia: string): Texture {
