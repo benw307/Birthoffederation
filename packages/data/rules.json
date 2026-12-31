@@ -48,7 +48,7 @@
     "minorRaces": { "None": 0, "Few": 10, "Some": 20, "Many": 30 },
     "levels": {
       "Beginning": { "tech": 1, "systems": 1 },
-      "Early": { "tech": 2, "systems": 1, "developed": true, "edge": { "FEDERATION": { "minorRegard": -13 }, "ROMULANS": { "industryPct": -2 }, "KLINGONS": { "industryPct": -11 }, "CARDASSIANS": { "industryPct": -3 }, "FERENGI": { "creditsPct": 26 } } },
+      "Early": { "tech": 2, "systems": 1, "developed": true, "edge": { "FEDERATION": { "minorRegard": -25 }, "ROMULANS": { "industryPct": -2 }, "KLINGONS": { "industryPct": -11 }, "CARDASSIANS": { "industryPct": -3 }, "FERENGI": { "creditsPct": 30 } } },
       "Developed": { "tech": 3, "systems": 2, "races": 1, "developed": true, "edge": { "FEDERATION": { "minorRegard": -36 }, "ROMULANS": { "minorRegard": 62 }, "KLINGONS": { "minorRegard": 12 }, "CARDASSIANS": { "minorRegard": -2 }, "FERENGI": { "minorRegard": -20 } } },
       "Expanded": { "tech": 5, "systems": 4, "races": 2, "developed": true, "credits": 5000, "edge": { "FEDERATION": { "minorRegard": -41 }, "ROMULANS": { "minorRegard": 90 }, "KLINGONS": { "minorRegard": 50 }, "CARDASSIANS": { "minorRegard": 52 }, "FERENGI": { "minorRegard": -72 } } },
       "Advanced": { "tech": 8, "systems": 6, "races": 3, "developed": true, "credits": 5000, "extraShip": true, "moreShips": [3, 3, 4], "outposts": 2, "edge": { "FEDERATION": { "minorRegard": -41 }, "ROMULANS": { "minorRegard": 100 }, "KLINGONS": { "minorRegard": -6 }, "CARDASSIANS": { "minorRegard": 62 }, "FERENGI": { "minorRegard": -42 } } }

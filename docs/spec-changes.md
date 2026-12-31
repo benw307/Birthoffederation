@@ -104,3 +104,7 @@ The owner attached the 1999 manual; notes are in `docs/manual-notes.md`.
 - **Starving a capital** to nothing costs the same morale as losing it in battle.
 - **Task force size (owner's decision):** 30 ships, was 12.
 - **Balance by period (owner's ranking):** Klingon industry +68%, Ferengi credits +13%. Developed, Expanded and Advanced also change how warmly minor races regard each empire (`edge` in packages/data/rules.json), because membership decides those games.
+- **Young colonies (owner's decision to fix):** a world's people never grow past what its farms can feed, and a farm completed while food is short is staffed at once.
+- **A broken rival is finished off (computer behaviour):** after turn 100, an empire down to 2% or less and four times weaker is offered no peace, and may be declared on even with another war in hand. Without this it could be left alone for good.
+- **Early level balance (owner's ranking):** after the changes above the default level needed its own adjustment (`edge` on Early in packages/data/rules.json): Federation minor-race head start a further -25, Klingon industry -11, Romulan -2, Cardassian -3, Ferengi credits +30.
+- **New look (owner approved the mock-ups):** the system screen is built around the world (`Globe`), the map draws territory as smooth regions with empire names and floating controls, diplomacy takes on the other side's colours, and battle opens face to face.

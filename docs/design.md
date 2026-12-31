@@ -137,6 +137,13 @@ The 1999 game slowed down from AI path searches per fleet across every sector (t
 - **Look:** a dark starfield and rounded console panels inspired by the setting, with one accent theme per empire as in the 1999 game. Everything is drawn in CSS and SVG, with no art copied from the shows or the 1999 game.
 - **Art:** ship, station, planet, star and insignia art comes from `assets/botf2`. Race portraits, building icons and sound effects need to be newly made; until then, show simple drawn icons.
 
+### Look
+
+- Planets are painted on the CPU from their flat pictures (`globe.ts`), a slice at a time, and cached.
+- Map territory is traced from a blurred field of who holds each sector (`map/territory.ts`), only when holdings change. Each power keeps its own dash pattern, so ownership never depends on colour alone. The border glow and running light are left out while the map is dragged.
+- A phone held upright floats the header and dock over a full-screen map; wider screens keep the side panel beside it, so nothing is drawn unseen.
+- Rules that only change the look live in `look.css`, after `styles.css`.
+
 ## Saves
 
 - **Format:** `{ format, version, rulesHash, state, player, pending, holds, locks, war, attacks, practice }` (and, when present, the screen's `numbers`, `notices`, `toldIdle`, `news`, `history`, `goal`, `steps`, `contacts`, `scores`, `cheated` and `retired`) as JSON, gzipped with CompressionStream: the start of the turn, the orders given in it, task forces told to hold, locked research sliders, and a battle under way. The exported file is JSON wrapping those bytes as base64.
