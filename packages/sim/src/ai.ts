@@ -435,12 +435,16 @@ export function aiOrders(S: State, e: number, stats: AiStats = { evaluations: 0 
     // a new war draws allies in, so nothing more is said to empires this turn
     if (declared) break;
     const s = status(S, e, o.id), r = regard(S, e, o.id), theirs = seenStrength(o.id), deal = rel(S, e, o.id)!;
-    if (s === WAR) { if (power * 100 < theirs * D.peaceRatioPct || r > 450) propose(o.id, 'ceaseFire'); continue; }
+    // a broken empire is finished off: no peace is offered it, and war is declared on it even with another in hand,
+    // else it can be left alone for good
+    const broken = S.turn > 100 && knownShare(S, e, o.id) <= 2 && power > theirs * 4;
+    if (s === WAR) { if (!broken && (power * 100 < theirs * D.peaceRatioPct || r > 450)) propose(o.id, 'ceaseFire'); continue; }
     // one war at a time, and a treaty or cease-fire is honoured while it runs
     // a mortal enemy or a rival close to winning is fought at lower odds, whatever it thinks of us
     const fated = isMortal(S, e, o.id) || (S.setup.victory === 'Domination' && knownShare(S, e, o.id) >= A.threatPct);
-    if (S.turn > D.firstWarTurn && (posture !== 'expand' || fated) && left > 0 && s < AFFILIATION && !others.some(x => status(S, e, x.id) === WAR) && deal.until < S.turn
-      && power * 100 > theirs * (fated ? A.mortalWarRatioPct : D.warRatioPct) && (r < 520 || posture === 'closeOut' || fated) && rand(10) === 0) {
+    if (S.turn > D.firstWarTurn && left > 0 && s < AFFILIATION && deal.until < S.turn && (broken
+      || (posture !== 'expand' || fated) && !others.some(x => status(S, e, x.id) === WAR)
+      && power * 100 > theirs * (fated ? A.mortalWarRatioPct : D.warRatioPct) && (r < 520 || posture === 'closeOut' || fated)) && rand(10) === 0) {
       if (push({ t: 'war', to: o.id })) { declared = true; continue; }
     }
     // a partner is asked to join against the enemy

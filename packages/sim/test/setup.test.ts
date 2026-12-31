@@ -166,7 +166,8 @@ test('a won game stands still until a player plays on', () => {
 
 test('Federation gifts and treaty payments count for more, and minor races start warmer', () => {
   const S = small();
-  assert.strictEqual(regard(S, NE, 0) - regard(S, NE, 1), 57);
+  // the default start level trims the Federation's head start by 13 to balance the empires
+  assert.strictEqual(regard(S, NE, 0) - regard(S, NE, 1), 44);
   for (const e of [0, 1]) { relMake(S, e, NE); relMake(S, e, 4); give(S, e, NE, 200); give(S, e, 4, 200); }
   assert.deepStrictEqual([S.rel[`0:${NE}`].gift, S.rel[`1:${NE}`].gift], [12, 10]);
   assert.strictEqual(regard(S, 4, 0) - R.diplomacy.startRegard, Math.floor((regard(S, 4, 1) - R.diplomacy.startRegard) * 125 / 100));
