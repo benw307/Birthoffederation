@@ -53,10 +53,9 @@ export class Scene3D {
   /** Throws where there is no WebGL; the caller then draws the 2D view. */
   constructor(o: SceneOptions) {
     this.o = o;
-    this.renderer = new THREE.WebGLRenderer({ canvas: o.canvas, antialias: true });
+    this.renderer = new THREE.WebGLRenderer({ canvas: o.canvas, antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.scene.background = new THREE.Color('#02040a');
     this.controls = new OrbitControls(this.camera, o.canvas);
     this.controls.enableDamping = false;
     this.controls.enablePan = false;
@@ -155,6 +154,9 @@ export class Scene3D {
     this.height = h;
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
+    // on a phone held upright the picture runs under the header, so the middle of the field sits lower
+    if (this.o.canvas.closest('.battle.phone.tall')) this.camera.setViewOffset(w, h, 0, -34, w, h);
+    else this.camera.clearViewOffset();
     this.camera.updateProjectionMatrix();
     if (turned || this.view !== 'free' as CameraView) this.setView(this.view, false);
     this.kick();
@@ -175,7 +177,9 @@ export class Scene3D {
   private make(p: Placed): Unit {
     const mine = p.side === leftSide(this.viewer), color = SIDE_COLOR[mine ? 0 : 1];
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ ...p.url ? { map: this.texture(p.url, !mine) } : { color }, transparent: true, depthWrite: false }));
-    sprite.scale.set(p.size, p.size * 167 / 200, 1);
+    // on a phone the ships are drawn larger, or they are only specks
+    const size = p.size * (Math.min(this.width, this.height) < 500 ? 1.45 : 1.15);
+    sprite.scale.set(size, size * 167 / 200, 1);
     const line = new THREE.Line(this.lineGeo, new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.3 }));
     const flat = (geo: any, c: string, opacity: number) => {
       const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false }));
@@ -364,7 +368,9 @@ export class Scene3D {
     const tall = this.camera.aspect < 1, k = tall ? 1.5 : 1;
     // far enough that both lines fit: they run across a wide screen and from bottom to top on a tall one
     const th = Math.tan(this.camera.fov * Math.PI / 360), across = this.camera.aspect * th, r = this.at.reach * 1.22 + 6;
-    const far = tall ? Math.max(r * 0.8 / th, (r * 0.7) / across) : Math.max(r / across, r * 0.6 / th);
+    // closer on a phone, where the whole field at once leaves the ships as specks
+    const near = tall && this.width < 500 ? 0.84 : 1;
+    const far = near * (tall ? Math.max(r * 0.8 / th, (r * 0.7) / across) : Math.max(r / across, r * 0.6 / th));
     const up = (y: number) => new THREE.Vector3(0, y, 0);
     let eye: any, look: any = new THREE.Vector3(0, 2, 0);
     if (view === 'top') eye = new THREE.Vector3(tall ? -0.01 : 0, far, tall ? 0 : 0.01);

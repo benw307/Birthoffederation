@@ -1,6 +1,7 @@
 // Tactical Combat (rules section 7, docs/mocks/battle3d). It shows what the worker sends and passes back the orders;
 // every result comes from the worker.
 import { useEffect, useRef, useState } from 'react';
+import { Half } from './FaceOff.tsx';
 import { client } from '../client.ts';
 import { planetUrl, insigniaUrl, unitUrl } from '../art.ts';
 import { layout, leftSide } from './layout.ts';
@@ -382,20 +383,15 @@ export function BattleScreen({ info, frames, busy, skin, practice, error }: { in
       ) : null}
 
       {initiate ? (
-        <div className="veil initiate" role="dialog" aria-label="Initiate Combat" data-testid="initiate">
-          <div className="panel ask">
-            <h2>Initiate Combat</h2>
+        <div className="faceoff" role="dialog" aria-label="Initiate Combat" data-testid="initiate">
+          <div className="halves">
+            <Half side={now.sides[foe]} name={now.sides[foe].power.short} foe />
+            <Half side={now.sides[mine]} name={now.sides[mine].power.short} foe={false} />
+          </div>
+          <div className="verdict">
             <p>{info.contact}</p>
-            <div className="fleets">
-              {[mine, foe].map(s => (
-                <div key={s}>
-                  <b><img className="ins" src={insigniaUrl(now.sides[s].power.insignia)} alt="" width={20} height={20} /> {s === viewer ? 'You' : now.sides[s].power.short}</b>
-                  {now.sides[s].groups.filter(g => g.ships.length).map(g => <span className="small block" key={g.i}>{g.cls} ×{g.ships.length}{g.cloaked ? ' (cloaked)' : ''}</span>)}
-                  {now.sides[s].groups.length ? null : <span className="small dim block">Nothing in sight</span>}
-                </div>
-              ))}
-            </div>
             {watching ? null : forecast}
+            {!watching && wanted && !hidden && odds?.key === forecastKey ? <div className="oddsbar" aria-hidden="true"><i style={{ flex: odds.value.win }} /><u style={{ flex: odds.value.draw }} /><s style={{ flex: odds.value.loss }} /></div> : null}
             {info.hailRefused ? <p className="note warn" role="alert" data-testid="hail-refused">They do not answer your hail. Fight or Auto.</p> : null}
             <div className="choices">
               {watching ? null : <button className="btn" data-testid="hail" disabled={busy || info.hailRefused} onClick={() => void client.battle({ a: 'hail' })}>Hail</button>}

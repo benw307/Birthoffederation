@@ -189,3 +189,68 @@
   .screen.onscreen .portrait h2.who{margin-top:52px}
   .screen.onscreen .portrait q{margin:8px 0 14px;font-size:1.1rem}
 }
+
+/* ---------- battle: face to face ---------- */
+.faceoff{position:absolute;inset:0;z-index:18;display:flex;flex-direction:column;overflow-y:auto;background:var(--bg)}
+.faceoff .halves{flex:1;display:flex;flex-direction:column;min-height:min-content}
+.faceoff .half{position:relative;isolation:isolate;flex:1;min-height:200px;display:flex;padding:14px 16px;overflow:hidden}
+.faceoff .half.theirs{background:radial-gradient(90% 80% at 80% 20%,#a82418aa,transparent 70%),linear-gradient(#1c0505,#0d0304);padding-top:calc(14px + env(safe-area-inset-top));clip-path:polygon(0 0,100% 0,100% 82%,0 100%)}
+.faceoff .half.mine{background:radial-gradient(90% 80% at 20% 70%,#2457b8aa,transparent 70%),linear-gradient(#050a1c,#040816);justify-content:flex-end;text-align:right;margin-top:-26px;padding-top:40px}
+.faceoff .roll{position:relative;z-index:1;display:flex;flex-direction:column;gap:1px;align-self:flex-start;font-size:.9375rem;text-shadow:0 1px 8px #000,0 0 4px #000}
+.faceoff .half.mine .roll{align-items:flex-end;align-self:flex-end}
+.faceoff .half h2,.faceoff .half h2:after{display:block;margin:2px 0 4px;font-size:2rem;line-height:1.05;color:#fff;text-transform:none;letter-spacing:0;content:none}
+.faceoff .half.theirs h2{font-weight:900;font-style:italic;text-transform:uppercase}
+.faceoff .hulls{position:absolute;inset:0;z-index:0;pointer-events:none}
+.faceoff .hulls img{position:absolute;object-fit:contain;filter:drop-shadow(0 14px 18px #000c);width:22%;height:24%}
+.faceoff .theirs .hulls img{transform:scaleX(-1)}
+.faceoff .theirs .hulls img:nth-child(1){right:-4%;top:28%;width:62%;height:58%}
+.faceoff .theirs .hulls img:nth-child(2){right:4%;top:6%}.faceoff .theirs .hulls img:nth-child(3){right:30%;top:3%}
+.faceoff .theirs .hulls img:nth-child(4){right:44%;top:58%}.faceoff .theirs .hulls img:nth-child(5){right:0;top:72%}
+.faceoff .mine .hulls img:nth-child(1){left:-4%;top:24%;width:62%;height:62%}
+.faceoff .mine .hulls img:nth-child(2){left:6%;top:6%}.faceoff .mine .hulls img:nth-child(3){left:32%;top:12%}
+.faceoff .mine .hulls img:nth-child(4){left:44%;top:68%}.faceoff .mine .hulls img:nth-child(5){left:2%;top:76%}
+.faceoff .verdict{flex:none;display:flex;flex-direction:column;gap:8px;width:100%;max-width:640px;margin:0 auto;padding:10px 14px calc(10px + env(safe-area-inset-bottom));text-align:center}
+.faceoff .verdict p{margin:0}
+.faceoff .forecast{position:static;background:none;border:0;padding:0;max-width:none;display:flex;gap:10px;align-items:center;justify-content:center;text-align:left}
+.faceoff .forecast b{font-size:1.35rem}
+.oddsbar{display:flex;gap:4px;height:8px}.oddsbar i{background:#5aa2ff;border-radius:3px}.oddsbar u{background:#8a93a8;border-radius:3px}.oddsbar s{background:#ff6b57;border-radius:3px}
+.faceoff .choices{display:flex;gap:8px}.faceoff .choices .btn{flex:1;min-height:56px}.faceoff .choices .btn.pri{flex:2;font-size:1.15rem}
+/* wide or short: the two sides stand beside each other */
+@media (min-aspect-ratio:1/1){
+  .faceoff .halves{flex-direction:row-reverse;min-height:0}
+  .faceoff .half{flex:1;min-height:150px}
+  .faceoff .half.theirs{clip-path:polygon(6% 0,100% 0,100% 100%,0 100%);margin-left:-3%}
+  .faceoff .half.mine{margin-top:0;padding-top:14px;justify-content:flex-start;text-align:left}
+  .faceoff .half.mine .roll{align-items:flex-start;align-self:flex-start}
+  .faceoff .half.theirs{justify-content:flex-end;text-align:right}.faceoff .half.theirs .roll{align-items:flex-end}
+}
+@media (max-height:500px){.faceoff .half h2{font-size:1.3rem}.faceoff .roll{font-size:.8125rem}.faceoff .half .ins{display:none}.faceoff .verdict>.note:last-of-type{display:none}.faceoff .choices .btn{min-height:44px}}
+
+/* ---------- battle: the view fills the screen ---------- */
+.bview{background:radial-gradient(70% 50% at 20% 75%,#17346e66,transparent 70%),radial-gradient(70% 50% at 85% 25%,#5a1a1a55,transparent 70%),#02040a}
+.battle.phone:not(.wide) .bview{grid-row:1/3;grid-column:1}
+.battle.phone:not(.wide) .bhead{z-index:4;background:linear-gradient(var(--bg) 30%,transparent);border:0;grid-row:1;grid-column:1;text-shadow:0 1px 8px #000;pointer-events:none}
+.battle.phone:not(.wide) .bhead>*{pointer-events:auto}
+.battle.phone:not(.wide) .radar,.battle.phone:not(.wide) .bview .camera{top:calc(58px + env(safe-area-inset-top))}
+.battle.phone:not(.wide) .views.pop{top:calc(110px + env(safe-area-inset-top))}
+.battle.phone:not(.wide) .bview .forecast{top:calc(58px + env(safe-area-inset-top))}
+.battle .bpanel{border-top:0}
+.battle .bfoot{border-top:0;background:var(--bg)}
+.battle .gcard img{width:100%;height:40px;object-fit:contain;filter:drop-shadow(0 6px 8px #000)}
+.faceoff .half{flex:1 0 auto}
+.battle.phone:not(.wide){grid-template:"head" auto "view" minmax(210px,1fr) "panel" minmax(0,max-content) "foot" auto / minmax(0,1fr)}
+.battle.phone:not(.wide) .bpanel{gap:6px}
+.battle.phone:not(.wide) .gcard{width:112px;grid-template-columns:minmax(0,1fr);text-align:center;justify-items:center}
+.battle.phone:not(.wide) .gcard img{grid-row:auto;width:100%;height:38px}
+.battle.phone:not(.wide) .gcard .bars{justify-self:stretch}
+.battle.phone:not(.wide) .gcard .small{font-size:.6875rem;white-space:nowrap}
+.battle.phone:not(.wide) .playback .btn{background:color-mix(in srgb,var(--bg) 70%,transparent)}
+.faceoff .half.theirs{padding-bottom:40px}
+.battle.phone:not(.wide){grid-template:"head" auto "view" minmax(165px,1fr) "panel" minmax(0,max-content) "foot" auto / minmax(0,1fr)}
+.battle.phone:not(.wide) .gcard img{height:28px}
+.battle.phone:not(.wide) .gcard{padding:3px 6px;gap:0}
+.battle.phone:not(.wide) .bpanel{padding:4px 8px}
+.battle.phone:not(.wide) .radar{width:68px;height:68px}
+.battle.phone:not(.wide) .bview .forecast{left:84px;right:70px}
+.battle.phone:not(.wide) .bview .forecast p{font-size:.6875rem}
+.battle.phone:not(.wide) .bview .forecast p b{font-size:.8125rem}
