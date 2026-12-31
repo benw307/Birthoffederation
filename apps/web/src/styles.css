@@ -544,3 +544,6 @@ input[type=range]{touch-action:pan-y}
 .force-body>.ship:not(.pickable){order:1}
 /* on a tablet the header is taller, and a sheet must not cover its figures */
 .game:not(.phone) .sheet{top:calc(env(safe-area-inset-top) + 80px)}
+/* an offer's answers stay together under it, on one row */
+.decision[data-kind=proposal] .option{flex-basis:100%}
+.decision[data-kind=proposal]>.btn:not(.option){flex:1}

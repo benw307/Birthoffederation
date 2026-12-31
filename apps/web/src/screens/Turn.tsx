@@ -33,6 +33,7 @@ function DecisionRow({ d, onGo, onTalk }: { d: Decision; onGo: (d: Decision) => 
             <span className="grow"><b className="block">{d.title}</b><span className="note block">{d.sub}</span></span>
             {d.kind === 'proposal' ? null : <span className="gold" aria-hidden="true">&#8250;</span>}
           </button>
+          {d.kind === 'system' && d.cell !== null ? <button className="btn" data-testid="let-governor" onClick={() => void client.act({ a: 'focus', cell: d.cell!, focus: 'industry' })}>Let the governor choose</button> : null}
           {d.kind === 'fleet' ? <button className="btn" data-testid="hold" onClick={() => void client.act({ a: 'hold', fleet: d.id, on: true })}>Hold</button> : null}
           {d.kind === 'proposal' && onTalk ? <button className="btn" onClick={onTalk}>Diplomacy</button> : null}
           {d.kind === 'proposal' ? <><button className="btn pri" onClick={() => void client.act({ a: 'reply', id: d.id, accept: true })}>Accept</button><button className="btn" onClick={() => void client.act({ a: 'reply', id: d.id, accept: false })}>Refuse</button></> : null}

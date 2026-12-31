@@ -126,7 +126,8 @@ function Active({ v, act }: { v: ContactView; act: Act }) {
       {v.incoming.map(q => <div className="panel" key={q.id} data-testid="incoming">
         <h3>{q.label}</h3>
         <p className="small">{[q.terms, q.means].filter(Boolean).join('. ')}</p>
-        <div className="two"><button className="btn pri" disabled={!q.can} onClick={() => void act({ a: 'reply', id: q.id, accept: true })}>Accept</button>
+        {v.warPending ? <p className="note">You are declaring war on them, so this cannot be accepted.</p> : null}
+        <div className="two"><button className="btn pri" disabled={!q.can || v.warPending} onClick={() => void act({ a: 'reply', id: q.id, accept: true })}>Accept</button>
           <button className="btn" onClick={() => void act({ a: 'reply', id: q.id, accept: false })}>Refuse</button></div>
       </div>)}
       {v.pending.length || v.giftPending ? <div className="panel">

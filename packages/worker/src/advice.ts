@@ -57,6 +57,17 @@ export function news(S: State, player: number, was: Before): Brief[] {
     return d ? `${plural(d, 'sector')} ${compass(x - home.x, y - home.y)} of ${home.name}` : `at ${home.name}`;
   };
 
+  // a world that was yours at the start of the turn and is not now
+  for (const id of was.pop.keys()) {
+    const s = S.systems[id];
+    if (s.owner === player) continue;
+    out.push({
+      level: 'urgent', cat: 'Loss', cell: at(S, s), title: `You have lost ${s.name}`,
+      detail: s.owner >= 0 ? `The ${shortName(S, s.owner)} hold it now.` : s.pop > 0 ? 'It has broken away.' : 'No one is left there.',
+      acts: [{ label: 'Show on map', do: 'show', cell: at(S, s) }]
+    });
+  }
+
   for (const [p, before] of was.met) {
     const now = status(S, player, p), empire = p < NE;
     if (now === before) continue;
@@ -209,9 +220,11 @@ export function standing(S: State, player: number): { urgent: Brief[] } {
       acts.push({ label: 'Build a farm first', do: 'action', ...(farmLoses(s) ? { confirm: `Build a farm first at ${s.name}?${farmLoses(s)}` } : {}), action: { a: 'feed', cell: at(S, s), buy: false } });
     }
     acts.push({ label: 'Open', do: 'open', cell: at(S, s) });
+    // a growing colony often outruns its farms for a turn or two: no alarm when it is slight and a farm is nearly ready
+    const slight = queued && h!.short * 10 <= need(s) && itemCost(S, s, s.queue[0]) - s.prog <= output(S, s).industry * 3;
     urgent.push({
-      level: 'urgent', cat: 'Food', cell: at(S, s), acts,
-      title: h!.turns ? `${s.name} runs out of food in ${plural(h!.turns, 'turn')}` : `${s.name} is starving`,
+      level: slight ? 'news' : 'urgent', cat: 'Food', cell: at(S, s), acts,
+      title: slight ? `${s.name} is briefly short of food` : h!.turns ? `${s.name} runs out of food in ${plural(h!.turns, 'turn')}` : `${s.name} is starving`,
       detail: `Its people eat ${need(s)} and it grows ${need(s) - h!.short}.${h!.turns ? '' : ` About ${plural(Math.max(1, lost), 'million people', 'million people')} lost each turn.`}${queued ? ' A farm is being built.' : ''}`
     });
   }
@@ -278,7 +291,7 @@ export function standingView(S: State, player: number, history: History): Standi
 
 // ---- colonizing
 
-export function colonies(S: State, player: number, f: Fleet): ColonyChoice[] {
+export function colonies(S: State, player: number, f: Fleet, moved: Set<number> = new Set()): ColonyChoice[] {
   const seen = sight(S, player).seen, E = S.empires[player], civ = civOf(S, player), range = fleetRange(f);
   const sup = supply(S, player, range), no = barred(S, player), list: ColonyChoice[] = [];
   const taken = new Set(S.fleets.filter(g => g.owner === player && g.id !== f.id && g.order?.t === 'colonize').map(g => cell(S, g.order!.x, g.order!.y)));
@@ -287,7 +300,7 @@ export function colonies(S: State, player: number, f: Fleet): ColonyChoice[] {
     const c = at(S, s), lit = seen[c] === 1;
     if (!lit && !E.charted[c]) { if (E.known[s.id] === -2 && sup[c]) unexplored++; continue; }
     const owner = lit ? s.owner : E.known[s.id];
-    if (owner !== -1 || (lit && s.pop > 0) || !s.planets.length || taken.has(c)) continue;
+    if (owner !== -1 || (lit && s.pop > 0) || !s.planets.length || taken.has(c) || (!lit && moved.has(c))) continue;
     const max = maxPop(S, s, player);
     if (max <= 0) continue;
     const best = s.planets.filter(p => planetMax(civ, p) > 0).sort((a, b) => planetMax(civ, b) - planetMax(civ, a))[0];

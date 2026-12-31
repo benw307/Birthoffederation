@@ -298,7 +298,7 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
         {stat('Research', <>{e.research}<small>/turn</small></>)}
         <span className="grow" />
         {upright && goal ? <button className="stat victory" data-testid="goal" aria-label={standing.headline} onClick={() => { closeAll(); setScreen('standing'); }}>
-          {won.length ? <>Victory ({won[0].goal}%)<b>{won.map(b => `${b.now}%`).join(' · ')}</b></> : <>Enemies<b>{standing.headline.replace(/^.*?: /, '')}</b></>}</button> : null}
+          {won.length ? <>People · systems<b>{won.map(b => `${b.now}%`).join(' · ')}</b></> : <>Enemies<b>{standing.headline.replace(/^.*?: /, '')}</b></>}</button> : null}
         {layout === 'desk' ? <nav aria-label="Screens"><button className="btn on" aria-current="page">Map</button>{switcher(false)}</nav> : null}
         {upright ? null : <button className="btn" aria-label="Menu" aria-expanded={sheet === 'menu'} onClick={() => setSheet(sheet === 'menu' ? 'none' : 'menu')}>&#9776;</button>}
       </header>

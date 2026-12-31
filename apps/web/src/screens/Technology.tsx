@@ -24,6 +24,13 @@ export function redistribute(shares: number[], locks: boolean[], i: number, valu
   return out;
 }
 
+/** The unlocked fields share what the locked ones leave, to the point. */
+function evenShares(now: number[], locks: boolean[]): number[] {
+  const left = 100 - now.reduce((a, v, i) => a + (locks[i] ? v : 0), 0), free = locks.filter(x => !x).length;
+  let n = 0;
+  return now.map((v, i) => locks[i] ? v : Math.floor(left / free) + (n++ < left % free ? 1 : 0));
+}
+
 const TABS = ['Research', 'Field Database', 'Object Database'] as const;
 
 export function Technology({ rev, onClose }: { rev: number; onClose: () => void }) {
@@ -56,7 +63,7 @@ function Fields({ rev }: { rev: number }) {
         <h2>Allocation</h2>
         <div className="ring" style={{ background: `conic-gradient(${ring})` }}><div><b>{data.points}</b><span className="dim">points per turn</span></div></div>
         <p className="note">Sliders always total 100%. A locked field keeps its share.</p>
-        <button className="btn" onClick={() => commit(locks.reduce((s, locked, i) => locked ? s : redistribute(s, locks, i, Math.floor((100 - real.reduce((a, v, k) => a + (locks[k] ? v : 0), 0)) / locks.filter(x => !x).length)), real))}>Split evenly</button>
+        <button className="btn" onClick={() => commit(evenShares(real, locks))}>Split evenly</button>
       </div>
       {data.fields.map((f, i) => (
         <div className={`panel field-card ${open === i ? 'open' : ''}`} key={f.name} data-testid={`field-${i}`} style={{ borderColor: COLORS[i] }}>

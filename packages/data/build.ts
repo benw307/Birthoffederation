@@ -58,7 +58,9 @@ keys.forEach((k, i) => { id[k] = i; });
 const KIND: Record<string, string> = { Ships: 'ship', Buildings: 'building', Shipyards: 'yard', OrbitalBatteries: 'battery', SpaceStations: 'station', ProductionFacilities: 'facility' };
 const items = keys.map(k => {
   const [group, o] = RAW[k], kind = KIND[group];
-  const it: any = { key: k, kind, name: o.name ?? k.replace(/_/g, ' '), cost: o.buildCost ?? 0, tech: FIELDS.map(f => o.tech?.[f] ?? 0) };
+  const it: any = { key: k, kind,
+    // the source has no names for orbital batteries, only keys such as FED_ORBITAL_BATTERY_II
+    name: o.name ?? k.replace(/^.*(?=ORBITAL)/, '').split('_').map((w: string) => /^I+V?$/.test(w) ? w : w[0] + w.slice(1).toLowerCase()).join(' '), cost: o.buildCost ?? 0, tech: FIELDS.map(f => o.tech?.[f] ?? 0) };
   const pre = (o.prerequisites ?? []).map((g: string[]) => g.filter(p => p in id).map(p => id[p])).filter((g: number[]) => g.length);
   // facility prerequisites are the previous tier, enforced by upgrading one tier at a time
   if (pre.length && kind !== 'facility') it.pre = pre;

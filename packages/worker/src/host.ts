@@ -73,6 +73,8 @@ export class Host {
   private reveal = false;
   private pending: Order[] = [];
   private holds: Holds = new Map();
+  /** Worlds that turned out to be taken when a colony ship was sent there, so they are not offered again. */
+  private taken = new Set<number>();
   private numbers: Numbers = new Map();
   private notices: EventView[] = [];
   private toldIdle = new Set<number>();
@@ -125,14 +127,14 @@ export class Host {
     const made = mapHash(S), start = hash(S);
     this.reveal = !!bench;
     if (bench) crowd(S, bench.fleets);
-    this.state = S; this.preview = null; this.view = null; this.pending = []; this.holds = new Map(); this.locks = Array(6).fill(false);
+    this.state = S; this.preview = null; this.view = null; this.pending = []; this.holds = new Map(); this.taken.clear(); this.locks = Array(6).fill(false);
     return [{ type: 'started', seed: S.seed, mapHash: made, stateHash: start, practice: false }, ...this.publish(null)];
   }
 
   private startPractice(kind: PracticeKind, seed: number): FromWorker[] {
     const { S, player, pending, contacts = [], scores: rows = [] } = practiceGame(kind, seed);
     this.player = player; this.reveal = false; this.state = S; this.preview = null; this.view = null;
-    this.pending = pending; this.contacts = contacts; this.scores = rows; this.cheated = false; this.retired = false; this.holds = new Map(); this.locks = Array(6).fill(false);
+    this.pending = pending; this.contacts = contacts; this.scores = rows; this.cheated = false; this.retired = false; this.holds = new Map(); this.taken.clear(); this.locks = Array(6).fill(false);
     if (pending.length) this.replay();
     const started: FromWorker = { type: 'started', seed: S.seed, mapHash: mapHash(S), stateHash: hash(S), practice: true };
     // an attack starts at its own screen, and a strategy practice on the map; the other battles start at once
@@ -389,7 +391,10 @@ export class Host {
     if ((order === 'colonize' || order === 'resettle' || order === 'attack') && !sys) return 'There is no star system there.';
     if (sys && order === 'colonize') {
       const owner = sight(S, p).seen[at] ? sys.owner : S.empires[p].known[i];
-      return owner >= 0 ? 'That system is already settled.' : 'That system cannot be settled.';
+      if (owner >= 0) return 'That system is already settled.';
+      if (!sys.pop && sys.owner < 0) return 'That system cannot be settled.';
+      this.taken.add(at);
+      return `Others have moved into ${sys.name} since your people last saw it.`;
     }
     if (sys && order === 'resettle') return sys.owner !== p ? 'Colonists can only be moved to one of your own systems.' : 'That world has no room for more people.';
     if (sys && order === 'attack') return sys.owner === p ? 'That system is yours.' : 'You are not at war with anyone there.';
@@ -463,7 +468,7 @@ export class Host {
       case 'standing': return standingView(S, p, this.history);
       case 'colonies': {
         const f = S.fleets.find(g => g.id === q.fleet && g.owner === p && g.ships.length);
-        return f ? colonies(S, p, f) : [];
+        return f ? colonies(S, p, f, this.taken) : [];
       }
       case 'treasury': return treasury(S, p);
       case 'cheatShips': return cheatShips(S, p);

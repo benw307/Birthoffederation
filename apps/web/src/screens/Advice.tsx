@@ -54,7 +54,7 @@ export function StandingSheet({ rev, onClose, onTalk }: { rev: number; onClose: 
         <div className="panel">
           <h2>Rivals <em>{s.met} met{s.unmet ? `, ${s.unmet} not yet` : ''}</em></h2>
           <div className="kv"><span>You</span><b>{s.systems} system{s.systems === 1 ? '' : 's'}</b></div>
-          {s.rivals.map(r => <div className="kv" key={r.name}><span><img className="ins" src={insigniaUrl(r.insignia)} alt="" width={20} height={20} /> {r.name}<small className="dim block">{r.relation} · {r.word}{r.mortal ? ' · mortal enemy' : ''} · {r.systems} known</small></span>{onTalk ? <button className="btn" aria-label={`Talk to the ${r.name}`} onClick={() => onTalk(r.id)}>Talk</button> : null}</div>)}
+          {s.rivals.map(r => <div className="kv" key={r.name}><span><img className="ins" src={insigniaUrl(r.insignia)} alt="" width={20} height={20} /> {r.name}<small className="dim block">{r.relation} · {r.word}{r.mortal ? ' · mortal enemy' : ''} · {r.systems} known</small></span>{onTalk && r.relation !== 'destroyed' ? <button className="btn" aria-label={`Talk to the ${r.name}`} onClick={() => onTalk(r.id)}>Talk</button> : null}</div>)}
           {s.rivals.length ? <p className="note">Only the systems your people have seen are counted.</p> : <p className="dim">You have met no other empire. Send scouts.</p>}
         </div>
         {s.history.length > 1 ? <div className="panel">
