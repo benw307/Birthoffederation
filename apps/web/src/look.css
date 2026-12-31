@@ -60,7 +60,6 @@
 .yard b{font-size:.875rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .yard .note{margin:0}.yard .bar{display:block;height:5px;margin-top:3px}
 .yardbar .build{width:96px;flex:none;border-radius:10px 28px 28px 10px}
-.screen-body{scroll-behavior:smooth}
 
 @media (min-width:900px) and (min-height:600px){
  .sys.mine,.sys{display:flex;flex-direction:column;max-width:1240px;width:100%;margin:0 auto}
@@ -150,7 +149,7 @@
 .screen.onscreen .screen-body{padding-top:env(safe-area-inset-top)}
 .detail.onscreen{color:var(--text);border-radius:22px;background:var(--sky,var(--bg));padding:0 14px 14px}
 .portrait{position:relative;flex:none;isolation:isolate;text-align:left;padding-top:14px}
-.portrait .sky{position:absolute;z-index:-1;inset:0 -14px;overflow:hidden;-webkit-mask:linear-gradient(#000 45%,transparent 88%);mask:linear-gradient(#000 45%,transparent 88%)}
+.portrait .sky{position:absolute;z-index:-1;inset:0 -10px;overflow:hidden;-webkit-mask:linear-gradient(#000 45%,transparent 88%);mask:linear-gradient(#000 45%,transparent 88%)}
 .portrait .horizon{position:absolute;left:calc(50% - 250px);top:112px}
 .portrait.minor .horizon{left:calc(50% - 40px);top:70px}
 .portrait .flagship{position:absolute;right:-12px;top:100px;width:min(230px,58%);height:110px;object-fit:contain;filter:drop-shadow(0 18px 22px #000b)}
@@ -254,3 +253,4 @@
 .battle.phone:not(.wide) .bview .forecast{left:84px;right:70px}
 .battle.phone:not(.wide) .bview .forecast p{font-size:.6875rem}
 .battle.phone:not(.wide) .bview .forecast p b{font-size:.8125rem}
+.game.float .legend{position:relative;top:calc(env(safe-area-inset-top) + 100px);margin-right:60px}

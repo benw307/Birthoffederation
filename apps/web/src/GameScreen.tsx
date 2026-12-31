@@ -59,6 +59,12 @@ const reportWanted = () => { try { return localStorage.getItem(REPORT_KEY) !== '
 /** A backup is asked for after this many turns without one (docs/design.md). */
 const BACKUP_EVERY = 25;
 
+/** Keeps what the map centres on out from under what floats over it: the side panel, or a phone's header. */
+function clear(view: MapView) {
+  const rail = document.querySelector('.game:not(.phone) .rail'), head = document.querySelector('.game.float .top');
+  view.inset(rail ? rail.getBoundingClientRect().width + 10 : 0, head ? head.getBoundingClientRect().height - 14 : 0);
+}
+
 export function GameScreen({ snap }: { snap: Snapshot }) {
   const game = snap.game as Game, meta = snap.meta!;
   const layout = useLayout(), phone = layout === 'phone', tall = useTall(), upright = phone && tall;
@@ -116,7 +122,7 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
     map.current = view;
     (window as unknown as { __map?: MapView }).__map = view;
     void view.init();
-    const rail = () => { const el = document.querySelector('.game:not(.phone) .rail'); view.inset(el ? el.getBoundingClientRect().width + 10 : 0); };
+    const rail = () => clear(view);
     rail(); addEventListener('resize', rail);
     return () => { removeEventListener('resize', rail); view.destroy(); };
   }, []);
@@ -174,7 +180,7 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
   // the full screens hide the map entirely, so it need not be redrawn under them
   const mapHidden = system !== null || !!snap.battle || snap.attacks.length > 0 || (screen !== null && screen !== 'standing' && screen !== 'treasury' && screen !== 'cheats' && !(screen === 'forces' && !phone));
   useEffect(() => { const m = map.current; if (m) { m.covered = mapHidden; if (!mapHidden) m.invalidate(); } }, [mapHidden]);
-  useEffect(() => { const el = document.querySelector('.game:not(.phone) .rail'); map.current?.inset(el ? el.getBoundingClientRect().width + 10 : 0); }, [layout]);
+  useEffect(() => { if (map.current) clear(map.current); }, [layout, upright]);
   const pushed = useRef(false);
   const back = useRef(() => {});
   back.current = () => {

@@ -140,17 +140,21 @@ export class MapView {
     const w = this.host.clientWidth || 1, h = this.host.clientHeight || 1;
     this.width = w; this.height = h;
     this.app.renderer.resize(w, h);
-    this.cam.cx = (w - this.covering) / 2; this.cam.cy = h * 0.44; this.cam.h = h;
+    this.cam.cx = (w - this.covering) / 2; this.cam.cy = this.middle(h); this.cam.h = h;
     this.invalidate();
   }
 
   /** How much of the right edge a panel floats over, so what is centred is centred in what can be seen. */
   private covering = 0;
-  inset(right: number) {
-    if (right === this.covering) return;
+  private headed = 0;
+  private middle(h: number) { return this.headed + Math.max(0, h - this.headed) * 0.44; }
+  inset(right: number, top = 0) {
+    if (right === this.covering && top === this.headed) return;
     const [u, v] = this.ready ? [this.cam.u, this.cam.v] : [0, 0];
     this.covering = right;
+    this.headed = top;
     this.cam.cx = (this.width - right) / 2;
+    this.cam.cy = this.middle(this.cam.h);
     if (this.ready) { this.cam.u = u; this.cam.v = v; }
     this.invalidate();
   }
