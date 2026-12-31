@@ -35,6 +35,8 @@ export class MapView {
   private host: HTMLElement;
   private onSelect: (cell: number) => void;
   private ground = new Layer();
+  /** The glow along borders and the light running round them: left out while the map is dragged, to keep it smooth. */
+  private shine = new Layer();
   private lines = new Layer();
   private atlas = new Container();
   private empires: { u: number; v: number; text: Text }[] = [];
@@ -93,7 +95,7 @@ export class MapView {
     // the canvas has no parts of its own to announce, and Pixi's hidden screen-reader button is too small to tap
     (this.app.renderer as { accessibility?: { destroy(): void } }).accessibility?.destroy();
     this.host.appendChild(this.app.canvas);
-    this.app.stage.addChild(this.ground.mesh, this.lines.mesh, this.atlas, this.stars, this.stationsLayer, this.fleetsLayer, this.marksLayer);
+    this.app.stage.addChild(this.ground.mesh, this.shine.mesh, this.lines.mesh, this.atlas, this.stars, this.stationsLayer, this.fleetsLayer, this.marksLayer);
     this.ready = true;
     const resize = new ResizeObserver(() => this.resize());
     resize.observe(this.host);
@@ -284,7 +286,7 @@ export class MapView {
   }
 
   private buildGround(g: Game, show: Show) {
-    const b = new Builder();
+    const b = new Builder(), shine = new Builder();
     const dim: [number, number, number, number][] = [[0, 0.004, 0.02, 0.55], [0, 0.004, 0.02, 0.22]];
     for (let y = 0; y < g.h; y++) {
       // runs of equally dim sectors become one quad
@@ -316,9 +318,9 @@ export class MapView {
           let from = 0;
           for (let i = 0; i + 1 < loop.length; i++) {
             const [u1, v1] = loop[i], [u2, v2] = loop[i + 1];
-            if (major) b.line(u1, v1, u2, v2, 18, rgba(who.color, 0.34), { soft: true });
+            if (major) shine.line(u1, v1, u2, v2, 14, rgba(who.color, 0.34), { soft: true });
             b.line(u1, v1, u2, v2, major ? 2.8 : 1.2, rgba(who.color, major ? 1 : 0.38), { dash: who.dash, from });
-            if (major && !this.reduced.matches) b.line(u1, v1, u2, v2, 2, [1, 1, 1, 0.7], { dash: [18, 130], speed: 36, from });
+            if (major && !this.reduced.matches) shine.line(u1, v1, u2, v2, 2, [1, 1, 1, 0.7], { dash: [18, 130], speed: 36, from });
             from += Math.hypot(u2 - u1, v2 - v1);
           }
         }
@@ -330,6 +332,7 @@ export class MapView {
       }
     }
     this.ground.fill(b);
+    this.shine.fill(shine);
   }
 
   private buildLines(g: Game, show: Show) {
@@ -534,6 +537,8 @@ export class MapView {
     const c = this.cam;
     const time = this.reduced.matches ? 0 : now / 1000;
     this.ground.aim(c, time);
+    this.shine.aim(c, time);
+    this.shine.mesh.visible = this.shine.has && now - this.movedAt >= 150;
     this.lines.aim(c, time);
     const margin = 90, w = this.width + margin, h = this.height + margin;
     const names = c.size >= 30, badges = c.size >= 16, ships = c.size >= 34;

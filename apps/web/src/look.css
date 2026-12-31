@@ -130,15 +130,9 @@
 .game.float .bottombar .btn.on{color:var(--text)}
 .game.float .bottombar .btn.on:before{content:"";position:absolute;top:0;left:50%;margin-left:-17px;width:34px;height:3px;border-radius:0 0 3px 3px;background:var(--pri);box-shadow:0 0 14px 2px color-mix(in srgb,var(--pri) 55%,transparent)}
 
-/* a tablet or a computer: the side panel floats over the map */
-.game:not(.phone) .mm{position:relative}
-.game:not(.phone) .rail{position:absolute;right:10px;top:10px;bottom:10px;z-index:5;border:1px solid color-mix(in srgb,var(--accent) 22%,transparent);border-radius:30px 12px 12px 12px;background:color-mix(in srgb,var(--bg) 80%,transparent);box-shadow:0 20px 60px #000a;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-.game:not(.phone) .zoom{right:calc(clamp(300px,30vw,390px) + 22px)}
-.game:not(.phone) .tools{right:calc(clamp(300px,30vw,390px) + 76px)}
-.game:not(.phone) .backup{right:calc(clamp(300px,30vw,390px) + 76px)}
-.game:not(.phone) .dock{right:calc(clamp(300px,30vw,390px) + 10px)}
-.game:not(.phone) .toast{left:calc(50% - clamp(150px,15vw,195px))}
-.game:not(.phone) .legend{margin-top:0}
+/* a tablet or a computer: the side panel is a card beside the map; the map is not drawn under it, which would cost
+   a third more pixels a frame for nothing seen */
+.game:not(.phone) .rail{margin:8px 8px 8px 0;border:1px solid color-mix(in srgb,var(--accent) 22%,transparent);border-radius:30px 12px 12px 12px}
 
 /* ---------- on screen: the other side takes over the look ---------- */
 .screen.onscreen{background:var(--sky,var(--bg));color:var(--text)}

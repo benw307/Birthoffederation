@@ -104,6 +104,8 @@ export class Layer {
     }
   });
   mesh: Mesh<Geometry, Shader>;
+  /** Whether there is anything to draw. */
+  has = false;
   constructor() {
     const b = new Builder();
     b.rect(0, 0, 0, 0, [0, 0, 0, 0]);
@@ -112,7 +114,8 @@ export class Layer {
   }
   fill(b: Builder) {
     const old = this.mesh.geometry;
-    this.mesh.visible = !b.empty;
+    this.has = !b.empty;
+    this.mesh.visible = this.has;
     if (b.empty) return;
     this.mesh.geometry = b.geometry();
     old.destroy(true);

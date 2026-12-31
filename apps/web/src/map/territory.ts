@@ -103,7 +103,12 @@ export function regions(w: number, h: number, owner: Int16Array): Region[] {
         loop.push([s[2], s[3]]);
         k = key(s[2], s[3]);
       }
-      region.loops.push(loop);
+      // points on a straight run are dropped, so an outline costs no more pieces than its bends need
+      const bends = loop.filter(([x, y], i) => {
+        const a = loop[i - 1], b = loop[i + 1];
+        return !a || !b || Math.abs((x - a[0]) * (b[1] - y) - (y - a[1]) * (b[0] - x)) > 0.004;
+      });
+      region.loops.push(bends);
     }
     out.push(region);
   }
