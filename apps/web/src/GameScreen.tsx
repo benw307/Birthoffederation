@@ -59,10 +59,10 @@ const reportWanted = () => { try { return localStorage.getItem(REPORT_KEY) !== '
 /** A backup is asked for after this many turns without one (docs/design.md). */
 const BACKUP_EVERY = 25;
 
-/** Keeps what the map centres on out from under what floats over it: the side panel, or a phone's header. */
+/** Keeps what the map centres on out from under what floats over it: a phone's header. */
 function clear(view: MapView) {
-  const rail = document.querySelector('.game:not(.phone) .rail'), head = document.querySelector('.game.float .top');
-  view.inset(rail ? rail.getBoundingClientRect().width + 10 : 0, head ? head.getBoundingClientRect().height - 14 : 0);
+  const head = document.querySelector('.game.float .top');
+  view.inset(head ? head.getBoundingClientRect().height - 14 : 0);
 }
 
 export function GameScreen({ snap }: { snap: Snapshot }) {
