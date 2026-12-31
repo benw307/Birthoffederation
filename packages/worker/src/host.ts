@@ -338,6 +338,7 @@ export class Host {
       case 'contactSeen': this.contacts = this.contacts.filter(c => !a.ids.includes(c)); return;
       case 'retire': this.retired = true; return;
       case 'focus': return give({ t: 'governor', sys: sys(a.cell).id, focus: a.focus }, 'No such focus.');
+      case 'demolish': return give({ t: 'demolish', sys: sys(a.cell).id, ...a.fac !== undefined ? { fac: a.fac } : { item: a.item } }, 'There is nothing there to scrap.');
       case 'switch': return give({ t: 'switch', sys: sys(a.cell).id, item: a.item, on: a.on }, 'That cannot be switched.');
       case 'order': {
         const x = a.cell % S.w, y = Math.floor(a.cell / S.w);
@@ -625,7 +626,9 @@ export class Host {
     const r = battleResult(f.battle), names = f.powers.map(p => p.short);
     const lost = (s: number) => `${s === f.side ? 'you' : `the ${names[s]}`} lost ${r.lost[s]}`;
     const fled = [0, 1].filter(s => r.gone[s].length).map(s => ` ${r.gone[s].length} of ${s === f.side ? 'your' : `the ${names[s]}`} ships retreated.`).join('');
-    const title = r.hail ? (r.rounds ? `The battle at ${place} is broken off` : `No battle at ${place}`)
+    // leaving with every ship is a withdrawal, not a defeat
+    const withdrew = f.side >= 0 && r.winner !== f.side && !r.lost[f.side] && r.gone[f.side].length > 0;
+    const title = withdrew ? `You withdrew from ${place}` : r.hail ? (r.rounds ? `The battle at ${place} is broken off` : `No battle at ${place}`)
       : r.winner < 0 ? (fled ? `The battle at ${place} is over` : `Draw at ${place}`)
         : f.side < 0 ? `The ${names[r.winner]} hold ${place}` : r.winner === f.side ? `Victory at ${place}` : `Defeat at ${place}`;
     const text = r.hail && !r.rounds ? 'Every side hailed. No shot was fired.' : `After ${r.rounds} turn${r.rounds === 1 ? '' : 's'}, ${lost(0)} and ${lost(1)} ship${r.lost[1] === 1 ? '' : 's'}.${fled}`;

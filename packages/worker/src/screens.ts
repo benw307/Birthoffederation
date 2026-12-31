@@ -7,7 +7,7 @@ import { sight, stepsTo } from '../../sim/src/movement.ts';
 import { rankOf } from '../../sim/src/battle.ts';
 import {
   aiPct, bestTier, buyCost, canQueue, canRaidShip, canTerraform, cell, civIndex, civOf, cloakOf, fleetRange, fleetSpeed, fleetCount, growthRate, hasRole,
-  itemCost, maxPop, moraleLabel, output, planetMax, rating, stationDesign, sysAt, trait, unitOut, armedShip, wormholeAt, status, WAR, workforce, available, shipDesigns, shipRoom, refineries } from '../../sim/src/state.ts';
+  itemCost, maxPop, moraleLabel, output, planetMax, rating, stationDesign, sysAt, trait, unitOut, armedShip, wormholeAt, status, WAR, workforce, available, shipDesigns, shipRoom, refineries, scrapValue, terraformRate } from '../../sim/src/state.ts';
 import type { State, System, Fleet, QItem, Order } from '../../sim/src/types.ts';
 import { className, forceName, isHeld, picture, placeName } from './view.ts';
 import type { Holds, Numbers } from './view.ts';
@@ -100,12 +100,13 @@ export function systemDetail(S: State, player: number, at: number): SystemDetail
   if (!mine) return view;
   const out = output(S, s), need = Math.ceil(s.pop * R.economy.foodPer10Pop / 10), max = maxPop(S, s), label = moraleLabel(s.morale);
   const surplus = out.food - need;
-  const grow = s.food + surplus < 0 ? -1 : Math.min(max - s.pop, Math.ceil(s.pop * (growthRate(s.civ >= 0 ? CIVS[s.civ] : civ, s) + (out.bonus.GrowthRate ?? 0)) * (100 + (out.bonus.PercentPopulationHealth ?? 0)) * (100 + aiPct(S, player)) / 1000000));
+  const fed = Math.floor(out.food * 10 / R.economy.foodPer10Pop);
+  const grow = s.food + surplus < 0 ? -1 : Math.min(Math.max(0, Math.min(max, fed) - s.pop), Math.ceil(s.pop * (growthRate(s.civ >= 0 ? CIVS[s.civ] : civ, s) + (out.bonus.GrowthRate ?? 0)) * (100 + (out.bonus.PercentPopulationHealth ?? 0)) * (100 + aiPct(S, player)) / 1000000));
   const facilities = [] as NonNullable<SystemDetail['own']>['facilities'];
   for (let c = 0; c < NC; c++) {
     if (!civ.tree.facilities[c].length) continue;
     const workers = s.work[c], count = s.fac[c];
-    facilities.push({ c, label: FACILITY_LABELS[c], name: ITEMS[tierItem(S, s, c, count ? s.tier[c] : bestTier(S, player, c))].name, workers, count, output: Math.min(workers, count) * unitOut(S, s, c) });
+    facilities.push({ c, scrap: count ? scrapValue(S, s, { fac: c }) : 0, label: FACILITY_LABELS[c], name: ITEMS[tierItem(S, s, c, count ? s.tier[c] : bestTier(S, player, c))].name, workers, count, output: Math.min(workers, count) * unitOut(S, s, c) });
   }
   const head = s.queue[0], buyOrder: Order = { t: 'buy', sys: s.id };
   view.own = {
@@ -113,8 +114,8 @@ export function systemDetail(S: State, player: number, at: number): SystemDetail
     food: surplus, stored: s.food, industry: out.industry, energy: out.energy, demand: out.demand, research: out.research, intel: out.intel,
     idle: workforce(s) - s.work.reduce((a, b) => a + b, 0),
     facilities,
-    buildings: s.built.map(b => ({ item: b, name: ITEMS[b].name, energy: (ITEMS[b].energy ?? 0) + (ITEMS[b].kind === 'yard' ? ITEMS[b].slotEnergy! : 0), powered: out.on.has(b), off: s.off.includes(b), yard: ITEMS[b].kind === 'yard', detail: detail(b) })),
-    batteries: { built: s.batteries.length, powered: out.batteries },
+    buildings: s.built.map(b => ({ item: b, name: ITEMS[b].name, energy: (ITEMS[b].energy ?? 0) + (ITEMS[b].kind === 'yard' ? ITEMS[b].slotEnergy! : 0), powered: out.on.has(b), off: s.off.includes(b), yard: ITEMS[b].kind === 'yard', detail: detail(b), scrap: scrapValue(S, s, { item: b }) })),
+    batteries: { built: s.batteries.length, powered: out.batteries, ...s.batteries.length && { item: s.batteries[0], scrap: scrapValue(S, s, { item: s.batteries[0] }) } },
     queue: s.queue.map((q, k) => {
       const done = k ? (q.k === 'item' ? q.p ?? 0 : 0) : s.prog, cost = itemCost(S, s, q);
       return { key: keyOf(q), name: queueLabel(S, s, q), turns: done >= cost ? 1 : turnsFor(S, s, q, done, out), progress: cost ? Math.min(100, Math.floor(done * 100 / cost)) : 0, art: art(queueItem(S, s, q)) };
@@ -225,6 +226,26 @@ export function objectDb(S: State, player: number): ObjectDb {
 
 const RANGE_NAMES = (r: number) => Object.entries(R.ships.ranges as Record<string, number>).find(([, v]) => v === r)?.[0] ?? '';
 
+/** Turns until a planet is terraformed by this task force, working where it is. */
+function terraformTurns(f: Fleet, pl: { tf?: number }): number | null {
+  const rate = terraformRate(f);
+  return rate ? Math.max(1, Math.ceil((R.terraform.need - (pl.tf ?? 0)) / rate)) : null;
+}
+
+/** Turns of work left on what a task force is building or changing where it stands. */
+function workTurns(S: State, f: Fleet, dest: number | null): number | null {
+  const o = f.order;
+  if (!o || dest !== f.y * S.w + f.x) return null;
+  if (o.t === 'terraform') {
+    const sys = sysAt(S, f.x, f.y);
+    return sys && o.arg !== undefined && sys.planets[o.arg] ? terraformTurns(f, sys.planets[o.arg]) : null;
+  }
+  if (o.t !== 'buildOutpost' && o.t !== 'buildStarbase') return null;
+  const d = stationDesign(S, f.owner, o.t === 'buildOutpost' ? 'Outpost' : 'Starbase');
+  const rate = f.ships.reduce((a, s) => a + (ITEMS[s.d].role === 'Transport' ? ITEMS[s.d].work! : 0), 0) * R.station.workMult;
+  return d === undefined || !rate ? null : Math.max(1, Math.ceil((ITEMS[d].cost - (o.work ?? 0)) / rate));
+}
+
 /** Turns until a task force reaches where it is going, if nothing stops it. */
 function eta(S: State, f: Fleet, dest: number | null): number | null {
   if (dest === null || f.order?.t === 'intercept' || f.order?.t === 'raid' || f.order?.t === 'wormhole') return null;
@@ -263,12 +284,12 @@ export function taskForces(S: State, player: number, holds: Holds, numbers?: Num
     const at = cell(S, f.x, f.y), o = f.order, range = fleetRange(f), dest = o && (o.x !== f.x || o.y !== f.y) ? cell(S, o.x, o.y) : null;
     const sys = sysAt(S, f.x, f.y);
     return {
-      id: f.id, name: forceName(S, f, numbers), eta: eta(S, f, dest), cell: at, place: place(at), speed: fleetSpeed(f), range, rangeName: RANGE_NAMES(range),
+      id: f.id, name: forceName(S, f, numbers), eta: eta(S, f, dest), work: workTurns(S, f, dest), cell: at, place: place(at), speed: fleetSpeed(f), range, rangeName: RANGE_NAMES(range),
       ships: f.ships.map(s => ({ id: s.id, name: className(player, s.d), type: ITEMS[s.d].type!, art: picture(s.d), hull: Math.round(s.hull * 100 / ITEMS[s.d].hull!), shield: ITEMS[s.d].shield!, rank: rank(s.xp) })),
       order: o?.t ?? null, dest, destName: dest === null ? null : place(dest), held: isHeld(S, f, holds), avoid: !!f.avoid,
       cloak: f.cloak, canCloak: f.ships.every(s => cloakOf(S, player, s.d) > 0),
       choices: choices(S, player, f),
-      terraform: !sys ? [] : sys.planets.flatMap((p, k) => canTerraform(S, player, sys, k) ? [{ k, label: `${p.size.toLowerCase()} ${words(p.type)}` }] : []),
+      terraform: !sys ? [] : sys.planets.flatMap((p, k) => canTerraform(S, player, sys, k) ? [{ k, label: `${p.size.toLowerCase()} ${words(p.type)}${terraformTurns(f, p) === null ? '' : ` · ${terraformTurns(f, p)} turn${terraformTurns(f, p) === 1 ? '' : 's'}`}` }] : []),
       others: own.filter(g => g !== f && g.x === f.x && g.y === f.y).map(g => ({ id: g.id, name: forceName(S, g, numbers), count: g.ships.length })),
       room: Math.max(0, R.fleet.cap - f.ships.length),
       canSplit: f.ships.length > 1 && fleetCount(S, player) < R.fleet.maxFleets,

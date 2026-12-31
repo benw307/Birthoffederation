@@ -21,7 +21,9 @@ export function foodPhase(S: State) {
     } else {
       s.food = Math.min(have, need * eco.foodStoreTurns);
       const max = maxPop(S, s), rate = growthRate(s.civ >= 0 ? CIVS[s.civ] : civOf(S, s.owner), s) + (out.bonus.GrowthRate ?? 0);
-      if (s.pop < max) s.pop = Math.min(max, s.pop + Math.ceil(s.pop * rate * (100 + (out.bonus.PercentPopulationHealth ?? 0)) * (100 + aiPct(S, s.owner)) / 1000000));
+      // growth waits for the farms: nobody is born into a famine (rules section 3)
+      const fed = Math.floor(out.food * 10 / eco.foodPer10Pop), most = Math.min(max, Math.max(s.pop, fed));
+      if (s.pop < most) s.pop = Math.min(most, s.pop + Math.ceil(s.pop * rate * (100 + (out.bonus.PercentPopulationHealth ?? 0)) * (100 + aiPct(S, s.owner)) / 1000000));
     }
     if (s.pop <= 0) { S.log.push({ e: s.owner, k: 'starved', at: s.id });
       if (s.home === civIndex(S, s.owner)) loseCapital(S, s.owner);
@@ -39,7 +41,7 @@ function complete(S: State, s: System, at = 0) {
     if (!s.fac[q.c]) s.tier[q.c] = bestTier(S, s.owner, q.c);
     s.fac[q.c]++;
     // someone with nothing to do takes up a new farm where food is short
-    if (q.c === 0 && s.work.reduce((a, b) => a + b, 0) < workforce(s) && output(S, s).food < Math.ceil(s.pop * R.economy.foodPer10Pop / 10)) s.work[0]++;
+    if (q.c === 0 && s.work.reduce((a, b) => a + b, 0) < workforce(s) && output(S, s).food <= Math.ceil(s.pop * R.economy.foodPer10Pop / 10)) s.work[0]++;
   }
   // upgrades climb one tier at a time: each tier needs the one before it
   else if (q.k === 'up') s.tier[q.c] = Math.min(bestTier(S, s.owner, q.c), s.tier[q.c] + 1);

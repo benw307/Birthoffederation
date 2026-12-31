@@ -269,6 +269,7 @@ export type Action =
   | { a: 'cheat'; what: 'ships'; design: number; count: number; cell: number }
   | { a: 'focus'; cell: number; focus: string | null }
   | { a: 'switch'; cell: number; item: number; on: boolean }
+  | { a: 'demolish'; cell: number; fac?: number; item?: number }
   | { a: 'order'; fleet: number; order: string; cell: number; arg?: number; liberate?: boolean }
   | { a: 'halt'; fleet: number }
   | { a: 'cloak'; fleet: number; on: boolean }
@@ -326,9 +327,9 @@ export type SystemDetail = {
     pop: number; max: number; growth: number; morale: string; moraleEffect: number; causes: [string, number][];
     food: number; stored: number; industry: number; energy: number; demand: number; research: number; intel: number;
     idle: number;
-    facilities: { c: number; label: string; name: string; workers: number; count: number; output: number }[];
-    buildings: { item: number; name: string; energy: number; powered: boolean; off: boolean; yard: boolean; detail: string }[];
-    batteries: { built: number; powered: number };
+    facilities: { c: number; label: string; name: string; workers: number; count: number; output: number; scrap: number }[];
+    buildings: { item: number; name: string; energy: number; powered: boolean; off: boolean; yard: boolean; detail: string; scrap: number }[];
+    batteries: { built: number; powered: number; item?: number; scrap?: number };
     queue: { key: QueueKey; name: string; turns: number | null; progress: number; art?: string }[];
     queueMax: number; bought: boolean;
     buy: { cost: number; can: boolean } | null;
@@ -363,6 +364,8 @@ export type TaskForce = {
   id: number; name: string; cell: number; place: string; speed: number; range: number; rangeName: string;
   ships: ShipView[]; order: string | null; dest: number | null; destName: string | null; held: boolean; avoid: boolean;
   eta: number | null;
+  /** Turns of building or terraforming left, where it stands. */
+  work: number | null;
   cloak: boolean; canCloak: boolean; choices: OrderChoice[];
   terraform: { k: number; label: string }[];
   /** Other task forces in the same sector, to redeploy into. */

@@ -122,9 +122,14 @@ export function SystemScreen({ cell, rev, onClose }: { cell: number; rev: number
                   {b.energy ? <button className={`btn ${b.off ? 'off' : b.powered ? 'on' : ''}`} aria-pressed={!b.off} aria-label={`${b.name}: ${b.off ? 'off' : b.powered ? 'on' : 'no power'}`}
                     onClick={() => b.yard && !b.off ? setAsk({ text: 'Switch off the shipyard? Ships that depend on it for supply range can be stranded.', yes: 'Switch off', action: { a: 'switch', cell, item: b.item, on: false } }) : act({ a: 'switch', cell, item: b.item, on: b.off })}>
                     {b.off ? '○ Off' : b.powered ? '✓ On' : '! No power'}</button> : <span className="chip">always on</span>}
+                  <button className="btn" aria-label={`Scrap ${b.name}`} onClick={() => setAsk({ text: `Scrap ${b.name}? You get ${b.scrap.toLocaleString('en-US')} credits and it is gone.`, yes: 'Scrap', action: { a: 'demolish', cell, item: b.item } })}>Scrap</button>
                 </div>
               ))}
-              {o.batteries.built ? <div className="kv"><span>Orbital batteries</span><b>{o.batteries.powered} of {o.batteries.built} powered</b></div> : null}
+              {o.batteries.built ? <div className="kv"><span>Orbital batteries</span><b>{o.batteries.powered} of {o.batteries.built} powered</b>
+                <button className="btn" aria-label="Scrap an orbital battery" onClick={() => setAsk({ text: `Scrap one orbital battery? You get ${o.batteries.scrap!.toLocaleString('en-US')} credits.`, yes: 'Scrap', action: { a: 'demolish', cell, item: o.batteries.item } })}>Scrap</button></div> : null}
+              {o.facilities.filter(x => x.count).map(x => <div className="kv" key={x.c}>
+                <span><span className="block">{x.name}</span><span className="note block">{x.count} built</span></span>
+                <button className="btn" aria-label={`Scrap one ${x.name}`} onClick={() => setAsk({ text: `Scrap one ${x.name}? You get ${x.scrap.toLocaleString('en-US')} credits.`, yes: 'Scrap', action: { a: 'demolish', cell, fac: x.c } })}>Scrap one</button></div>)}
               {o.buildings.length || o.batteries.built ? null : <p className="dim">None yet.</p>}
             </div>
           </div>
