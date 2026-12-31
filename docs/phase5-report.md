@@ -98,3 +98,10 @@ Not fixed: the same credits can be promised in two offers; a member race whose w
 
 These replace the balance figures above. Surrender is gone, a minor race asks to join, any people with a farm keep a farmer and colony ships can resettle. Retuned traits: Klingon industry +61%, Romulan +37%, Cardassian +9%, Ferengi credits +17%.
 Canon map, 1,000 games (seeds 501 to 1500), limit 400: Federation 26.2%, Klingons 19.0%, Romulans 26.0%, Cardassians 14.6%, Ferengi 14.2%. Score decides 87% of games and about 0.1% end by turn 240. The random map was not re-measured.
+
+## Later changes: task forces of 30, balance by period
+
+Task forces hold 30 ships (was 12). At full caps on a Large map (about 2,200 ships) computer turns take 18 to 24 ms (p95 36 ms) and the save 43 KB.
+AI-only Medium canon games, turn limit 400, Federation / Klingons / Romulans / Cardassians / Ferengi (400 to 500 games each, about 2 points of noise):
+Early 23.8 / 16.8 / 21.5 / 18.3 / 19.8; Developed 27.6 / 12.6 / 27.8 / 16.6 / 15.4; Expanded 20.5 / 12.3 / 25.3 / 14.8 / 27.3; Advanced 16.3 / 17.5 / 18.5 / 22.0 / 25.8.
+Every empire is within 12 to 28%. The owner's ranking is not held exactly. Score still decides about 90% of games and almost none end by turn 240. The random map was not re-measured.

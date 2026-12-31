@@ -96,7 +96,7 @@ describe('a game saved before Diplomacy and Intelligence had screens', () => {
     for (const q of ['diplomacy', 'intel', 'summary', 'ending', 'newContacts'] as const)
       expect((host.handle({ type: 'query', id: 1, query: { q } })[0] as { type: string }).type).toBe('reply');
     host.handle({ type: 'endTurn' });
-    expect(hash(host.state!)).toBe('62020ba9');
+    expect(hash(host.state!)).toBe('16d3227e');
     expect(host.problems()).toEqual([]);
   });
 });

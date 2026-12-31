@@ -211,7 +211,7 @@ export function decisions(S: State, player: number, holds: Holds = new Map(), nu
   }
   for (const f of mine) if (!f.order && !isHeld(S, f, holds)) {
     const lead = f.ships.reduce((a, s) => ITEMS[s.d].cost > ITEMS[a.d].cost ? s : a), c = cell(S, f.x, f.y);
-    list.push({ kind: 'fleet', id: f.id, cell: c, title: `${forceName(S, f, numbers)} is idle`, sub: `${classes(f)} · at ${at(c)} · ${shipCount(f.ships.length)}`, art: picture(lead.d) });
+    list.push({ kind: 'fleet', id: f.id, cell: c, title: `${forceName(S, f, numbers)} is idle`, sub: `${[...new Set(f.ships.map(s => ITEMS[s.d].role))].join(', ')} · ${classes(f)} · at ${at(c)} · ${shipCount(f.ships.length)}`, art: picture(lead.d) });
   }
   for (const s of S.systems) if (s.owner === player && !s.queue.length && !s.focus) {
     const c = cell(S, s.x, s.y);

@@ -102,3 +102,5 @@ The owner attached the 1999 manual; notes are in `docs/manual-notes.md`.
 - **Shipyards:** a retired yard can still be built where the one before it stands, so upgrading stays possible late in a game.
 - **Refineries:** a power with no deposit and not its homeworld may build one anywhere.
 - **Starving a capital** to nothing costs the same morale as losing it in battle.
+- **Task force size (owner's decision):** 30 ships, was 12.
+- **Balance by period (owner's ranking):** Klingon industry +68%, Ferengi credits +13%. Developed, Expanded and Advanced also change how warmly minor races regard each empire (`edge` in packages/data/rules.json), because membership decides those games.

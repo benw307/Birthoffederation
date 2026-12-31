@@ -86,7 +86,7 @@ function causes(S: State, viewer: number, p: Power): { label: string; w: number;
     const gift = rel(S, viewer, p)?.gift ?? 0;
     if (gift) out.push({ label: 'Credits given to them', w: gift, turn: null, times: 1 });
     const bonus = trait(S, viewer, 'minorRegard');
-    if (bonus) out.push({ label: `Minor races think well of the ${CIVS[viewer].short}`, w: bonus, turn: null, times: 1 });
+    if (bonus) out.push({ label: bonus > 0 ? `Minor races think well of the ${CIVS[viewer].short}` : `Minor races are wary of the ${CIVS[viewer].short}`, w: bonus, turn: null, times: 1 });
   }
   return out;
 }

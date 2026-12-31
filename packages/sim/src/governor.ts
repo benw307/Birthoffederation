@@ -88,6 +88,9 @@ function minorShip(S: State, s: System, out: Out): QItem | null {
 }
 
 const FARM: QItem = { k: 'fac', c: F };
+/** How much more the people will eat in that many turns, up to what the planets can hold. */
+const outgrowth = (S: State, s: System, need: number, turns: number) =>
+  Math.min(Math.ceil(need * Math.min(turns, 20) * 2 / 100), Math.max(0, Math.ceil(maxPop(S, s) * R.economy.foodPer10Pop / 10) - need));
 const isFarm = (q: QItem) => q.k === 'fac' && q.c === F;
 /** Food the system would grow with every farm it has staffed, and what its people eat. */
 function farming(S: State, s: System, out: Out) {
@@ -104,7 +107,8 @@ function farmFirst(S: State, s: System, out: Out): Order | null {
   const head = s.queue[0];
   if (!head || isFarm(head) || !canQueue(S, s, FARM)) return null;
   const { most, need } = farming(S, s, out);
-  if (most >= need) return null;
+  // a farm takes turns to build, so it is started for the people there will be, not once they are going hungry
+  if (most >= need + outgrowth(S, s, need, Math.ceil(itemCost(S, s, FARM) / Math.max(1, out.industry)))) return null;
   const cost = itemCost(S, s, head), bad = most * 10 < need * 9;
   if (s.prog >= cost || !(s.prog <= out.industry * 2 || (bad && s.prog * 2 < cost))) return null;
   const queue = [FARM, ...s.queue.filter(q => !isFarm(q))].slice(0, R.economy.queueMax);
@@ -120,8 +124,7 @@ export function governorOrders(S: State, s: System): Order[] {
     // nothing long is started that the people would outgrow their farms during
     if (q && !isFarm(q) && canQueue(S, s, FARM)) {
       const turns = Math.ceil(itemCost(S, s, q) / Math.max(1, out.industry)), { most, need } = farming(S, s, out);
-      const growth = Math.min(Math.ceil(need * Math.min(turns, 20) * 2 / 100), Math.max(0, Math.ceil(maxPop(S, s) * R.economy.foodPer10Pop / 10) - need));
-      if (turns > 3 && most < need + growth) q = FARM;
+      if (turns > 3 && most < need + outgrowth(S, s, need, turns)) q = FARM;
     }
     if (q) orders.push({ t: 'queue', sys: s.id, queue: [q] });
   } else {

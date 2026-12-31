@@ -144,7 +144,7 @@ This is the 1999 model with BotF2's numbers.
 | Colony | Tomax | Lek | Sluggo | Vessel of Acquisition | Marab | Marab II |
 | Transport | Frin | Daimon | Krax | Gral | Prax | Prax II |
 
-- **Task forces:** ships in the same sector can join a task force (the manual's word for a fleet). **Redeploy** moves ships between task forces in one sector. A task force moves at its slowest ship's speed, in sectors per turn, 8-way on the grid, and only inside supply range. Up to 12 ships per task force and 24 task forces per power *(tune)*. At the cap, a new ship joins a task force in its system or waits at the yard.
+- **Task forces:** ships in the same sector can join a task force (the manual's word for a fleet). **Redeploy** moves ships between task forces in one sector. A task force moves at its slowest ship's speed, in sectors per turn, 8-way on the grid, and only inside supply range. Up to 30 ships per task force (owner's decision, was 12) and 24 task forces per power *(tune)*. At the cap, a new ship joins a task force in its system or waits at the yard.
 - **Orders** persist until done, failed or needing a decision. Moving is a click on the destination.
 
 | Order | Effect |

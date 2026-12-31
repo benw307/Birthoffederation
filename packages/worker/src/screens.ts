@@ -270,6 +270,7 @@ export function taskForces(S: State, player: number, holds: Holds, numbers?: Num
       choices: choices(S, player, f),
       terraform: !sys ? [] : sys.planets.flatMap((p, k) => canTerraform(S, player, sys, k) ? [{ k, label: `${p.size.toLowerCase()} ${words(p.type)}` }] : []),
       others: own.filter(g => g !== f && g.x === f.x && g.y === f.y).map(g => ({ id: g.id, name: forceName(S, g, numbers), count: g.ships.length })),
+      room: Math.max(0, R.fleet.cap - f.ships.length),
       canSplit: f.ships.length > 1 && fleetCount(S, player) < R.fleet.maxFleets,
       scrapCredits: !!sys && sys.owner === player,
       canAttack: o?.t === 'attack' || (!!sys && !!sys.pop && sys.owner !== player && (sys.owner < 0 || status(S, player, sys.owner) === WAR))

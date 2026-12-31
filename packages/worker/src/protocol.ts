@@ -367,6 +367,8 @@ export type TaskForce = {
   terraform: { k: number; label: string }[];
   /** Other task forces in the same sector, to redeploy into. */
   others: { id: number; name: string; count: number }[];
+  /** How many more ships it can take. */
+  room: number;
   canSplit: boolean; scrapCredits: boolean;
   /** There is something for the Attack System screen to show. */
   canAttack: boolean;

@@ -102,7 +102,9 @@ export function ForcePanel({ force, rev, aim, onAim, onClose, onSelect, onEndTur
   const nearby = f.others.flatMap(o => forces!.find(x => x.id === o.id)?.ships.map(s => ({ ...s, from: o.id, fromName: o.name })) ?? []);
   const chosen = nearby.filter(s => !left.includes(s.id));
   const slowest = Math.min(f.speed, ...chosen.map(s => forces!.find(x => x.id === s.from)!.speed));
-  const openAdd = () => { setLeft([]); setError(''); setMode('add'); };
+  // no more are ticked than there is room for
+  const tickAll = () => setLeft(nearby.slice(f.room).map(s => s.id));
+  const openAdd = () => { tickAll(); setError(''); setMode('add'); };
   const add = async () => {
     for (const o of f.others) {
       const ships = chosen.filter(s => s.from === o.id).map(s => s.id);
@@ -125,12 +127,13 @@ export function ForcePanel({ force, rev, aim, onAim, onClose, onSelect, onEndTur
         : onEndTurn ? <button className="btn pri next-force" data-testid="force-end-turn" onClick={onEndTurn}>No idle task forces · End turn</button> : null : null}
       {error ? <p className="bad" role="alert">{error}</p> : null}
       {small ? null : <div className="force-body">
-        {mode === 'orders' && nearby.length ? <button className="btn pri wide" data-testid="add-ships" onClick={openAdd}>Add ships here ({nearby.length})</button> : null}
+        {mode === 'orders' && nearby.length && f.room ? <button className="btn wide" data-testid="add-ships" onClick={openAdd}>Add ships here ({nearby.length > f.room ? `room for ${f.room}` : nearby.length})</button> : null}
+        {mode === 'orders' && nearby.length && !f.room ? <p className="note">This task force is full.</p> : null}
         {mode === 'orders' && f.ships.length > 1 ? <button className="btn wide" data-testid="split-ships" onClick={() => { setPicked([]); setMode('redeploy'); }}>Split off ships</button> : null}
         {mode === 'add' ? <>
           <h2>Other ships in this sector <em>{chosen.length} ticked</em></h2>
           {slowest < f.speed ? <p className="note warn">{f.name} would slow from speed {f.speed} to as little as {slowest}.</p> : null}
-          <div className="two"><button className="btn" onClick={() => setLeft([])}>Add all</button><button className="btn" onClick={() => setMode('orders')}>Cancel</button></div>
+          <div className="two"><button className="btn" onClick={tickAll}>{nearby.length > f.room ? `Tick ${f.room}` : 'Add all'}</button><button className="btn" onClick={() => setMode('orders')}>Cancel</button></div>
           {nearby.map(s => (
             <label className="ship pickable" key={s.id} data-testid="nearby-ship">
               <input type="checkbox" checked={!left.includes(s.id)} onChange={() => setLeft(left.includes(s.id) ? left.filter(x => x !== s.id) : [...left, s.id])} />
@@ -138,7 +141,7 @@ export function ForcePanel({ force, rev, aim, onAim, onClose, onSelect, onEndTur
               <span className="grow"><b>{s.name}</b> <span className="dim">({s.type})</span><span className="note block">now in {s.fromName}</span></span>
             </label>
           ))}
-          <button className="btn pri wide confirm" data-testid="add-confirm" disabled={!chosen.length} onClick={() => void add()}>Add {chosen.length} ship{chosen.length === 1 ? '' : 's'} to {f.name}</button>
+          <button className="btn pri wide confirm" data-testid="add-confirm" disabled={!chosen.length || chosen.length > f.room} onClick={() => void add()}>{chosen.length > f.room ? `Only room for ${f.room}` : `Add ${chosen.length} ship${chosen.length === 1 ? '' : 's'} to ${f.name}`}</button>
         </> : f.ships.map(s => (
           <Ship pick={mode === 'redeploy'} className={`ship ${mode === 'redeploy' || mode === 'scrap' ? 'pickable' : ''}`} key={s.id}>
             {mode === 'redeploy' ? <input type="checkbox" checked={picked.includes(s.id)} onChange={() => setPicked(picked.includes(s.id) ? picked.filter(x => x !== s.id) : [...picked, s.id])} /> : null}

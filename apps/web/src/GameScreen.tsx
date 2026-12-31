@@ -157,10 +157,10 @@ export function GameScreen({ snap }: { snap: Snapshot }) {
     // the panel takes some of the map's height, so the sector is centred once that has happened
     setTimeout(() => map.current?.center(cell), 60);
   };
-  /** The newest task force in a sector: the one the ship cheat has just made. */
+  /** The biggest task force in a sector, newest first: where the ships just added by the cheat mostly are. */
   const showNewShips = (cell: number) => {
-    const ids = [...game.fleets.values()].filter(f => f.mine && f.cell === cell).map(f => f.id);
-    if (ids.length) openForce(Math.max(...ids), cell); else show(cell);
+    const [best] = [...game.fleets.values()].filter(f => f.mine && f.cell === cell).sort((a, b) => b.count - a.count || b.id - a.id);
+    if (best) openForce(best.id, cell); else show(cell);
   };
   const openSystem = (cell: number) => { setSystem(cell); setSheet('none'); setSelected(cell); };
   const openScreen = (s: ScreenName) => { closeAll(); setTalkTo(undefined); setScreen(s); };

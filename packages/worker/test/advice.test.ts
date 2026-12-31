@@ -125,7 +125,7 @@ describe('cheats', () => {
     turn(host);
     const forces = host.state!.fleets.filter(f => f.owner === 0);
     expect(forces.flatMap(f => f.ships).length).toBe(before + 30);
-    expect(Math.max(...forces.map(f => f.ships.length))).toBeLessThanOrEqual(12);
+    expect(Math.max(...forces.map(f => f.ships.length))).toBeLessThanOrEqual(30);
     expect(host.state!.stats.rejected).toBe(0);
   });
 });

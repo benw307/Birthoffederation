@@ -27,11 +27,11 @@
   },
   "empires": [
     { "key": "FEDERATION", "mortalEnemies": ["ROMULANS", "CARDASSIANS"], "traits": { "researchPct": 15, "treatyMorale": 2, "intelPct": -15, "giftSympathyPct": 25, "minorRegard": 57, "liberateMorale": 6 } },
-    { "key": "KLINGONS", "mortalEnemies": ["CARDASSIANS", "FERENGI"], "traits": { "shipAttackPct": 15, "battleWinMorale": 3, "longPeaceTurns": 20, "trainLegendary": 1, "groundTroopsPct": 25, "industryPct": 61 },
+    { "key": "KLINGONS", "mortalEnemies": ["CARDASSIANS", "FERENGI"], "traits": { "shipAttackPct": 15, "battleWinMorale": 3, "longPeaceTurns": 20, "trainLegendary": 1, "groundTroopsPct": 25, "industryPct": 68 },
       "cloakClasses": ["K'Vort", "B'rel"], "cloakClassStrength": 4 },
     { "key": "ROMULANS", "mortalEnemies": ["FEDERATION", "FERENGI"], "traits": { "cloakStrength": 4, "intelPct": 25, "industryPct": 37 } },
     { "key": "CARDASSIANS", "mortalEnemies": ["FEDERATION", "KLINGONS"], "traits": { "industryPct": 9, "freeSubjugation": 1, "subjugatedPct": 25 } },
-    { "key": "FERENGI", "mortalEnemies": ["KLINGONS", "ROMULANS"], "traits": { "creditsPct": 17, "bribeCostPct": 50, "freeTrade": 1 }, "tradePopReq": 125,
+    { "key": "FERENGI", "mortalEnemies": ["KLINGONS", "ROMULANS"], "traits": { "creditsPct": 13, "bribeCostPct": 50, "freeTrade": 1 }, "tradePopReq": 125,
       "compose": {
         "facilitiesFrom": "CARDASSIANS", "stationsFrom": "CARDASSIANS",
         "shipsFrom": "CARDASSIANS", "shipRoles": ["Scout", "Colony", "Transport"],
@@ -49,9 +49,9 @@
     "levels": {
       "Beginning": { "tech": 1, "systems": 1 },
       "Early": { "tech": 2, "systems": 1, "developed": true },
-      "Developed": { "tech": 3, "systems": 2, "races": 1, "developed": true },
-      "Expanded": { "tech": 5, "systems": 4, "races": 2, "developed": true, "credits": 5000 },
-      "Advanced": { "tech": 8, "systems": 6, "races": 3, "developed": true, "credits": 5000, "extraShip": true, "moreShips": [3, 3, 4], "outposts": 2 }
+      "Developed": { "tech": 3, "systems": 2, "races": 1, "developed": true, "edge": { "FEDERATION": { "minorRegard": -36 }, "ROMULANS": { "minorRegard": 62 }, "KLINGONS": { "minorRegard": 12 }, "CARDASSIANS": { "minorRegard": -2 }, "FERENGI": { "minorRegard": -20 } } },
+      "Expanded": { "tech": 5, "systems": 4, "races": 2, "developed": true, "credits": 5000, "edge": { "FEDERATION": { "minorRegard": -41 }, "ROMULANS": { "minorRegard": 90 }, "KLINGONS": { "minorRegard": 50 }, "CARDASSIANS": { "minorRegard": 52 }, "FERENGI": { "minorRegard": -72 } } },
+      "Advanced": { "tech": 8, "systems": 6, "races": 3, "developed": true, "credits": 5000, "extraShip": true, "moreShips": [3, 3, 4], "outposts": 2, "edge": { "FEDERATION": { "minorRegard": -41 }, "ROMULANS": { "minorRegard": 100 }, "KLINGONS": { "minorRegard": -6 }, "CARDASSIANS": { "minorRegard": 62 }, "FERENGI": { "minorRegard": -42 } } }
     },
     "difficulty": {
       "Simple": { "aiPct": -30, "eventPct": 10, "strengthPct": 50 },
@@ -136,7 +136,7 @@
     "colonyFacilities": [2, 1, 1, 0, 0],
     "startCredits": 1000, "maxBatteries": 4, "minorShips": 3, "energyMargin": 0
   },
-  "fleet": { "cap": 12, "maxFleets": 24, "startShips": ["Scout", "Scout", "Colony", "Warship"], "extraShipLine": "Escort" },
+  "fleet": { "cap": 30, "maxFleets": 24, "startShips": ["Scout", "Scout", "Colony", "Warship"], "extraShipLine": "Escort" },
   "morale": {
     "min": 0, "max": 220,
     "effects": { "Rebellious": -50, "Defiant": -30, "Disgruntled": -15, "Apathetic": -5, "Content": 0, "Pleased": 5, "Loyal": 15, "Fanatic": 20 },

@@ -6,6 +6,9 @@ declare module 'react' {
   export function useRef<T>(initial: T): { current: T };
   export function useSyncExternalStore<T>(subscribe: (listener: () => void) => () => void, snapshot: () => T): T;
 }
+declare module 'react-dom' {
+  export function createPortal(children: any, container: Element): any;
+}
 declare module 'react-dom/client' {
   export function createRoot(el: Element): { render(node: any): void };
 }

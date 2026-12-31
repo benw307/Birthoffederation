@@ -538,3 +538,9 @@ input[type=range]{touch-action:pan-y}
 [data-testid=cheat-ships] select.btn{max-width:70%}
 .btn.wide{width:100%;margin-top:10px}
 .ask.pick .choices{display:flex;flex-direction:column;gap:6px;overflow-y:auto;min-height:0}
+/* a task force's orders come before its ships, which can be a long list */
+.force-body{display:flex;flex-direction:column}
+.force-body>*{flex:none}
+.force-body>.ship:not(.pickable){order:1}
+/* on a tablet the header is taller, and a sheet must not cover its figures */
+.game:not(.phone) .sheet{top:calc(env(safe-area-inset-top) + 80px)}

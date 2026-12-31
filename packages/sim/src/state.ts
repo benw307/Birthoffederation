@@ -8,7 +8,9 @@ export const WAR = 1, NEUTRAL = 2, NONAGGRESSION = 3, FRIENDSHIP = 4, AFFILIATIO
 export const isEmpire = (p: Power) => p >= 0 && p < NE;
 export const civIndex = (S: State, p: Power) => p < NE ? p : S.minors[p - NE].civ;
 export const civOf = (S: State, p: Power): Civ => CIVS[civIndex(S, p)];
-export const trait = (_S: State, p: Power, k: string): number => isEmpire(p) ? CIVS[p].traits[k] ?? 0 : 0;
+/** An empire's trait, with what its Civilization Level adds to it: the periods are balanced one by one. */
+export const trait = (S: State, p: Power, k: string): number => !isEmpire(p) ? 0
+  : (CIVS[p].traits[k] ?? 0) + (R.setup.levels[S.setup.levels[p]].edge?.[CIVS[p].key]?.[k] ?? 0);
 export const cell = (S: State, x: number, y: number) => y * S.w + x;
 export const cheb = (ax: number, ay: number, bx: number, by: number) => Math.max(Math.abs(ax - bx), Math.abs(ay - by));
 export const sysAt = (S: State, x: number, y: number): System | null => { const i = S.cells[cell(S, x, y)]; return i < 0 ? null : S.systems[i]; };
