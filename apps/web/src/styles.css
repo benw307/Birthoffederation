@@ -221,15 +221,6 @@ nav{display:flex;gap:8px}
 .sys{display:flex;flex-direction:column;gap:10px}
 .sys-cols{display:flex;flex-direction:column;gap:10px}
 .sys-cols>.col>*{flex:none}
-.stage3{position:relative;overflow:hidden;border-radius:16px;padding:14px 8px 14px 44px;min-height:190px;display:flex;align-items:center;justify-content:center;background:radial-gradient(1px 1px at 20% 30%,#fff9,transparent) 0 0/170px 130px,#030712}
-.sun{position:absolute;left:-90px;top:50%;width:130px;height:130px;margin-top:-65px;border-radius:50%;background:radial-gradient(circle,#ffe9a0,#ffc93c 60%,#ffa02000 72%);box-shadow:0 0 60px 30px #ffb02033}
-.planets{position:relative;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:14px 12px}
-.planet{display:flex;flex-direction:column;align-items:center;gap:4px;width:104px;text-align:center;font-size:.75rem}
-.planet:nth-child(even){margin-top:22px}
-.orbit-slot{position:relative;display:flex;align-items:center;justify-content:center;min-height:100px;width:100%}
-.orbit-slot:before{content:"";position:absolute;inset:-20px -30px;border:1px solid #ffffff22;border-radius:50%;border-right-color:transparent;border-top-color:transparent;pointer-events:none}
-.planet figcaption{display:flex;flex-direction:column;align-items:center;gap:1px}
-.moons{position:absolute;right:0;top:6px;font-style:normal;font-size:.625rem;color:#9aa8bd;letter-spacing:2px}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tiles.four{grid-template-columns:repeat(4,1fr)}
 .tile{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:8px 4px;border:1px solid #ffffff22;border-radius:14px;background:#0006;font-size:.75rem;color:var(--dim)}
 .tile b{font-size:1.375rem;color:var(--text)}.tile b.ok{color:#7fe8ae}.tile b.bad{color:#ff9d94}.tile b small{font-size:.8125rem;color:var(--dim)}
@@ -307,24 +298,14 @@ textarea{width:100%;margin-top:8px;font:inherit;font-size:16px;color:var(--text)
 @media (max-height:499px){.phone .force{flex:1}.phone.forcing .mm{flex-direction:row}.phone.forcing .stage{min-height:0}.dock .switch{display:none}}
 
 @media (max-width:699px){
- .stage3{min-height:0;padding:10px 4px 10px 30px}
- .planets{gap:8px 4px}
- .planet{width:88px;font-size:.6875rem}.planet:nth-child(even){margin-top:12px}
- .orbit-slot{min-height:0;height:64px}.orbit-slot:before{inset:-6px -8px}
- .planet .orb{zoom:.62}
- .planet .chip{font-size:.625rem;padding:0 6px}
 }
 @media (min-width:700px){
  .screen-body{padding:14px 14px calc(20px + env(safe-area-inset-bottom))}
  .rows,.cards,.screen-body>.panel{width:100%;max-width:760px;margin-left:auto;margin-right:auto}
- .sys.mine{display:grid;grid-template-columns:minmax(260px,2fr) minmax(0,3fr);align-items:start}
- .stage3{min-height:100%;align-self:stretch}
  .tech{grid-template-columns:repeat(2,minmax(0,1fr))}
  .cards{max-width:960px;display:grid;grid-template-columns:repeat(2,1fr)}
 }
 @media (min-width:1100px){
- .sys.mine{grid-template-columns:minmax(300px,4fr) minmax(0,7fr)}
- .sys-cols{display:grid;grid-template-columns:1fr 1fr;align-items:start}
  .tech{grid-template-columns:repeat(4,minmax(0,1fr))}
  .alloc{grid-row:span 2}
  #root .rows.wide{max-width:none}
@@ -443,14 +424,6 @@ textarea{width:100%;margin-top:8px;font:inherit;font-size:16px;color:var(--text)
   .field-card:not(.open)>.row:first-child{grid-column:1;grid-row:1}
   .ring{width:120px;height:120px}.ring>div{width:88px;height:88px;font-size:.625rem}.ring b{font-size:1.5rem}
   .alloc .note{display:none}
-  /* your own system: the figures and the build queue come first, the planets a strip to swipe */
-  .sys.mine .sys-cols,.sys.mine .col{display:contents}
-  .sys.mine .col>*,.sys.mine .stage3{order:4}
-  .sys.mine .col>.tiles,.sys.mine .col>.note{order:1}
-  .sys.mine [data-testid=queue]{order:2}
-  .sys.mine .stage3{order:3;min-height:0;flex:none;justify-content:flex-start}
-  .sys.mine .planets{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;width:100%}
-  .sys.mine .planet{flex:none}
 }
 @media (max-height:499px){
   .game .zoom{top:8px;flex-direction:row}

@@ -1,0 +1,95 @@
+/* The newer look: quiet frames, one gold action, lettering of each empire's own, the art large. Loaded after
+   styles.css, which holds the layout underneath. */
+
+/* ---------- lettering ---------- */
+.screen-head h1,.world-name{font-size:1.75rem;line-height:1.05;letter-spacing:-.02em;font-weight:680}
+.skin-kli .screen-head h1{font-weight:900;text-transform:uppercase;letter-spacing:0;transform:skewX(-8deg);transform-origin:left bottom;text-shadow:0 0 26px #ff3a1f77}
+.skin-rom .screen-head h1{font-weight:300;text-transform:uppercase;letter-spacing:.16em;font-size:1.5rem}
+.skin-car .screen-head h1{font-weight:750;letter-spacing:.04em}
+.skin-fer .screen-head h1{font-family:Caladea,Georgia,serif}
+
+/* ---------- frames: one thin edge, the skin's mark in one place ---------- */
+.skin-fed .panel{border-width:0;border-radius:22px 10px 10px 22px;box-shadow:inset 0 0 0 1px #8fc0ff30,inset 4px 0 0 #7fb2ff,0 8px 24px #0006;background:linear-gradient(105deg,#132750f2,#0a1632f2 60%)}
+.skin-fed .panel:before{display:none}
+.skin-fed h2:after{height:2px;border-radius:1px;background:linear-gradient(90deg,#7fb2ff66,transparent)}
+.skin-fed .top{border-bottom-width:2px;border-radius:0}
+.skin-fed .top:after{bottom:-2px;height:2px;width:90px}
+.skin-kli .panel:after{display:none}
+.skin-kli .panel{--c:12px}
+.skin-car .panel{border-width:1px;border-radius:26px 26px 6px 6px;padding-top:16px;padding-bottom:14px}
+.skin-car .panel:before{left:22px;right:22px;height:4px;opacity:.7}.skin-car .panel:after{display:none}
+.skin-fer .panel{border:1px solid #e8b33c99;box-shadow:0 8px 24px #0006}
+.skin-fer .panel:before{opacity:.6}
+
+/* ---------- the system screen ---------- */
+.globe{position:relative;display:block;flex:none}
+.globe canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:block;pointer-events:none;opacity:0;transition:opacity .3s}
+.globe canvas[data-painted]{opacity:1}
+.sys{gap:12px}
+.hero-world{position:relative;display:flex;flex-direction:column;gap:8px;isolation:isolate}
+.hero-world>.globe.big{position:absolute;right:-12%;top:-30px;z-index:-1}
+.vitals{display:flex;flex-wrap:wrap;gap:6px 22px;padding-top:56px;text-shadow:0 1px 8px #000,0 0 3px #000}
+.vitals b{display:block;font-size:1.5625rem;line-height:1.05;white-space:nowrap}.vitals b small{font-size:.875rem;color:var(--dim)}
+.vitals span{font-size:.75rem;color:var(--dim)}.vitals span.bad{color:#ff9d94}
+.vitals b.ok{color:#7fe8ae}.vitals b.bad{color:#ff9d94}
+.orbits{position:relative;display:flex;gap:2px;overflow-x:auto;padding:2px 0;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.orbits::-webkit-scrollbar{display:none}
+.orbits:before{content:"";position:absolute;left:0;right:0;top:32px;height:1px;background:linear-gradient(90deg,var(--accent),#ffffff30 30%,#ffffff18)}
+.orbits .planet{flex:1 0 50px;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;padding:0;margin:0;width:auto;font-size:.75rem;min-height:84px}
+.orbits .planet:nth-child(even){margin-top:0}
+.orbits .slot{position:relative;display:flex;align-items:center;justify-content:center;height:60px;width:100%}
+.orbits .planet.on .slot:after{content:"";position:absolute;width:56px;height:56px;border-radius:50%;border:1.5px solid #fff}
+.belt{width:40px;height:14px;transform:rotate(-20deg);background:radial-gradient(circle,#a89888 0 3px,transparent 4px) 0 0/11px 8px,radial-gradient(circle,#7d7064 0 2px,transparent 3px) 5px 4px/13px 9px}
+.world-note{font-size:.8125rem;text-shadow:0 1px 6px #000}
+
+.crew{display:flex;gap:6px;align-items:stretch}
+.crew button{flex:1;min-width:44px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;padding:8px 2px;border:0;border-radius:12px;background:none;color:inherit;font:inherit;font-size:.75rem;font-weight:600}
+.crew button>b{font-size:1.25rem}
+.crew button.on{background:color-mix(in srgb,var(--accent) 16%,transparent);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.crew svg{color:var(--dim)}.crew button.on svg{color:var(--accent)}
+.tower{display:flex;flex-direction:column-reverse;gap:2px;min-height:82px;justify-content:flex-start}
+.tower i{width:30px;height:4px;border-radius:1px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 55%,transparent)}
+.tower i.on{background:var(--accent);box-shadow:0 0 6px color-mix(in srgb,var(--accent) 60%,transparent)}
+.stepper{display:flex;align-items:center;gap:6px;margin-top:8px;padding:4px 4px 4px 14px;border-radius:28px 12px 12px 28px;background:color-mix(in srgb,var(--accent) 11%,#0006);font-size:.8125rem}
+.stepper .count{font-size:1.25rem}
+.stepper .btn{font-size:1.375rem}
+
+.yardbar{flex:none;display:flex;gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 40%);position:relative;z-index:2}
+.yard{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:60px;padding:4px 14px 4px 8px;text-align:left;font:inherit;color:inherit;border:1px solid color-mix(in srgb,var(--accent) 34%,transparent);border-radius:28px 10px 10px 28px;background:linear-gradient(100deg,color-mix(in srgb,var(--accent) 17%,var(--bg)),var(--bg))}
+.yard img{width:86px;height:52px;object-fit:contain;flex:none}
+.yard b{font-size:.875rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.yard .note{margin:0}.yard .bar{display:block;height:5px;margin-top:3px}
+.yardbar .build{width:96px;flex:none;border-radius:10px 28px 28px 10px}
+.screen-body{scroll-behavior:smooth}
+
+@media (min-width:900px) and (min-height:600px){
+ .sys.mine,.sys{display:flex;flex-direction:column;max-width:1240px;width:100%;margin:0 auto}
+ .hero-world{min-height:clamp(300px,42vh,430px);justify-content:flex-end}
+ .hero-world>.globe.big{right:0;top:-10px}
+ .vitals{gap:6px 44px;padding-top:0}.vitals b{font-size:2.25rem}.vitals span{font-size:.9375rem}
+ .orbits{max-width:100%}.orbits .planet{flex:0 0 84px}
+ .sys .sys-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:12px}
+ .sys .col{display:flex;flex-direction:column;gap:12px}
+ .tower i{width:54px;height:8px;border-radius:2px}.tower{min-height:140px}
+ .crew button>b{font-size:1.75rem}
+ .yardbar{max-width:1260px;width:100%;margin:0 auto;justify-content:flex-end}.yardbar .yard{max-width:520px}
+}
+@media (max-width:699px){
+ /* the workers first, then what is being built */
+ .sys.mine .sys-cols,.sys.mine .col{display:contents}
+ .sys.mine .hero-world{order:1}
+ .sys.mine [data-testid=workers]{order:2}
+ .sys.mine [data-testid=queue]{order:3}
+ .sys.mine [data-testid=governor]{order:4}
+ .sys.mine [data-testid=buildings]{order:5}
+}
+/* a phone on its side */
+@media (max-height:499px){.vitals{padding-top:8px}.tower{min-height:40px}.tower i{height:2px}.yardbar{display:none}}
+@media (prefers-reduced-motion:reduce){.globe canvas{transition:none}}
+
+/* the world's name floats over its picture */
+.screen.world .screen-head{position:absolute;left:0;right:0;top:0;z-index:3;background:linear-gradient(var(--bg) 20%,transparent);border:0;text-shadow:0 1px 8px #000;pointer-events:none}
+.screen.world .screen-head>*{pointer-events:auto}
+.screen.world .screen-body{padding-top:calc(78px + env(safe-area-inset-top));scroll-padding-top:calc(70px + env(safe-area-inset-top))}
+.screen.world .hero-world>.globe.big{top:-64px}
+.screen.world .btn.close{background:color-mix(in srgb,var(--bg) 70%,transparent)}

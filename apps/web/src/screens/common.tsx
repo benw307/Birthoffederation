@@ -2,9 +2,9 @@
 import type { ReactNode } from 'react';
 import { planetUrl } from '../art.ts';
 
-export function Screen({ title, sub, onClose, children, id, tools, tabs, inline }: { title: ReactNode; sub?: ReactNode; onClose: () => void; children: ReactNode; id: string; tools?: ReactNode; tabs?: ReactNode; inline?: boolean }) {
+export function Screen({ title, sub, onClose, children, id, tools, tabs, inline, className, foot }: { title: ReactNode; sub?: ReactNode; onClose: () => void; children: ReactNode; id: string; tools?: ReactNode; tabs?: ReactNode; inline?: boolean; className?: string; foot?: ReactNode }) {
   return (
-    <section className={inline ? 'screen inline' : 'screen'} aria-label={typeof title === 'string' ? title : id} data-testid={`screen-${id}`}>
+    <section className={`screen ${inline ? 'inline' : ''} ${className ?? ''}`} aria-label={typeof title === 'string' ? title : id} data-testid={`screen-${id}`}>
       <header className="screen-head">
         <div className="grow"><h1>{title}</h1>{sub ? <div className="small dim">{sub}</div> : null}</div>
         {tools}
@@ -12,6 +12,7 @@ export function Screen({ title, sub, onClose, children, id, tools, tabs, inline 
       </header>
       {tabs}
       <div className="screen-body">{children}</div>
+      {foot}
     </section>
   );
 }

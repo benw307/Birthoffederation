@@ -10,6 +10,7 @@ import { GameScreen } from './GameScreen.tsx';
 import { startPwa } from './pwa.ts';
 import { isScenario } from './client.ts';
 import './styles.css';
+import './look.css';
 
 function App() {
   const snap = useClient();
